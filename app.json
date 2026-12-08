@@ -1,18 +1,20 @@
 {
   "expo": {
-    "name": "wondr-merchant-mobile",
+    "name": "wondr merchant",
     "slug": "wondr-merchant-mobile",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "wondrmerchantmobile",
-    "userInterfaceStyle": "automatic",
+    "scheme": "wondrmerchant",
+    "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "id.co.bni.wondrmerchant.dev",
+      "supportsTablet": false
     },
     "android": {
+      "package": "id.co.bni.wondrmerchant.dev",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#3DD5D0",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -20,7 +22,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -28,9 +30,17 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-logo.png",
+          "imageWidth": 220
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "wondr merchant memakai kamera untuk memotret KTP dan foto usaha saat pendaftaran merchant.",
+          "photosPermission": "wondr merchant membuka galeri agar kamu bisa memilih foto dokumen pendaftaran.",
+          "microphonePermission": false
         }
       ]
     ],

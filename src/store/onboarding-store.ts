@@ -1,0 +1,78 @@
+import { create } from "zustand";
+
+import type {
+  Address,
+  ApplicationStatus,
+  BusinessInfo,
+  BusinessScale,
+  DocumentType,
+  Photo,
+  RevisionNote,
+  SubmissionType,
+} from "@/types";
+
+/**
+ * Everything the user fills in during registration (steps 1–10), kept in memory.
+ * The summary page ("Periksa lagi data kamu") reads from here.
+ * TODO(integrasi): simpan tiap langkah ke backend, bukan hanya di memori.
+ */
+type OnboardingState = {
+  // step 1
+  accountNumber: string;
+  phone: string; // digits after +62
+  phoneUpdatedDigitally: boolean;
+  ktp: { nik: string; name: string } | null;
+  ktpPhoto: Photo | null;
+  // steps 2–4
+  email: string;
+  passwordSet: boolean;
+  // steps 5–8
+  submissionType: SubmissionType | null;
+  businessScale: BusinessScale | null;
+  businessInfo: BusinessInfo | null;
+  useKtpAddress: boolean;
+  address: Address | null;
+  // step 9
+  photos: Partial<Record<DocumentType, Photo>>;
+  // after submit
+  status: ApplicationStatus;
+  submittedAt: string | null;
+  revisionNotes: RevisionNote[];
+  /** user tapped "Ubah" on the summary → go back there after saving */
+  returnToReview: boolean;
+
+  set: (p: Partial<Omit<OnboardingState, "set" | "reset">>) => void;
+  reset: () => void;
+};
+
+const initial = {
+  accountNumber: "",
+  phone: "",
+  phoneUpdatedDigitally: false,
+  ktp: null,
+  ktpPhoto: null,
+  email: "",
+  passwordSet: false,
+  submissionType: null,
+  businessScale: null,
+  businessInfo: null,
+  useKtpAddress: false,
+  address: null,
+  photos: {},
+  status: "draft" as ApplicationStatus,
+  submittedAt: null,
+  revisionNotes: [],
+  returnToReview: false,
+};
+
+export const useOnboarding = create<OnboardingState>((set) => ({
+  ...initial,
+  set: (p) => set(p),
+  reset: () => set(initial),
+}));
+
+/** Category picked on /onboarding/category, read by step 7. */
+export const useCategoryPick = create<{ mcc: string | null; pick: (mcc: string | null) => void }>((set) => ({
+  mcc: null,
+  pick: (mcc) => set({ mcc }),
+}));

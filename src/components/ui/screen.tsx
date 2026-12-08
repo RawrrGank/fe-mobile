@@ -1,0 +1,136 @@
+import type { ReactNode } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { TOTAL_STEPS } from "@/lib/routing";
+import { colors, fonts } from "@/theme";
+
+import { AppText } from "./app-text";
+import { Icon } from "./icon";
+
+type Props = {
+  children: ReactNode;
+  /** sticky area at the bottom (main button) */
+  footer?: ReactNode;
+  /** show back arrow; pass a function to override the default router.back() */
+  back?: boolean | (() => void);
+  /** onboarding step 1..10 → "Langkah x dari 10" + progress bar */
+  step?: number;
+  title?: string;
+  headerRight?: ReactNode;
+  scroll?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  contentStyle?: StyleProp<ViewStyle>;
+};
+
+/**
+ * Base layout for every screen: safe area + optional header + scroll body + sticky footer.
+ * Keyboard-aware so the footer button stays visible while typing.
+ */
+export function Screen({
+  children,
+  footer,
+  back,
+  step,
+  title,
+  headerRight,
+  scroll = true,
+  refreshing,
+  onRefresh,
+  contentStyle,
+}: Props) {
+  const showHeader = !!back || !!step || !!title || !!headerRight;
+  const onBack = typeof back === "function" ? back : () => (router.canGoBack() ? router.back() : undefined);
+
+  const body = scroll ? (
+    <ScrollView
+      contentContainerStyle={[styles.content, contentStyle]}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.tealDark} /> : undefined}
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[styles.content, { flex: 1 }, contentStyle]}>{children}</View>
+  );
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {showHeader ? (
+          <>
+            <View style={styles.header}>
+              {back ? (
+                <Pressable onPress={onBack} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Kembali" hitSlop={6}>
+                  <Icon name="back" size={22} />
+                </Pressable>
+              ) : (
+                <View style={styles.iconBtn} />
+              )}
+              <AppText
+                variant={title ? "title" : "caption"}
+                weight={title ? undefined : "semibold"}
+                color={title ? colors.ink : colors.muted}
+                style={{ flex: 1, textAlign: title ? "center" : "right" }}
+              >
+                {title ?? (step ? `Langkah ${step} dari ${TOTAL_STEPS}` : "")}
+              </AppText>
+              {headerRight ?? (title ? <View style={styles.iconBtn} /> : <View style={{ width: 8 }} />)}
+            </View>
+            {step ? (
+              <View style={styles.bar} accessibilityElementsHidden>
+                <View style={[styles.barFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
+              </View>
+            ) : null}
+          </>
+        ) : null}
+        {body}
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+/** Big page title + optional subtitle (prototype `.oh1` / `.osub`). */
+export function ScreenTitle({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <AppText accessibilityRole="header" style={{ fontFamily: fonts.extrabold, fontSize: 21, lineHeight: 26, letterSpacing: -0.2 }}>
+        {title}
+      </AppText>
+      {subtitle ? (
+        typeof subtitle === "string" ? (
+          <AppText style={{ fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 18 }} color={colors.muted}>
+            {subtitle}
+          </AppText>
+        ) : (
+          subtitle
+        )
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.white },
+  header: { height: 52, flexDirection: "row", alignItems: "center", paddingLeft: 6, paddingRight: 12 },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  bar: { height: 4, backgroundColor: colors.divider, marginHorizontal: 16, borderRadius: 2 },
+  barFill: { height: "100%", backgroundColor: colors.teal, borderRadius: 2 },
+  content: { padding: 16, gap: 14, flexGrow: 1 },
+  // prototype `.mf.of`: no top border on onboarding/login footers
+  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 8, backgroundColor: colors.white },
+});

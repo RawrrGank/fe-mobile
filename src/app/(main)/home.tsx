@@ -1,0 +1,378 @@
+import { router } from "expo-router";
+import { useMemo, useState } from "react";
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { PaymentRow } from "@/components/home/payment-row";
+import { SettlementGroups } from "@/components/home/settlement-groups";
+import { AppText, BottomSheet, Button, EmptyState, Icon, Logo, SheetOption } from "@/components/ui";
+import {
+  buildPayments,
+  buildSettlements,
+  nextWindow,
+  OUTLETS,
+  SETTLEMENT_ACCOUNT,
+  SETTLEMENT_WINDOWS,
+  UNREAD_NOTIFICATIONS,
+} from "@/data/dummy";
+import { dateLong, firstName, greeting, rupiah } from "@/lib/format";
+import { useOnboarding } from "@/store/onboarding-store";
+import { useSession } from "@/store/session-store";
+import { colors, fonts, radius, shadow } from "@/theme";
+
+type Tab = "trx" | "set";
+type Sheet = null | "outlet" | "setinfo";
+
+// TODO(milestone): placeholder untuk Notifikasi, Riwayat transaksi, Kasir (POS), Semua/Detail settlement dan QRIS.
+const soon = (what: string) => Alert.alert(what, "Fitur ini dikerjakan di milestone berikutnya.");
+
+const sameDay = (iso: string, d: Date) => new Date(iso).toDateString() === d.toDateString();
+
+/** Beranda — prototype `M.home`, filled with dummy data from src/data/dummy.ts. */
+export default function Home() {
+  const user = useSession((s) => s.user);
+  const logout = useSession((s) => s.logout);
+  const resetOnboarding = useOnboarding((s) => s.reset);
+  const [tab, setTab] = useState<Tab>("trx");
+  const [outletId, setOutletId] = useState<string>("all");
+  const [hide, setHide] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [today] = useState(() => new Date());
+
+  // TODO(integrasi): ambil merchant, outlet, transaksi, settlement dan notifikasi dari backend.
+  const [allPayments] = useState(() => buildPayments(today.getTime()));
+  const payments = useMemo(
+    () => (outletId === "all" ? allPayments : allPayments.filter((p) => p.outletId === outletId)),
+    [allPayments, outletId],
+  );
+  const settlements = useMemo(() => buildSettlements(payments, today.getTime()), [payments, today]);
+  const todayOk = payments.filter((p) => p.status === "SUCCESS" && sameDay(p.createdAt, today));
+  const todayTotal = todayOk.reduce((sum, p) => sum + p.amount, 0);
+  const last = settlements[0];
+  const lastWindow = new Date(today);
+  const pastWindows = SETTLEMENT_WINDOWS.filter((h) => h <= today.getHours());
+  lastWindow.setHours(pastWindows.length ? pastWindows[pastWindows.length - 1] : 0, 0, 0, 0);
+  const pending = todayOk.filter((p) => new Date(p.createdAt) >= lastWindow);
+  const next = nextWindow(today);
+
+  const onRefresh = () => {
+    // TODO(integrasi): muat ulang data dari backend.
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 600);
+  };
+
+  const outletName = outletId === "all" ? "Semua outlet" : (OUTLETS.find((x) => x.id === outletId)?.name ?? "");
+  const unread = UNREAD_NOTIFICATIONS;
+  const posOff = true; // Kasir (POS) belum aktif → tampilkan kartu promo
+
+  const doLogout = () => {
+    logout();
+    resetOnboarding();
+    router.replace("/login");
+  };
+
+  const openAccount = () =>
+    Alert.alert(user?.fullName ?? "Akun", user?.email ?? "", [
+      { text: "Tutup", style: "cancel" },
+      { text: "Keluar", style: "destructive", onPress: doLogout },
+    ]);
+
+  const eye = (
+    <Pressable onPress={() => setHide((h) => !h)} hitSlop={10} style={styles.eye} accessibilityRole="button" accessibilityLabel={hide ? "Tampilkan nominal" : "Sembunyikan nominal"}>
+      <Icon name={hide ? "eyeoff" : "eye"} size={18} />
+    </Pressable>
+  );
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      {/* .mtop */}
+      <View style={styles.top}>
+        <Logo />
+        <Pressable style={styles.pill} onPress={() => setSheet("outlet")} accessibilityRole="button" accessibilityLabel={`Outlet: ${outletName}`} testID="btn-outlet">
+          <Icon name="store" size={16} />
+          <AppText variant="small" weight="semibold" numberOfLines={1} style={{ maxWidth: 140 }}>
+            {outletName}
+          </AppText>
+          <Icon name="down" size={16} />
+        </Pressable>
+      </View>
+      {/* .greet */}
+      <View style={styles.greet}>
+        <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 17 }} numberOfLines={1}>
+          Hai, {firstName(user?.fullName)}! Selamat {greeting(today)}
+        </AppText>
+        <Pressable style={styles.iconBtn} onPress={() => soon("Notifikasi")} accessibilityRole="button" accessibilityLabel={`Notifikasi, ${unread} belum dibaca`}>
+          <Icon name="bell" size={22} />
+          {unread ? (
+            <View style={styles.dot}>
+              <AppText style={styles.dotText}>{unread > 9 ? "9+" : unread}</AppText>
+            </View>
+          ) : null}
+        </Pressable>
+        <Pressable style={styles.iconBtn} onPress={openAccount} accessibilityRole="button" accessibilityLabel="Akun">
+          <Icon name="user" size={22} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.body}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.tealDark} />}
+        showsVerticalScrollIndicator={false}
+      >
+
+        {/* .seg */}
+        <View style={styles.seg} accessibilityRole="tablist">
+          {(
+            [
+              ["trx", "Transaksi"],
+              ["set", "Settlement"],
+            ] as const
+          ).map(([k, label]) => (
+            <Pressable key={k} onPress={() => setTab(k)} style={[styles.segBtn, tab === k && styles.segOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
+              <AppText style={{ fontFamily: tab === k ? fonts.bold : fonts.regular, fontSize: 14 }} color={tab === k ? colors.ink : colors.muted}>
+                {label}
+              </AppText>
+            </Pressable>
+          ))}
+        </View>
+
+        {tab === "trx" ? (
+          <>
+            {/* .hc */}
+            <View style={styles.hc}>
+              <View style={styles.hcTop}>
+                <View style={styles.hcOutlet}>
+                  <Icon name="store" size={16} />
+                  <AppText style={{ fontFamily: fonts.semibold, fontSize: 13 }} numberOfLines={1}>
+                    {outletName}
+                  </AppText>
+                </View>
+                <AppText variant="caption">Transaksi hari ini</AppText>
+                <View style={styles.amtRow}>
+                  <AppText style={styles.amt}>{hide ? "Rp••••••" : rupiah(todayTotal)}</AppText>
+                  {eye}
+                </View>
+              </View>
+              <View style={styles.hcBot}>
+                <AppText variant="caption" color={colors.muted}>
+                  {`Ada ${todayOk.length} transaksi berhasil di tanggal ${dateLong(today)}`}
+                </AppText>
+                <Button title="Lihat Semua Transaksi" variant="outline" size="sm" onPress={() => soon("Riwayat transaksi")} />
+              </View>
+            </View>
+
+            {/* .promo — shown while Kasir (POS) is off */}
+            {posOff ? (
+              <Pressable style={styles.promo} onPress={() => soon("Kasir (POS)")} accessibilityRole="button">
+                <View style={styles.promoIcon}>
+                  <Icon name="grid" size={20} color={colors.link} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }}>Kasir (POS)</AppText>
+                  <AppText variant="caption" color={colors.muted}>
+                    Buat QR dari katalog produk dan pantau stok.
+                  </AppText>
+                </View>
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>
+                  Aktifkan
+                </AppText>
+              </Pressable>
+            ) : null}
+
+            <View>
+              <AppText variant="h2">Transaksi terakhir</AppText>
+              {payments.length ? (
+                payments.slice(0, 5).map((p) => <PaymentRow key={p.id} p={p} />)
+              ) : (
+                <EmptyState title="Belum ada transaksi" />
+              )}
+            </View>
+          </>
+        ) : (
+          <>
+            {/* .stc */}
+            <View style={styles.stc}>
+              <View style={styles.stcCircle} pointerEvents="none" />
+              <Pressable style={styles.stcOutlet} onPress={() => setSheet("outlet")} accessibilityRole="button">
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 17 }} numberOfLines={1}>
+                  {outletName}
+                </AppText>
+                <Icon name="down" size={20} />
+              </Pressable>
+              <AppText variant="caption">Total settlement terakhir</AppText>
+              <View style={styles.amtRow}>
+                <AppText style={styles.amt}>{last ? (hide ? "Rp••••••" : rupiah(last.netAmount)) : "Rp0"}</AppText>
+                {eye}
+              </View>
+              <View style={styles.stcBot}>
+                <AppText variant="caption">
+                  {last ? (
+                    <>
+                      Dari <AppText style={styles.b12}>{last.transactionCount} transaksi</AppText> di tanggal{" "}
+                      <AppText style={styles.b12}>{dateLong(last.settledAt)}</AppText>
+                    </>
+                  ) : (
+                    "Belum ada settlement untuk outlet ini"
+                  )}
+                </AppText>
+                <Button title="Lihat Semua Settlement" variant="outline" size="sm" onPress={() => soon("Semua settlement")} />
+              </View>
+            </View>
+
+            <View style={styles.sth}>
+              <AppText variant="h2">Settlement terakhir</AppText>
+              <Pressable onPress={() => setSheet("setinfo")} style={styles.iconBtnSm} accessibilityRole="button" accessibilityLabel="Info jadwal settlement">
+                <Icon name="info" size={22} color={colors.orange} />
+              </Pressable>
+            </View>
+            <SettlementGroups items={settlements.slice(0, 6)} onPress={() => soon("Detail settlement")} />
+          </>
+        )}
+
+        <View style={{ height: 80 }} />
+      </ScrollView>
+
+      {/* .fab */}
+      <Pressable style={styles.fab} onPress={() => soon("QRIS")} accessibilityRole="button" accessibilityLabel="QRIS" testID="fab-qris">
+        <Icon name="qr" size={20} color={colors.white} />
+        <AppText style={{ color: colors.white, fontFamily: fonts.bold, fontSize: 16 }}>QRIS</AppText>
+      </Pressable>
+
+      {/* outlet sheet */}
+      <BottomSheet visible={sheet === "outlet"} onClose={() => setSheet(null)} title="Pilih outlet">
+        <View>
+          {[{ id: "all", name: "Semua outlet" }, ...OUTLETS].map((x) => (
+            <SheetOption
+              key={x.id}
+              label={x.name}
+              selected={x.id === outletId}
+              onPress={() => {
+                setOutletId(x.id);
+                setSheet(null);
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
+
+      {/* settlement schedule sheet */}
+      <BottomSheet visible={sheet === "setinfo"} onClose={() => setSheet(null)} title="Jadwal settlement">
+        <AppText variant="small" color={colors.muted}>
+          Dana QRIS dikirim otomatis ke rekening BNI {SETTLEMENT_ACCOUNT} {SETTLEMENT_WINDOWS.length} kali sehari. Setiap settlement berisi
+          transaksi sejak jadwal sebelumnya.
+        </AppText>
+        <View style={styles.slots}>
+          {SETTLEMENT_WINDOWS.map((h) => {
+            const w = `${String(h).padStart(2, "0")}:00`;
+            const isNext = next === w;
+            const past = h <= today.getHours();
+            return (
+              <View key={w} style={[styles.slot, isNext && { backgroundColor: colors.lime }]}>
+                {past ? <Icon name="check" size={12} color={colors.success} /> : null}
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 11 }} color={past ? colors.success : isNext ? colors.ink : colors.muted}>
+                  {w}
+                </AppText>
+              </View>
+            );
+          })}
+        </View>
+        <View style={styles.kvs}>
+          <KV k="Menunggu settlement" v={`${rupiah(pending.reduce((sum, p) => sum + p.amount, 0))} · ${pending.length} trx`} />
+          <KV k="Settlement berikutnya" v={`${next} WIB`} />
+          <KV k="Biaya MDR" v="Rp0 untuk transaksi ≤ Rp500.000" last />
+        </View>
+        <Button title="Mengerti" onPress={() => setSheet(null)} />
+      </BottomSheet>
+    </SafeAreaView>
+  );
+}
+
+function KV({ k, v, last }: { k: string; v: string; last?: boolean }) {
+  return (
+    <View style={[styles.kv, last && { borderBottomWidth: 0 }]}>
+      <AppText style={{ fontSize: 13 }} color={colors.muted}>
+        {k}
+      </AppText>
+      <AppText style={{ fontSize: 13, fontFamily: fonts.semibold, flexShrink: 1, textAlign: "right" }}>{v}</AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.white },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 6 },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    maxWidth: 200,
+  },
+  greet: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 8, paddingTop: 4 },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12 },
+  iconBtnSm: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  dot: {
+    position: "absolute",
+    top: 5,
+    right: 4,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: colors.orange,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  dotText: { color: colors.white, fontFamily: fonts.bold, fontSize: 10, lineHeight: 12 },
+  body: { padding: 16, gap: 14 },
+  seg: { flexDirection: "row", padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft },
+  segBtn: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: colors.lime },
+  hc: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, overflow: "hidden" },
+  hcTop: { backgroundColor: colors.teal, paddingVertical: 14, paddingHorizontal: 16, gap: 2 },
+  hcOutlet: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 },
+  hcBot: { paddingTop: 12, paddingBottom: 14, paddingHorizontal: 16, gap: 10 },
+  amtRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34 },
+  amt: { fontFamily: fonts.extrabold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
+  eye: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  promo: {
+    flexDirection: "row",
+    gap: 12,
+    alignItems: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: colors.promoBg,
+    borderWidth: 1,
+    borderColor: colors.promoBorder,
+  },
+  promoIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
+  stc: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, paddingVertical: 14, paddingHorizontal: 16, gap: 2, overflow: "hidden" },
+  stcCircle: { position: "absolute", right: -70, top: -90, width: 210, height: 210, borderRadius: 105, borderWidth: 30, borderColor: "#E3F7F6" },
+  stcOutlet: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, marginBottom: 4, alignSelf: "flex-start" },
+  stcBot: { borderTopWidth: 1, borderTopColor: colors.divider, marginTop: 10, marginHorizontal: -16, paddingTop: 12, paddingHorizontal: 16, gap: 10 },
+  b12: { fontFamily: fonts.bold, fontSize: 12 },
+  sth: { flexDirection: "row", alignItems: "center", gap: 2 },
+  slots: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  slot: { flexDirection: "row", alignItems: "center", gap: 3, height: 26, paddingHorizontal: 9, borderRadius: 999, backgroundColor: colors.surface },
+  kvs: { borderWidth: 1, borderColor: "#E3EBEA", borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },
+  kv: { flexDirection: "row", justifyContent: "space-between", gap: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  fab: {
+    position: "absolute",
+    alignSelf: "center",
+    bottom: 30,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    height: 52,
+    paddingHorizontal: 28,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dark,
+    ...shadow.floating,
+  },
+});

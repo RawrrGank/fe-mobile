@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { AppText, Button, Hero, Icon, Screen, ScreenTitle, type IconName } from "@/components/ui";
-import { DUMMY_ACCOUNT } from "@/data/dummy";
+import { DUMMY_ACCOUNT } from "@/mocks/fixtures";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, fonts } from "@/theme";
 

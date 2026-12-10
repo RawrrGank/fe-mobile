@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import type { Payment, PaymentSource, PaymentStatus } from "@/types";
 import { AppText, Icon } from "@/components/ui";
 import { rupiah, timeHM } from "@/lib/format";
+import { useMock } from "@/services/http";
 import { colors } from "@/theme";
 
 export const SOURCE_LABEL: Record<PaymentSource, string> = {
@@ -22,7 +23,7 @@ export function PaymentRow({ p }: { p: Payment }) {
   const ok = p.status === "SUCCESS";
   const st = STATUS[p.status];
   // prototype trxRowM: issuer when paid, otherwise "QR Dinamis"
-  const title = ok && p.payer ? p.payer.issuer : "QR Dinamis";
+  const title = ok && p.payer ? p.payer.issuer : useMock ? "QR Dinamis" : SOURCE_LABEL[p.source];
   const sub = [timeHM(p.createdAt), SOURCE_LABEL[p.source], ok && p.payer ? p.payer.name : null].filter(Boolean).join(" · ");
 
   return (

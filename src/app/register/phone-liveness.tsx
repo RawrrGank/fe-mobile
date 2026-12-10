@@ -28,7 +28,7 @@ export default function PhoneLiveness() {
 
   const start = () => {
     setState("scan");
-    // TODO(integrasi): kamera depan + SDK liveness, lalu cocokkan wajah dengan KTP.
+    // TODO(BE): kamera depan + SDK liveness, lalu cocokkan wajah dengan KTP.
     timer.current = setTimeout(() => setState("done"), SCAN_MS);
   };
 

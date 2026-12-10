@@ -27,26 +27,13 @@
     },
     "plugins": [
       "expo-router",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/splash-logo.png",
-          "imageWidth": 220
-        }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "cameraPermission": "wondr merchant memakai kamera untuk memotret KTP dan foto usaha saat pendaftaran merchant.",
-          "photosPermission": "wondr merchant membuka galeri agar kamu bisa memilih foto dokumen pendaftaran.",
-          "microphonePermission": false
-        }
-      ]
+      ["expo-splash-screen", { "backgroundColor": "#FFFFFF", "image": "./assets/images/splash-logo.png", "imageWidth": 220 }],
+      ["expo-image-picker", {
+        "cameraPermission": "wondr merchant memakai kamera untuk memotret KTP dan foto usaha saat pendaftaran merchant.",
+        "photosPermission": "wondr merchant membuka galeri agar kamu bisa memilih foto dokumen pendaftaran.",
+        "microphonePermission": false
+      }]
     ],
-    "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
-    }
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
   }
 }

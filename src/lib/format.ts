@@ -8,8 +8,11 @@ export const timeHM = (iso: string) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-export const dateLong = (iso: string | number | Date) =>
-  new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+export const dateLong = (iso: string | number | Date, timeZone?: string) =>
+  new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone });
+
+export const wibDay = (date: Date) =>
+  new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 export const dateTime = (iso: string) => `${dateLong(iso)} · ${timeHM(iso)} WIB`;
 

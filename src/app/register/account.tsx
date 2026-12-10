@@ -3,9 +3,10 @@ import { useState } from "react";
 import { Alert } from "react-native";
 
 import { AppText, Button, Notice, PhonePrefix, Screen, ScreenTitle, TextField } from "@/components/ui";
-import { DUMMY_ACCOUNT } from "@/data/dummy";
+import { DUMMY_ACCOUNT } from "@/mocks/fixtures";
 import { useStepNav } from "@/hooks/use-step-nav";
 import { onlyDigits } from "@/lib/format";
+import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, fonts } from "@/theme";
 
@@ -24,10 +25,16 @@ export default function AccountStep() {
     setErrors(e);
     if (Object.keys(e).length) return;
 
+    // TODO(BE): sepakati kontrak cek rekening/HP dan ubah urutan/kanal OTP bersama PM.
+    if (!useMock) {
+      Alert.alert("Pendaftaran belum tersedia", "Verifikasi rekening dan OTP masih menunggu integrasi.");
+      return;
+    }
+
     const changed = phone !== o.phone;
     o.set({ accountNumber: rek, phone, phoneUpdatedDigitally: changed ? false : o.phoneUpdatedDigitally });
 
-    // TODO(integrasi): cek rekening + No. HP ke core banking BNI.
+    // Simulasi pencocokan rekening dan nomor HP.
     const matches = phone === DUMMY_ACCOUNT.registeredPhone;
     if (!matches && (changed || !o.phoneUpdatedDigitally)) router.push("/register/phone-mismatch");
     else next(2);

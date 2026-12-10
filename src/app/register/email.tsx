@@ -17,7 +17,7 @@ export default function EmailStep() {
 
   const submit = () => {
     if (!isEmail(email)) return setError("Format email belum benar");
-    // TODO(integrasi): simpan email + kirim OTP WhatsApp.
+    // TODO(BE): kontrak saat ini membutuhkan password sebelum pengiriman OTP.
     set({ email: email.trim().toLowerCase() });
     next(3);
   };

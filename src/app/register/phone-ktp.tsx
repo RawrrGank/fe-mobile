@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, Icon, Screen, ScreenTitle, TextField } from "@/components/ui";
-import { DUMMY_ACCOUNT } from "@/data/dummy";
+import { DUMMY_ACCOUNT } from "@/mocks/fixtures";
 import { fileSize, onlyDigits } from "@/lib/format";
 import { ktpSchema } from "@/lib/validation";
 import { useOnboarding } from "@/store/onboarding-store";
@@ -29,7 +29,7 @@ export default function PhoneKtp() {
     const res = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.7, cameraType: ImagePicker.CameraType.back });
     const asset = res.canceled ? null : res.assets[0];
     if (!asset) return;
-    // TODO(integrasi): baca NIK + nama dari foto KTP (OCR). Sementara diisi data dummy.
+    // TODO(BE): baca NIK + nama dari foto KTP (OCR). Sementara diisi data dummy.
     const read = DUMMY_ACCOUNT.ktp;
     set({ ktpPhoto: { uri: asset.uri, fileName: asset.fileName ?? "foto_ktp.jpg", sizeBytes: asset.fileSize ?? 1_363_148 }, ktp: read });
     setNik(read.nik);

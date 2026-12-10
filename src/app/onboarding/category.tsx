@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { AppText, EmptyState, Icon, OptionCard, Screen, ScreenTitle } from "@/components/ui";
-import { CATEGORIES } from "@/data/dummy";
+import { useMock } from "@/services/http";
+import { onboarding } from "@/services/onboarding";
+import { withSession } from "@/store/session-store";
 import { useCategoryPick } from "@/store/onboarding-store";
 import { colors, fonts, radius } from "@/theme";
 
@@ -13,9 +15,22 @@ export default function CategoryPicker() {
   const pick = useCategoryPick((s) => s.pick);
   const [q, setQ] = useState("");
 
+  const [categories, setCategories] = useState<Awaited<ReturnType<typeof onboarding.categories>>>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    const result = useMock ? onboarding.categories("") : withSession(onboarding.categories);
+    void result.then((list) => {
+      if (active) setCategories(list);
+    }).catch((error: Error) => {
+      if (active) Alert.alert("Gagal memuat kategori", error.message);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
   const query = q.trim().toLowerCase();
-  // TODO(integrasi): daftar kategori dari backend. Sementara pakai data dummy.
-  const items = CATEGORIES.filter((c) => c.name.toLowerCase().includes(query));
+  const items = categories.filter((c) => c.name.toLowerCase().includes(query));
 
   return (
     <Screen back>
@@ -40,18 +55,18 @@ export default function CategoryPicker() {
       {items.length ? (
         items.map((c) => (
           <OptionCard
-            key={c.mcc}
-            selected={c.mcc === selected}
+            key={c.code}
+            selected={c.code === selected}
             titleNode={<Highlight text={c.name} query={query} />}
             description={c.mcc}
             onPress={() => {
-              pick(c.mcc);
+              pick(c);
               router.back();
             }}
           />
         ))
       ) : (
-        <EmptyState title="Kategori tidak ditemukan" subtitle='Coba kata lain, misalnya "makanan" atau "toko".' />
+        <EmptyState title={loading ? "Memuat kategori…" : "Kategori tidak ditemukan"} subtitle='Coba kata lain, misalnya "makanan" atau "toko".' />
       )}
     </Screen>
   );

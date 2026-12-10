@@ -1,0 +1,1 @@
+Read [`AGENTS.md`](../AGENTS.md) and [`docs/project-context.md`](../docs/project-context.md) before planning changes. The project context document is the canonical overview; verify implementation details in source and consult the API documents linked there for endpoint contracts.

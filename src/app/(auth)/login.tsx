@@ -1,13 +1,15 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
 import { AppText, Button, Logo, Screen, ScreenTitle, TextField } from "@/components/ui";
 import { isEmail } from "@/lib/validation";
 import { useOnboarding } from "@/store/onboarding-store";
+import { auth } from "@/services/auth";
+import { useMock } from "@/services/http";
 import { useSession } from "@/store/session-store";
 
-/** Prototype `onb-login`. Any valid email + password logs in (dummy) and opens Home. */
+/** OWNER login uses the email and password fields from the existing design. */
 export default function Login() {
   const login = useSession((s) => s.login);
   const resetOnboarding = useOnboarding((s) => s.reset);
@@ -15,19 +17,34 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-  const submit = () => {
+  const submitting = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (submitting.current) return;
     const e: typeof errors = {};
     if (!isEmail(email)) e.email = "Format email belum benar";
     if (!password) e.password = "Isi password";
     setErrors(e);
     if (Object.keys(e).length) return;
-    // TODO(integrasi): login ke backend, lalu arahkan sesuai status pendaftaran.
-    login({ fullName: "Rina Lestari", email: email.trim() }); // nama dummy
-    router.replace("/home");
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const { user, tokens } = await auth.login({ identifier: email.trim(), password });
+      resetOnboarding();
+      useOnboarding.getState().set({ email: user.email ?? email.trim() });
+      login({ fullName: user.name, email: user.email ?? email.trim() }, tokens);
+      router.replace(useMock || user.merchantId ? "/home" : "/onboarding/status");
+    } catch (error) {
+      Alert.alert("Gagal masuk", (error as Error).message);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
 
   return (
-    <Screen footer={<Button title="Masuk" onPress={submit} testID="btn-submit-login" />}>
+    <Screen footer={<Button title="Masuk" disabled={busy} onPress={submit} testID="btn-submit-login" />}>
       <View style={{ paddingTop: 20, gap: 14 }}>
         <Logo large />
         <ScreenTitle title="Masuk ke wondr merchant" subtitle="Pakai email dan password yang dibuat saat pendaftaran." />

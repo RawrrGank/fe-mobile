@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -7,17 +7,17 @@ import { PaymentRow } from "@/components/home/payment-row";
 import { SettlementGroups } from "@/components/home/settlement-groups";
 import { AppText, BottomSheet, Button, EmptyState, Icon, Logo, SheetOption } from "@/components/ui";
 import {
-  buildPayments,
   buildSettlements,
   nextWindow,
-  OUTLETS,
   SETTLEMENT_ACCOUNT,
   SETTLEMENT_WINDOWS,
-  UNREAD_NOTIFICATIONS,
-} from "@/data/dummy";
-import { dateLong, firstName, greeting, rupiah } from "@/lib/format";
+} from "@/mocks/fixtures";
+import { dateLong, firstName, greeting, rupiah, wibDay } from "@/lib/format";
 import { useOnboarding } from "@/store/onboarding-store";
-import { useSession } from "@/store/session-store";
+import { auth } from "@/services/auth";
+import { home, type HomeData } from "@/services/home";
+import { useMock } from "@/services/http";
+import { useSession, withSession } from "@/store/session-store";
 import { colors, fonts, radius, shadow } from "@/theme";
 
 type Tab = "trx" | "set";
@@ -26,9 +26,7 @@ type Sheet = null | "outlet" | "setinfo";
 // TODO(milestone): placeholder untuk Notifikasi, Riwayat transaksi, Kasir (POS), Semua/Detail settlement dan QRIS.
 const soon = (what: string) => Alert.alert(what, "Fitur ini dikerjakan di milestone berikutnya.");
 
-const sameDay = (iso: string, d: Date) => new Date(iso).toDateString() === d.toDateString();
-
-/** Beranda — prototype `M.home`, filled with dummy data from src/data/dummy.ts. */
+/** Beranda — prototype `M.home`. */
 export default function Home() {
   const user = useSession((s) => s.user);
   const logout = useSession((s) => s.logout);
@@ -38,16 +36,39 @@ export default function Home() {
   const [hide, setHide] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [today] = useState(() => new Date());
+  const [today, setToday] = useState(() => new Date());
+  const [snapshot, setSnapshot] = useState<HomeData>();
+  const requestId = useRef(0);
+  const loggingOut = useRef(false);
+  const load = useCallback(() => {
+    const id = ++requestId.current;
+    const now = new Date();
+    const result = useMock ? home.load(now) : withSession((token) => home.load(now, token));
+    return result.then((data) => {
+      if (id === requestId.current) {
+        setSnapshot(data);
+        setToday(now);
+      }
+    }).catch((error: Error) => {
+      if (id === requestId.current) Alert.alert("Gagal memuat beranda", error.message);
+    }).finally(() => {
+      if (id === requestId.current) setRefreshing(false);
+    });
+  }, []);
 
-  // TODO(integrasi): ambil merchant, outlet, transaksi, settlement dan notifikasi dari backend.
-  const [allPayments] = useState(() => buildPayments(today.getTime()));
+  useEffect(() => {
+    void load();
+    return () => { requestId.current += 1; };
+  }, [load]);
+
   const payments = useMemo(
-    () => (outletId === "all" ? allPayments : allPayments.filter((p) => p.outletId === outletId)),
-    [allPayments, outletId],
+    () => snapshot?.payments.filter((p) => outletId === "all" || p.outletId === outletId) ?? [],
+    [snapshot, outletId],
   );
-  const settlements = useMemo(() => buildSettlements(payments, today.getTime()), [payments, today]);
-  const todayOk = payments.filter((p) => p.status === "SUCCESS" && sameDay(p.createdAt, today));
+  const settlements = useMemo(() => useMock ? buildSettlements(payments, today.getTime()) : [], [payments, today]);
+  const todayOk = payments.filter((p) => p.status === "SUCCESS" && (
+    useMock ? new Date(p.createdAt).toDateString() === today.toDateString() : wibDay(new Date(p.createdAt)) === wibDay(today)
+  ));
   const todayTotal = todayOk.reduce((sum, p) => sum + p.amount, 0);
   const last = settlements[0];
   const lastWindow = new Date(today);
@@ -56,20 +77,28 @@ export default function Home() {
   const pending = todayOk.filter((p) => new Date(p.createdAt) >= lastWindow);
   const next = nextWindow(today);
 
-  const onRefresh = () => {
-    // TODO(integrasi): muat ulang data dari backend.
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 600);
-  };
+  const outletName = outletId === "all" ? "Semua outlet" : (snapshot?.outlets.find((x) => x.id === outletId)?.name ?? "");
+  const unread = snapshot?.unread ?? 0;
+  const posOff = snapshot?.posActive === false;
 
-  const outletName = outletId === "all" ? "Semua outlet" : (OUTLETS.find((x) => x.id === outletId)?.name ?? "");
-  const unread = UNREAD_NOTIFICATIONS;
-  const posOff = true; // Kasir (POS) belum aktif → tampilkan kartu promo
-
-  const doLogout = () => {
-    logout();
-    resetOnboarding();
-    router.replace("/login");
+  const doLogout = async () => {
+    if (loggingOut.current) return;
+    loggingOut.current = true;
+    requestId.current += 1;
+    try {
+      if (useSession.getState().tokens) {
+        await withSession(async () => {
+          const tokens = useSession.getState().tokens;
+          if (tokens) await auth.logout(tokens);
+        });
+      }
+    } catch {
+      Alert.alert("Keluar", "Sesi di perangkat sudah ditutup. Pencabutan sesi di server gagal.");
+    } finally {
+      logout();
+      resetOnboarding();
+      router.replace("/login");
+    }
   };
 
   const openAccount = () =>
@@ -117,7 +146,10 @@ export default function Home() {
 
       <ScrollView
         contentContainerStyle={styles.body}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.tealDark} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => {
+          setRefreshing(true);
+          void load();
+        }} tintColor={colors.tealDark} />}
         showsVerticalScrollIndicator={false}
       >
 
@@ -150,13 +182,13 @@ export default function Home() {
                 </View>
                 <AppText variant="caption">Transaksi hari ini</AppText>
                 <View style={styles.amtRow}>
-                  <AppText style={styles.amt}>{hide ? "Rp••••••" : rupiah(todayTotal)}</AppText>
+                  <AppText style={styles.amt}>{hide ? "Rp••••••" : !useMock && !snapshot ? "—" : rupiah(todayTotal)}</AppText>
                   {eye}
                 </View>
               </View>
               <View style={styles.hcBot}>
                 <AppText variant="caption" color={colors.muted}>
-                  {`Ada ${todayOk.length} transaksi berhasil di tanggal ${dateLong(today)}`}
+                  {useMock || snapshot ? `Ada ${todayOk.length} transaksi berhasil di tanggal ${dateLong(today, useMock ? undefined : "Asia/Jakarta")}` : "Data transaksi belum tersedia"}
                 </AppText>
                 <Button title="Lihat Semua Transaksi" variant="outline" size="sm" onPress={() => soon("Riwayat transaksi")} />
               </View>
@@ -185,7 +217,7 @@ export default function Home() {
               {payments.length ? (
                 payments.slice(0, 5).map((p) => <PaymentRow key={p.id} p={p} />)
               ) : (
-                <EmptyState title="Belum ada transaksi" />
+                <EmptyState title={snapshot ? "Belum ada transaksi" : "Data transaksi belum tersedia"} />
               )}
             </View>
           </>
@@ -202,7 +234,7 @@ export default function Home() {
               </Pressable>
               <AppText variant="caption">Total settlement terakhir</AppText>
               <View style={styles.amtRow}>
-                <AppText style={styles.amt}>{last ? (hide ? "Rp••••••" : rupiah(last.netAmount)) : "Rp0"}</AppText>
+                <AppText style={styles.amt}>{last ? (hide ? "Rp••••••" : rupiah(last.netAmount)) : useMock ? "Rp0" : "—"}</AppText>
                 {eye}
               </View>
               <View style={styles.stcBot}>
@@ -213,7 +245,7 @@ export default function Home() {
                       <AppText style={styles.b12}>{dateLong(last.settledAt)}</AppText>
                     </>
                   ) : (
-                    "Belum ada settlement untuk outlet ini"
+                    useMock ? "Belum ada settlement untuk outlet ini" : "Data settlement belum tersedia"
                   )}
                 </AppText>
                 <Button title="Lihat Semua Settlement" variant="outline" size="sm" onPress={() => soon("Semua settlement")} />
@@ -222,7 +254,7 @@ export default function Home() {
 
             <View style={styles.sth}>
               <AppText variant="h2">Settlement terakhir</AppText>
-              <Pressable onPress={() => setSheet("setinfo")} style={styles.iconBtnSm} accessibilityRole="button" accessibilityLabel="Info jadwal settlement">
+              <Pressable onPress={() => useMock ? setSheet("setinfo") : Alert.alert("Jadwal settlement", "Data jadwal settlement belum tersedia.")} style={styles.iconBtnSm} accessibilityRole="button" accessibilityLabel="Info jadwal settlement">
                 <Icon name="info" size={22} color={colors.orange} />
               </Pressable>
             </View>
@@ -242,7 +274,7 @@ export default function Home() {
       {/* outlet sheet */}
       <BottomSheet visible={sheet === "outlet"} onClose={() => setSheet(null)} title="Pilih outlet">
         <View>
-          {[{ id: "all", name: "Semua outlet" }, ...OUTLETS].map((x) => (
+          {[{ id: "all", name: "Semua outlet" }, ...(snapshot?.outlets ?? [])].map((x) => (
             <SheetOption
               key={x.id}
               label={x.name}

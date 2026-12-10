@@ -2,7 +2,6 @@ import type { Address, MerchantCategory, Outlet, Payment, Settlement } from "@/t
 
 /**
  * Dummy data for UI slicing. Copied from the wireframe/prototype so the screens look real.
- * TODO(integrasi): ganti dengan data dari backend.
  */
 
 /** Data rekening BNI yang "terdaftar" (dipakai langkah 1 dan alur No. HP beda). */

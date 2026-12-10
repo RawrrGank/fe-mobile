@@ -12,8 +12,6 @@ import type { Photo } from "@/types";
 /**
  * Prototype `.fcard` (onb-foto / onb-revisi): title, good/bad examples, hint,
  * "Ambil Foto" + gallery button. After picking: thumbnail, file name, "tersimpan", "Ulangi".
- * The photo only stays on the phone for now.
- * TODO(integrasi): upload foto ke backend setelah dipilih.
  */
 export function PhotoCard({
   title,
@@ -53,7 +51,7 @@ export function PhotoCard({
       Alert.alert("Foto terlalu besar", "Ukuran foto lebih dari 5 MB. Ambil ulang ya.");
       return;
     }
-    onPicked({ uri: asset.uri, fileName: asset.fileName ?? "foto.jpg", sizeBytes: asset.fileSize ?? 1_887_436 });
+    onPicked({ uri: asset.uri, fileName: asset.fileName ?? "foto.jpg", sizeBytes: asset.fileSize ?? 1_887_436, mimeType: asset.mimeType ?? undefined });
   }
 
   const done = !!photo && !fixRequired;

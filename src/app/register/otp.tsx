@@ -1,10 +1,12 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { Platform, StyleSheet, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, Platform, StyleSheet, TextInput, View } from "react-native";
 
 import { AppText, Button, Screen, ScreenTitle } from "@/components/ui";
 import { mmss, useCountdown } from "@/hooks/use-countdown";
 import { onlyDigits } from "@/lib/format";
+import { auth } from "@/services/auth";
+import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, fonts } from "@/theme";
 
@@ -18,12 +20,31 @@ export default function OtpStep() {
   const [focused, setFocused] = useState(false);
   const [resendAt, setResendAt] = useState(() => plus(RESEND_SECONDS));
   const left = useCountdown(resendAt);
+  const submitting = useRef(false);
 
-  // TODO(integrasi): verifikasi kode OTP. Sementara 6 digit apa saja diterima (seperti prototype).
-  const verify = () => router.push("/register/password");
+  const email = useOnboarding((s) => s.email);
+
+  const submitOtp = async (resend: boolean) => {
+    // TODO(BE): aktifkan alur real setelah urutan dan kanal OTP disepakati.
+    if (!useMock || submitting.current || (resend && left > 0)) return;
+    submitting.current = true;
+    try {
+      if (resend) {
+        await auth.resendOtp(email);
+        setResendAt(plus(RESEND_SECONDS));
+      } else {
+        await auth.verifyOtp(email, code);
+        router.push("/register/password");
+      }
+    } catch (error) {
+      Alert.alert("OTP", (error as Error).message);
+    } finally {
+      submitting.current = false;
+    }
+  };
 
   return (
-    <Screen back step={3} footer={<Button title="Verifikasi" disabled={code.length !== 6} onPress={verify} testID="btn-next" />}>
+    <Screen back step={3} footer={<Button title="Verifikasi" disabled={code.length !== 6} onPress={() => void submitOtp(false)} testID="btn-next" />}>
       <ScreenTitle
         title="Cek WhatsApp kamu ya!"
         subtitle={`Masukin kode OTP 6 digit yang dikirim ke nomor +62${phone.slice(0, 3)}*****${phone.slice(-3)}`}
@@ -55,8 +76,7 @@ export default function OtpStep() {
           title="Kirim ulang kode"
           variant="link"
           disabled={left > 0}
-          // TODO(integrasi): kirim ulang OTP.
-          onPress={() => setResendAt(plus(RESEND_SECONDS))}
+          onPress={() => void submitOtp(true)}
           style={{ alignSelf: "center", opacity: left > 0 ? 0.5 : 1 }}
         />
       </View>

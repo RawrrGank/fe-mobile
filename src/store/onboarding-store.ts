@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { resetMockApplication } from "@/mocks/onboarding";
+import { useMock } from "@/services/http";
 import type {
   Address,
   ApplicationStatus,
@@ -14,7 +16,7 @@ import type {
 /**
  * Everything the user fills in during registration (steps 1–10), kept in memory.
  * The summary page ("Periksa lagi data kamu") reads from here.
- * TODO(integrasi): simpan tiap langkah ke backend, bukan hanya di memori.
+ * TODO(BE): simpan seluruh field per langkah setelah mapping kontrak disepakati.
  */
 type OnboardingState = {
   // step 1
@@ -68,11 +70,15 @@ const initial = {
 export const useOnboarding = create<OnboardingState>((set) => ({
   ...initial,
   set: (p) => set(p),
-  reset: () => set(initial),
+  reset: () => {
+    if (useMock) resetMockApplication();
+    set(initial);
+  },
 }));
 
 /** Category picked on /onboarding/category, read by step 7. */
-export const useCategoryPick = create<{ mcc: string | null; pick: (mcc: string | null) => void }>((set) => ({
-  mcc: null,
-  pick: (mcc) => set({ mcc }),
+type CategoryChoice = { code: string; mcc: string; name: string };
+export const useCategoryPick = create<{ category: CategoryChoice | null; pick: (category: CategoryChoice | null) => void }>((set) => ({
+  category: null,
+  pick: (category) => set({ category }),
 }));

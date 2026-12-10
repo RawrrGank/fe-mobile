@@ -1,0 +1,56 @@
+# Strategi Pengujian Mobile Wondr Merchant
+
+## Lapisan verifikasi
+
+| Lapisan | Cara menjalankan | Hasil yang diperiksa |
+| --- | --- | --- |
+| Statis | `npm run lint` dan `npm run typecheck` | Lint bersih serta interface dan pemanggil adapter mock dan real lolos pemeriksaan tipe. |
+| Service mock | Jalankan service dengan `EXPO_PUBLIC_USE_MOCK=true` | Fixture, validasi, status pengajuan, dan error dapat diuji selama backend belum tersedia. |
+| Adapter real dengan HTTP stub | Jalankan pilihan adapter real dengan respons HTTP lokal yang dikendalikan | Method, path, query, payload, bearer, respons 204, envelope, dan format error. |
+| UI dan staging | Jalankan `npm run start` dengan konfigurasi mode yang sesuai. Uji di Android dan iOS | Navigasi, pesan error, retry, unggahan dari perangkat, dan perilaku terhadap backend staging. |
+
+Gunakan akun dan dokumen uji. Catat status HTTP, kode error, dan request ID bila tersedia tanpa menyalin bearer token, OTP, NIK, atau nomor rekening utuh.
+
+## Skenario dan hasil yang diharapkan
+
+### Home
+
+- Muat akun dengan pembayaran sukses hari ini, riwayat lama, atau tanpa transaksi. Ringkasan menghitung transaksi QRIS sukses hari ini dan daftar menampilkan maksimal lima transaksi terbaru.
+- Uji data lebih dari satu halaman dan transaksi di sekitar pukul 00.00 WIB, termasuk saat perangkat memakai zona waktu lain. Nominal, jumlah, dan tanggal ringkasan memakai hari WIB yang sama dalam mode real.
+- Ubah jumlah notifikasi dan status POS. Badge dan kartu mengikuti respons. Simulasikan error saat load dan pull-to-refresh. Pesan gagal muncul dan data yang belum termuat tidak ditampilkan sebagai nominal nol.
+
+### Onboarding
+
+- Pilih kategori dan kota. Pastikan draft mengirim kode referensi. Simulasikan kegagalan endpoint referensi dan pastikan pengguna tidak dapat melanjutkan dengan kode real yang kosong.
+- Simpan pengajuan dan unggah foto. Uji JPG, PNG, dan PDF di lapisan service sesuai kontrak upload, serta ukuran di atas 5 MB dan MIME yang tidak didukung. Uji pemilihan dan unggah foto di perangkat sesuai tipe yang didukung UI.
+- Kembalikan ringkasan belum lengkap. Rincian kekurangan tampil dan submit tidak dipanggil. Dengan ringkasan lengkap, kirim pengajuan dan cek status.
+- Simulasikan permintaan revisi foto usaha. Unggah foto baru, cek penggantian, kirim ulang dengan persetujuan sebelumnya, lalu simulasikan persetujuan sampai Home. Di staging, verifikasi juga kasus revisi yang tidak didukung dan percobaan ulang setelah upload sebagian.
+- Ulangi demo dari awal setelah reset. Draft baru tidak membawa foto atau status dari pengajuan sebelumnya.
+
+### Register dan sesi OWNER
+
+- Jalankan Register mock melalui jalur HP cocok dan jalur perbaikan HP. Uji input tidak valid, OTP selain enam digit di lapisan service, batas kirim ulang, email atau HP duplikat, serta password sesuai validasi layar. Jalur berhasil berlanjut ke Onboarding.
+- Dengan HTTP stub, periksa payload `/auth/register`, nilai `purpose: REGISTRATION`, respons OTP 204, dan penanganan error validasi, duplikasi, serta rate limit. Uji pengiriman dan pemulihan OTP di staging setelah alur Register real disepakati.
+- Uji login OWNER aktif dan OWNER yang masih onboarding. Simulasikan 401 pada request terproteksi, refresh berhasil dan gagal, serta logout. Jika refresh berhasil, request dicoba ulang satu kali dengan token baru.
+
+## Bukti verifikasi
+
+Pada pekerjaan integrasi sebelumnya, lint dan typecheck lulus. Smoke test service mock mencakup Register, Home, dan Onboarding hingga revisi dan reset. Pemeriksaan adapter dengan HTTP stub mencakup payload, bearer, respons 204, format error, dan paginasi WIB. Pengujian UI di perangkat dan end-to-end di staging masih tertunda. Gunakan skenario di atas sebagai daftar eksekusi dan catat hasil aktual per mode.
+
+[Rencana Implementasi](IMPLEMENTATION_PLAN.md) · [Catatan integrasi fase 2](phase-2-mobile-api.md)
+
+## Skenario untuk backlog slicing
+
+Skenario berikut direncanakan untuk layar yang belum masuk kode atau belum lengkap. Jalankan skenario navigasi dan state layar dengan fixture setelah setiap paket selesai. Jalankan skenario yang bergantung pada status server, role, notifikasi, dan stok di staging ketika backend tersedia.
+
+| Paket | Skenario dan hasil yang diharapkan |
+| --- | --- |
+| Login dan Onboarding | Lupa password membuka alur reset yang disepakati. Akun terkunci menampilkan penanganan yang sesuai. Linimasa menampilkan urutan status, revisi hanya membuka field/berkas yang ditandai, dan penolakan menampilkan alasan. Pratinjau memakai akses dokumen milik pengguna dan menangani URL kedaluwarsa. |
+| QRIS dan mutasi | FAB membuka QRIS statis dan alur nominal manual. Unduh/bagikan dapat digunakan di perangkat. Uji nominal di bawah Rp1, Rp1, Rp10 juta, dan di atas batas; hitung mundur 15 menit; pembayaran sukses, kedaluwarsa, dan batal. Callback valid mengubah layar menjadi Lunas dalam ≤3 detik di staging. Mutasi default berisi SUCCESS, filter tanggal/sumber/status dan paginasi berfungsi, dan detail menampilkan referensi yang tepat. QRIS manual dan statis tidak membuat order POS atau mengubah stok. |
+| Notifikasi, akun, dan analitik | Badge sinkron setelah baca satu/semua. Ketuk notifikasi membuka tujuan terkait, termasuk saat aplikasi dibuka dari kondisi tertutup. Profil dan ubah password mengikuti role. Grafik mobile menampilkan tujuh hari WIB dan hanya menghitung pembayaran yang ditetapkan PRD. |
+| Aktivasi dan akses POS | OWNER dengan POS nonaktif melihat kartu aktivasi. Setelah konfirmasi, menu muncul tanpa login ulang. Uji akses langsung ke route tanpa POS aktif, merchant SUSPENDED, dan CASHIER yang mencoba route OWNER. Penonaktifan dengan order pending ditolak. Setelah berhasil, sesi kasir dicabut dan data produk/transaksi tetap tersedia saat POS diaktifkan kembali. |
+| Katalog, stok, dan akun kasir | Uji pencarian nama/SKU, filter, paginasi, kategori duplikat, dan penghapusan kategori berisi produk. Produk nonaktif hilang dari grid kasir dan tetap ada di transaksi lama. Koreksi stok memerlukan catatan, stok tidak negatif, dan histori menampilkan pelaku serta stok sebelum/sesudah. Akun kasir nonaktif tidak bisa login. Password awal atau hasil reset wajib diganti sebelum kasir bertransaksi. |
+| Mode Kasir | Uji produk habis, perubahan harga/status/stok sebelum checkout, serta dua perangkat berebut stok terakhir. Checkout yang ditolak mempertahankan keranjang. Tunai menampilkan kembalian dan struk. QRIS pending bisa dibuka kembali dengan sisa waktu setelah logout atau aplikasi ditutup. Pembatalan dan kedaluwarsa melepas reservasi sesuai status backend. CASHIER hanya bisa mengakses order sendiri. Uji layout pada ponsel dan tablet. |
+| Riwayat POS, refund, dan laporan | Filter riwayat OWNER berdasarkan kasir, tanggal, metode, dan status. Detail mempertahankan harga saat transaksi. Uji refund penuh dengan alasan, batas tujuh hari kalender WIB, dan penolakan akses CASHIER. Stok kembali dan pembayaran QRIS tetap SUCCESS. Laporan mencatat refund pada tanggal refund, memisahkan QRIS non-POS, dan merekonsiliasi penjualan kotor, diskon, dan penjualan bersih. |
+
+Gunakan [PRD v2](<PRD - wondr Merchant.md>) sebagai acuan hasil yang diharapkan dan [prototipe HTML](<wondr merchant prototipe.html>) untuk membandingkan layout serta transisi pada alur yang sepadan. Untuk layar yang belum ada di prototipe, gunakan komponen mobile yang sudah ada dan periksa state sukses, kosong, loading, dan gagal. Pemilih multi-outlet, daftar/detail settlement, dan pengaturan suara tidak menjadi pengujian penerimaan PRD sampai cakupannya dikonfirmasi.

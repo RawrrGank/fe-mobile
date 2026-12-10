@@ -1,6 +1,5 @@
 /**
- * Data shapes used by the screens (UI slicing only — no API yet).
- * Values come from src/data/dummy.ts and the local stores in src/store.
+ * Data shapes used by the mobile screens.
  */
 
 export type BusinessScale = "UMI" | "UKE" | "UME" | "UBE";
@@ -8,13 +7,14 @@ export type BusinessType = "INDIVIDUAL" | "LEGAL_ENTITY";
 export type SubmissionType = "QRIS" | "EDC";
 export type DocumentType = "STOREFRONT" | "PRODUCT_ACTIVITY" | "SUPPORTING_DOC";
 
-/** A photo picked on the phone (kept locally, nothing is uploaded). */
-export type Photo = { uri: string; fileName: string; sizeBytes: number };
+/** A photo picked on the phone. */
+export type Photo = { uri: string; fileName: string; sizeBytes: number; mimeType?: string };
 
 export type Address = {
   street: string;
   province: string;
   city: string;
+  apiCityCode?: string;
   district: string;
   village: string;
   postalCode: string;
@@ -25,6 +25,8 @@ export type BusinessInfo = {
   yearEstablished: string;
   businessType: BusinessType;
   categoryMcc: string;
+  apiCategoryCode?: string;
+  categoryName?: string;
   referralCode: string;
 };
 

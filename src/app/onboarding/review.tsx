@@ -1,12 +1,15 @@
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { useRef, useState, type ReactNode } from "react";
+import { Alert, StyleSheet, View } from "react-native";
 
 import { AppText, Button, Checkbox, Screen, ScreenTitle } from "@/components/ui";
 import { businessTypeLabel, PHOTO_SLOTS, photoTitle, scaleTitle } from "@/constants/onboarding";
-import { CATEGORIES, DUMMY_ACCOUNT } from "@/data/dummy";
+import { CATEGORIES, DUMMY_ACCOUNT } from "@/mocks/fixtures";
 import { formatPhone } from "@/lib/format";
 import { stepRoute } from "@/lib/routing";
+import { useMock } from "@/services/http";
+import { onboarding, photoTypes } from "@/services/onboarding";
+import { withSession } from "@/store/session-store";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, fonts, radius } from "@/theme";
 
@@ -18,7 +21,7 @@ export default function ReviewStep() {
 
   const info = o.businessInfo;
   const addr = o.address;
-  const cat = CATEGORIES.find((c) => c.mcc === info?.categoryMcc);
+  const cat = info?.categoryName ? { name: info.categoryName, mcc: info.categoryMcc } : CATEGORIES.find((c) => c.mcc === info?.categoryMcc);
   const uploaded = PHOTO_SLOTS.filter((s) => o.photos[s.type]).map((s) => photoTitle(s.type));
 
   // "Ubah" → open that step; after saving it comes back here (see useStepNav)
@@ -27,23 +30,81 @@ export default function ReviewStep() {
     router.push(stepRoute(step));
   };
 
-  const submit = () => {
-    // TODO(integrasi): kirim pendaftaran ke backend.
-    o.set({ status: "submitted", submittedAt: new Date().toISOString(), revisionNotes: [] });
-    router.replace("/onboarding/status");
+  const uploadedFiles = useRef<Partial<Record<keyof typeof o.photos, { uri: string; id: string }>>>({});
+  const submitting = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (submitting.current || !agree1 || !agree2) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const consent = { agreeTerms: agree1, agreeDataPrivacy: agree2 };
+      // TODO(BE): petakan dokumen pendukung serta data KYC/KYB yang belum dicakup UI.
+      if (!useMock && o.photos.SUPPORTING_DOC) throw new Error("Jenis dokumen pendukung belum dapat dipetakan.");
+      if (!useMock && !info?.apiCategoryCode) throw new Error("Pilih kembali kategori usaha dari daftar backend.");
+      if (!useMock && addr && !addr.apiCityCode) throw new Error("Pilih kembali kota dari daftar backend.");
+
+      const run = <T,>(request: (token: string) => Promise<T>) =>
+        useMock ? request("") : withSession(request);
+      const draft = await run((token) => onboarding.save(token, {
+        owner: o.ktp ? { name: o.ktp.name, nik: o.ktp.nik } : undefined,
+        bankAccount: o.accountNumber
+          ? { accountNumber: o.accountNumber, accountHolderName: o.ktp?.name }
+          : undefined,
+        business: info ? {
+          businessName: info.businessName,
+          businessType: info.apiCategoryCode,
+          city: addr?.apiCityCode,
+          address: addr ? [addr.street, addr.village, addr.district, addr.city, addr.province, addr.postalCode].join(", ") : undefined,
+        } : undefined,
+      }));
+      const ktpPhoto = o.ktpPhoto;
+      // TODO(BE): sepakati penggantian dokumen dengan tipe sama sebelum mengganti KTP tersimpan.
+      if (ktpPhoto && !draft.documents?.some((doc) => doc.type === "KTP")) {
+        await run((token) => onboarding.upload(token, "KTP", ktpPhoto));
+      }
+      for (const { type } of PHOTO_SLOTS) {
+        const photo = o.photos[type];
+        const apiType = photoTypes[type];
+        if (!photo || !apiType) continue;
+        const previous = draft.documents?.filter((doc) => doc.type === apiType) ?? [];
+        let uploaded = uploadedFiles.current[type];
+        if (uploaded?.uri !== photo.uri || !previous.some((doc) => doc.id === uploaded?.id)) {
+          const saved = await run((token) => onboarding.upload(token, apiType, photo));
+          uploaded = { uri: photo.uri, id: saved.id };
+          uploadedFiles.current[type] = uploaded;
+        }
+        for (const doc of previous) {
+          if (doc.id !== uploaded.id) await run((token) => onboarding.remove(token, doc.id));
+        }
+      }
+
+      const summary = await run(onboarding.summary);
+      if (!summary.complete) {
+        throw new Error(summary.missing.map((item) => item.message ?? item.field).filter(Boolean).join("\n") || "Data pengajuan belum lengkap.");
+      }
+      const result = await run((token) => onboarding.submit(token, consent));
+      o.set({ status: "submitted", submittedAt: result.submittedAt ?? null, revisionNotes: [] });
+      router.replace("/onboarding/status");
+    } catch (error) {
+      Alert.alert("Gagal mengirim pendaftaran", (error as Error).message);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
 
   return (
     <Screen
       back
       step={10}
-      footer={<Button title="Kirim pendaftaran" disabled={!(agree1 && agree2)} onPress={submit} testID="btn-submit-application" />}
+      footer={<Button title="Kirim pendaftaran" disabled={busy || !(agree1 && agree2)} onPress={submit} testID="btn-submit-application" />}
     >
       <ScreenTitle title="Periksa lagi data kamu" subtitle="Ketuk Ubah untuk memperbaiki data. Setelah selesai, kamu kembali ke halaman ini." />
 
       <SumCard title="Rekening & No. HP" onEdit={() => edit(1)}>
         <AppText style={styles.line}>
-          BNI ••{o.accountNumber.slice(-4)} · {DUMMY_ACCOUNT.holderName}
+          BNI ••{o.accountNumber.slice(-4)} · {(useMock ? DUMMY_ACCOUNT.holderName : "—")}
         </AppText>
         <AppText style={styles.line}>
           +62 {formatPhone("0" + o.phone).slice(1)}

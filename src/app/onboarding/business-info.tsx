@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, Icon, Screen, ScreenTitle, SelectField, TextField } from "@/components/ui";
 import { BUSINESS_SCALES, BUSINESS_TYPES } from "@/constants/onboarding";
-import { CATEGORIES } from "@/data/dummy";
+import { CATEGORIES } from "@/mocks/fixtures";
 import { useStepNav } from "@/hooks/use-step-nav";
 import { onlyDigits } from "@/lib/format";
 import { businessInfoSchema } from "@/lib/validation";
@@ -28,11 +28,11 @@ export default function BusinessInfoStep() {
   const [errors, setErrors] = useState<Errors>({});
 
   // value chosen on /onboarding/category lives in a small store; cleared when this form closes
-  const picked = useCategoryPick((s) => s.mcc);
+  const picked = useCategoryPick((s) => s.category);
   const pick = useCategoryPick((s) => s.pick);
   useEffect(() => () => pick(null), [pick]);
-  const categoryCode = picked ?? init?.categoryMcc ?? "";
-  const category = CATEGORIES.find((c) => c.mcc === categoryCode);
+  const categoryCode = picked?.mcc ?? init?.categoryMcc ?? "";
+  const category = picked ?? (init?.categoryName ? { name: init.categoryName, mcc: categoryCode } : CATEGORIES.find((c) => c.mcc === categoryCode));
 
   const submit = () => {
     const r = businessInfoSchema.safeParse({ businessName, yearEstablished: year, businessType, categoryCode, referralCode });
@@ -46,13 +46,15 @@ export default function BusinessInfoStep() {
       });
     }
     setErrors({});
-    // TODO(integrasi): simpan informasi usaha ke backend.
+    // Draft dikirim dari ringkasan pengajuan.
     set({
       businessInfo: {
         businessName: businessName.trim(),
         yearEstablished: year,
         businessType: businessType as BusinessType,
         categoryMcc: categoryCode,
+        apiCategoryCode: picked?.code ?? init?.apiCategoryCode,
+        categoryName: category?.name,
         referralCode: referralCode.trim(),
       },
     });
@@ -112,7 +114,7 @@ export default function BusinessInfoStep() {
       {/* prototype `.ff.fbtn` → full-screen category list */}
       <View style={{ gap: 4 }}>
         <Pressable
-          onPress={() => router.push({ pathname: "/onboarding/category", params: { selected: categoryCode } })}
+          onPress={() => router.push({ pathname: "/onboarding/category", params: { selected: picked?.code ?? init?.apiCategoryCode ?? categoryCode } })}
           style={[styles.fbtn, !!errors.categoryCode && !categoryCode && { borderColor: colors.dangerBorder }]}
           accessibilityRole="button"
           accessibilityLabel="Kategori toko/usaha"

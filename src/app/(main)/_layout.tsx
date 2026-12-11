@@ -1,10 +1,11 @@
 import { Redirect, Stack } from "expo-router";
 
-import { useSession } from "@/store/session-store";
+import { isCashier, useSession } from "@/store/session-store";
 
-/** Home is only shown after (dummy) login or after the application is approved. */
+/** OWNER area. CASHIER only gets the Kasir mode (AUTH-07). */
 export default function MainLayout() {
   const user = useSession((s) => s.user);
   if (!user) return <Redirect href="/login" />;
+  if (isCashier(user)) return <Redirect href="/kasir" />;
   return <Stack screenOptions={{ headerShown: false }} />;
 }

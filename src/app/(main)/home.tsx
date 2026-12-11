@@ -1,9 +1,10 @@
-import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PaymentRow } from "@/components/home/payment-row";
+import { RevenueChart } from "@/components/home/revenue-chart";
 import { SettlementGroups } from "@/components/home/settlement-groups";
 import { AppText, BottomSheet, Button, EmptyState, Icon, Logo, SheetOption } from "@/components/ui";
 import {
@@ -13,24 +14,23 @@ import {
   SETTLEMENT_WINDOWS,
 } from "@/mocks/fixtures";
 import { dateLong, firstName, greeting, rupiah, wibDay } from "@/lib/format";
-import { useOnboarding } from "@/store/onboarding-store";
-import { auth } from "@/services/auth";
+import { errorMessage } from "@/lib/errors";
+import { account, type Revenue } from "@/services/account";
 import { home, type HomeData } from "@/services/home";
 import { useMock } from "@/services/http";
+import { setPosActive } from "@/store/pos-store";
 import { useSession, withSession } from "@/store/session-store";
 import { colors, fonts, radius, shadow } from "@/theme";
 
 type Tab = "trx" | "set";
 type Sheet = null | "outlet" | "setinfo";
 
-// TODO(milestone): placeholder untuk Notifikasi, Riwayat transaksi, Kasir (POS), Semua/Detail settlement dan QRIS.
-const soon = (what: string) => Alert.alert(what, "Fitur ini dikerjakan di milestone berikutnya.");
+// TODO(PM): daftar/detail settlement menunggu keputusan cakupan (lihat IMPLEMENTATION_PLAN §2).
+const soon = (what: string) => Alert.alert(what, "Fitur ini belum tersedia di aplikasi.");
 
 /** Beranda — prototype `M.home`. */
 export default function Home() {
   const user = useSession((s) => s.user);
-  const logout = useSession((s) => s.logout);
-  const resetOnboarding = useOnboarding((s) => s.reset);
   const [tab, setTab] = useState<Tab>("trx");
   const [outletId, setOutletId] = useState<string>("all");
   const [hide, setHide] = useState(false);
@@ -38,16 +38,22 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [today, setToday] = useState(() => new Date());
   const [snapshot, setSnapshot] = useState<HomeData>();
+  const [revenue, setRevenue] = useState<{ value?: Revenue; error?: string }>({});
   const requestId = useRef(0);
-  const loggingOut = useRef(false);
   const load = useCallback(() => {
     const id = ++requestId.current;
     const now = new Date();
+    account.revenue().then((value) => {
+      if (id === requestId.current) setRevenue({ value });
+    }).catch((error: unknown) => {
+      if (id === requestId.current) setRevenue({ error: errorMessage(error) });
+    });
     const result = useMock ? home.load(now) : withSession((token) => home.load(now, token));
     return result.then((data) => {
       if (id === requestId.current) {
         setSnapshot(data);
         setToday(now);
+        setPosActive(data.posActive);
       }
     }).catch((error: Error) => {
       if (id === requestId.current) Alert.alert("Gagal memuat beranda", error.message);
@@ -56,10 +62,10 @@ export default function Home() {
     });
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     void load();
     return () => { requestId.current += 1; };
-  }, [load]);
+  }, [load]));
 
   const payments = useMemo(
     () => snapshot?.payments.filter((p) => outletId === "all" || p.outletId === outletId) ?? [],
@@ -80,32 +86,6 @@ export default function Home() {
   const outletName = outletId === "all" ? "Semua outlet" : (snapshot?.outlets.find((x) => x.id === outletId)?.name ?? "");
   const unread = snapshot?.unread ?? 0;
   const posOff = snapshot?.posActive === false;
-
-  const doLogout = async () => {
-    if (loggingOut.current) return;
-    loggingOut.current = true;
-    requestId.current += 1;
-    try {
-      if (useSession.getState().tokens) {
-        await withSession(async () => {
-          const tokens = useSession.getState().tokens;
-          if (tokens) await auth.logout(tokens);
-        });
-      }
-    } catch {
-      Alert.alert("Keluar", "Sesi di perangkat sudah ditutup. Pencabutan sesi di server gagal.");
-    } finally {
-      logout();
-      resetOnboarding();
-      router.replace("/login");
-    }
-  };
-
-  const openAccount = () =>
-    Alert.alert(user?.fullName ?? "Akun", user?.email ?? "", [
-      { text: "Tutup", style: "cancel" },
-      { text: "Keluar", style: "destructive", onPress: doLogout },
-    ]);
 
   const eye = (
     <Pressable onPress={() => setHide((h) => !h)} hitSlop={10} style={styles.eye} accessibilityRole="button" accessibilityLabel={hide ? "Tampilkan nominal" : "Sembunyikan nominal"}>
@@ -131,7 +111,7 @@ export default function Home() {
         <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 17 }} numberOfLines={1}>
           Hai, {firstName(user?.fullName)}! Selamat {greeting(today)}
         </AppText>
-        <Pressable style={styles.iconBtn} onPress={() => soon("Notifikasi")} accessibilityRole="button" accessibilityLabel={`Notifikasi, ${unread} belum dibaca`}>
+        <Pressable style={styles.iconBtn} onPress={() => router.push("/notifications")} accessibilityRole="button" accessibilityLabel={`Notifikasi, ${unread} belum dibaca`} testID="btn-notifications">
           <Icon name="bell" size={22} />
           {unread ? (
             <View style={styles.dot}>
@@ -139,7 +119,7 @@ export default function Home() {
             </View>
           ) : null}
         </Pressable>
-        <Pressable style={styles.iconBtn} onPress={openAccount} accessibilityRole="button" accessibilityLabel="Akun">
+        <Pressable style={styles.iconBtn} onPress={() => router.push("/account")} accessibilityRole="button" accessibilityLabel="Akun" testID="btn-account">
           <Icon name="user" size={22} />
         </Pressable>
       </View>
@@ -190,13 +170,13 @@ export default function Home() {
                 <AppText variant="caption" color={colors.muted}>
                   {useMock || snapshot ? `Ada ${todayOk.length} transaksi berhasil di tanggal ${dateLong(today, useMock ? undefined : "Asia/Jakarta")}` : "Data transaksi belum tersedia"}
                 </AppText>
-                <Button title="Lihat Semua Transaksi" variant="outline" size="sm" onPress={() => soon("Riwayat transaksi")} />
+                <Button title="Lihat Semua Transaksi" variant="outline" size="sm" onPress={() => router.push("/transactions")} />
               </View>
             </View>
 
             {/* .promo — shown while Kasir (POS) is off */}
             {posOff ? (
-              <Pressable style={styles.promo} onPress={() => soon("Kasir (POS)")} accessibilityRole="button">
+              <Pressable style={styles.promo} onPress={() => router.push("/pos")} accessibilityRole="button" testID="card-pos-promo">
                 <View style={styles.promoIcon}>
                   <Icon name="grid" size={20} color={colors.link} />
                 </View>
@@ -210,12 +190,34 @@ export default function Home() {
                   Aktifkan
                 </AppText>
               </Pressable>
+            ) : snapshot?.posActive ? (
+              // HOME-02: pintasan POS setelah modul aktif.
+              <View style={styles.shortcuts}>
+                {([
+                  ["grid", "Kasir", "/kasir"],
+                  ["box", "Produk", "/pos/products"],
+                  ["chart", "Laporan", "/pos/reports"],
+                  ["list", "Menu POS", "/pos"],
+                ] as const).map(([icon, label, href]) => (
+                  <Pressable key={label} style={styles.shortcut} onPress={() => router.push(href)} accessibilityRole="button" testID={`shortcut-${label}`}>
+                    <View style={styles.promoIcon}><Icon name={icon} size={20} color={colors.tealDark} /></View>
+                    <AppText variant="caption" weight="semibold">{label}</AppText>
+                  </Pressable>
+                ))}
+              </View>
             ) : null}
+
+            <RevenueChart daily={revenue.value?.daily} hide={hide} error={revenue.error} />
 
             <View>
               <AppText variant="h2">Transaksi terakhir</AppText>
               {payments.length ? (
-                payments.slice(0, 5).map((p) => <PaymentRow key={p.id} p={p} />)
+                payments.slice(0, 5).map((p) => (
+                  <Pressable key={p.id} accessibilityRole="button"
+                    onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: p.id } })}>
+                    <PaymentRow p={p} />
+                  </Pressable>
+                ))
               ) : (
                 <EmptyState title={snapshot ? "Belum ada transaksi" : "Data transaksi belum tersedia"} />
               )}
@@ -266,7 +268,7 @@ export default function Home() {
       </ScrollView>
 
       {/* .fab */}
-      <Pressable style={styles.fab} onPress={() => soon("QRIS")} accessibilityRole="button" accessibilityLabel="QRIS" testID="fab-qris">
+      <Pressable style={styles.fab} onPress={() => router.push("/qris")} accessibilityRole="button" accessibilityLabel="QRIS" testID="fab-qris">
         <Icon name="qr" size={20} color={colors.white} />
         <AppText style={{ color: colors.white, fontFamily: fonts.bold, fontSize: 16 }}>QRIS</AppText>
       </Pressable>
@@ -383,6 +385,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.promoBorder,
   },
+  shortcuts: { flexDirection: "row", gap: 8 },
+  shortcut: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.surface },
   promoIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
   stc: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, paddingVertical: 14, paddingHorizontal: 16, gap: 2, overflow: "hidden" },
   stcCircle: { position: "absolute", right: -70, top: -90, width: 210, height: 210, borderRadius: 105, borderWidth: 30, borderColor: "#E3F7F6" },

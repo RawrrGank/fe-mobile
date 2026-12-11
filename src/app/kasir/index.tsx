@@ -1,0 +1,276 @@
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { CartLines } from "@/components/pos/cart-lines";
+import { OrderRow } from "@/components/pos/order-row";
+import { AppText, Button, ChipRow, EmptyState, Icon, Logo, PagedFooter } from "@/components/ui";
+import { useLogout } from "@/hooks/use-logout";
+import { usePagedList } from "@/hooks/use-paged-list";
+import { rupiah, wibDay } from "@/lib/format";
+import { orders, type OrderStatus, type OrderSummary } from "@/services/orders";
+import { pos, type Category, type Product } from "@/services/pos";
+import { cartTotals, useCart } from "@/store/cart-store";
+import { isCashier, useSession } from "@/store/session-store";
+import { colors, fonts, radius, shadow } from "@/theme";
+
+type Tab = "pos" | "history";
+const TABLET = 768;
+
+/** Mode Kasir — prototype `M.khome` + `M.dyncat` (POS-01/02/13/15/16). */
+export default function Kasir() {
+  const user = useSession((s) => s.user);
+  const cashier = isCashier(user);
+  const logout = useLogout();
+  const { width } = useWindowDimensions();
+  const tablet = width >= TABLET;
+  const [tab, setTab] = useState<Tab>("pos");
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+      <View style={styles.top}>
+        <Logo />
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <Pressable style={styles.iconBtn} onPress={() => router.push("/kasir/profile")} accessibilityRole="button" accessibilityLabel="Profil" testID="btn-kasir-profile">
+            <Icon name="user" size={22} />
+          </Pressable>
+          {cashier ? (
+            // POS-16: logout selalu terlihat agar pergantian kasir cepat.
+            <Pressable style={styles.iconBtn} onPress={() => void logout()} accessibilityRole="button" accessibilityLabel="Keluar" testID="btn-kasir-logout">
+              <Icon name="out" size={22} />
+            </Pressable>
+          ) : (
+            <Pressable style={styles.iconBtn} onPress={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}
+              accessibilityRole="button" accessibilityLabel="Keluar dari mode Kasir" testID="btn-kasir-exit">
+              <Icon name="x" size={22} />
+            </Pressable>
+          )}
+        </View>
+      </View>
+      <View style={styles.greet}>
+        <AppText style={{ fontFamily: fonts.semibold, fontSize: 16 }} numberOfLines={1}>Hai, {user?.fullName.split(" ")[0]}!</AppText>
+        <View style={styles.roleTag}>
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 11 }} color={colors.limeInk}>{cashier ? "Kasir" : "Pemilik · Mode Kasir"}</AppText>
+        </View>
+      </View>
+      <View style={styles.seg} accessibilityRole="tablist">
+        {([["pos", "POS"], ["history", "Riwayat"]] as const).map(([key, label]) => (
+          <Pressable key={key} onPress={() => setTab(key)} style={[styles.segBtn, tab === key && styles.segOn]}
+            accessibilityRole="tab" accessibilityState={{ selected: tab === key }} testID={`tab-kasir-${key}`}>
+            <AppText style={{ fontFamily: tab === key ? fonts.bold : fonts.regular, fontSize: 14 }} color={tab === key ? colors.ink : colors.muted}>{label}</AppText>
+          </Pressable>
+        ))}
+      </View>
+      {tab === "pos" ? <Catalog tablet={tablet} width={width} /> : <History showCashier={!cashier} />}
+    </SafeAreaView>
+  );
+}
+
+function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
+  const [term, setTerm] = useState("");
+  const [search, setSearch] = useState("");
+  const [categoryId, setCategoryId] = useState("all");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [version, setVersion] = useState(0);
+  const seen = useRef(false);
+  const items = useCart((s) => s.items);
+  const add = useCart((s) => s.add);
+  const totals = cartTotals(items);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(term.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [term]);
+
+  useFocusEffect(useCallback(() => {
+    let alive = true;
+    pos.categories().then((list) => alive && setCategories(list)).catch(() => undefined);
+    // Stock changes after each checkout; refresh the grid when coming back.
+    if (seen.current) setVersion((n) => n + 1);
+    seen.current = true;
+    return () => { alive = false; };
+  }, []));
+
+  const load = useCallback(
+    (page: number) => pos.products({ page, size: 60, active: true, search, categoryId: categoryId === "all" ? undefined : categoryId }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [search, categoryId, version],
+  );
+  const list = usePagedList(load, (item: Product) => item.id);
+  const gridWidth = tablet ? width * 0.62 : width;
+  const columns = Math.max(2, Math.floor((gridWidth - 32) / 170));
+  const inCart = (id: string) => items.find((item) => item.productId === id)?.quantity ?? 0;
+
+  const grid = (
+    <View style={{ flex: 1, paddingHorizontal: 16, gap: 10 }}>
+      <View style={styles.search}>
+        <Icon name="search" size={18} color={colors.muted} />
+        <TextInput value={term} onChangeText={setTerm} placeholder="Cari produk" placeholderTextColor={colors.placeholder}
+          style={styles.input} accessibilityLabel="Cari produk" autoCorrect={false} />
+      </View>
+      <ChipRow value={categoryId} onChange={setCategoryId}
+        options={[{ value: "all", label: "Semua" }, ...categories.map((item) => ({ value: item.id, label: item.name }))]} />
+      <FlatList
+        key={columns}
+        data={list.items}
+        numColumns={columns}
+        keyExtractor={(item) => item.id}
+        columnWrapperStyle={{ gap: 10 }}
+        contentContainerStyle={{ gap: 10, paddingBottom: totals.count && !tablet ? 96 : 16 }}
+        keyboardShouldPersistTaps="handled"
+        refreshing={false}
+        onRefresh={list.refresh}
+        renderItem={({ item }) => {
+          const stock = item.unlimitedStock ? undefined : item.stockCurrent ?? 0;
+          const out = stock !== undefined && stock <= 0;
+          const qty = inCart(item.id);
+          const full = stock !== undefined && qty >= stock;
+          return (
+            <Pressable
+              onPress={() => add({ productId: item.id, name: item.name, price: item.sellPrice, max: stock })}
+              disabled={out || full}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.name}, ${rupiah(item.sellPrice)}${out ? ", habis" : ""}`}
+              accessibilityState={{ disabled: out || full }}
+              style={({ pressed }) => [styles.tile, { flex: 1 / columns }, qty > 0 && styles.tileOn, out && styles.tileOut, pressed && { opacity: 0.8 }]}
+              testID={`tile-${item.id}`}
+            >
+              <View style={styles.tileAvatar}>
+                <AppText style={{ fontFamily: fonts.extrabold, fontSize: 18 }} color={out ? colors.disabledText : colors.tealDeep}>
+                  {item.name.slice(0, 1).toUpperCase()}
+                </AppText>
+              </View>
+              <AppText variant="bodyStrong" numberOfLines={2} color={out ? colors.disabledText : colors.ink} style={{ minHeight: 40 }}>{item.name}</AppText>
+              <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={out ? colors.disabledText : colors.ink}>{rupiah(item.sellPrice)}</AppText>
+              <AppText variant="caption" color={out ? colors.danger : colors.muted}>
+                {out ? "Habis" : stock === undefined ? "Tanpa stok" : `Stok ${stock}`}
+              </AppText>
+              {qty > 0 ? (
+                <View style={styles.qtyBadge}>
+                  <AppText style={{ fontFamily: fonts.bold, fontSize: 12 }} color={colors.white}>{qty}</AppText>
+                </View>
+              ) : null}
+            </Pressable>
+          );
+        }}
+        ListEmptyComponent={!list.loading && !list.error ? (
+          <EmptyState icon="box" title={search || categoryId !== "all" ? "Produk tidak ditemukan" : "Katalog masih kosong"}
+            subtitle="Hanya produk aktif yang tampil di mode Kasir." />
+        ) : undefined}
+        ListFooterComponent={<PagedFooter loading={list.loading} error={list.error} hasNext={list.hasNext} onRetry={list.retry} onMore={list.loadMore} />}
+      />
+    </View>
+  );
+
+  if (tablet) {
+    // POS-15: layout tablet — katalog di kiri, keranjang di kanan.
+    return (
+      <View style={{ flex: 1, flexDirection: "row" }}>
+        {grid}
+        <View style={styles.panel}>
+          <AppText variant="h2">Keranjang</AppText>
+          <View style={{ flex: 1 }}>
+            <FlatList data={[0]} keyExtractor={String} renderItem={() => <CartLines />} />
+          </View>
+          <View style={styles.panelTotal}>
+            <AppText color={colors.muted}>{totals.count} item</AppText>
+            <AppText style={{ fontFamily: fonts.extrabold, fontSize: 20 }}>{rupiah(totals.gross)}</AppText>
+          </View>
+          <Button title="Checkout" disabled={!totals.count} onPress={() => router.push("/kasir/checkout")} testID="btn-checkout" />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      {grid}
+      {totals.count ? (
+        <View style={styles.cbar}>
+          <View style={{ flex: 1 }}>
+            <AppText variant="caption" color={colors.white}>{totals.count} item</AppText>
+            <AppText style={{ fontFamily: fonts.extrabold, fontSize: 18 }} color={colors.white}>{rupiah(totals.gross)}</AppText>
+          </View>
+          <Button title="Checkout" onPress={() => router.push("/kasir/checkout")} style={{ paddingHorizontal: 28 }} testID="btn-checkout" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+type HistoryFilter = "today" | "PENDING" | "all";
+
+function History({ showCashier }: { showCashier: boolean }) {
+  const [filter, setFilter] = useState<HistoryFilter>("today");
+  const [status, setStatus] = useState<OrderStatus | "all">("all");
+  const [version, setVersion] = useState(0);
+  const seen = useRef(false);
+
+  useFocusEffect(useCallback(() => {
+    if (seen.current) setVersion((n) => n + 1);
+    seen.current = true;
+  }, []));
+
+  const load = useCallback(
+    (page: number) => {
+      const today = wibDay(new Date());
+      return orders.list({
+        page,
+        status: filter === "PENDING" ? "PENDING" : status === "all" ? undefined : status,
+        dateFrom: filter === "today" ? today : undefined,
+        dateTo: filter === "today" ? today : undefined,
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filter, status, version],
+  );
+  const list = usePagedList(load, (item: OrderSummary) => item.id);
+
+  return (
+    <View style={{ flex: 1, paddingHorizontal: 16, gap: 10 }}>
+      <ChipRow<HistoryFilter> value={filter} onChange={setFilter}
+        options={[{ value: "today", label: "Hari ini" }, { value: "PENDING", label: "Menunggu bayar" }, { value: "all", label: "Semua tanggal" }]} />
+      {filter !== "PENDING" ? (
+        <ChipRow<OrderStatus | "all"> value={status} onChange={setStatus}
+          options={[{ value: "all", label: "Semua status" }, { value: "PAID", label: "Lunas" }, { value: "CANCELLED", label: "Dibatalkan" },
+            { value: "EXPIRED", label: "Kedaluwarsa" }, { value: "REFUNDED", label: "Direfund" }]} />
+      ) : null}
+      <FlatList
+        data={list.items}
+        keyExtractor={(item) => item.id}
+        refreshing={false}
+        onRefresh={list.refresh}
+        renderItem={({ item }) => (
+          <OrderRow order={item} showCashier={showCashier} onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: item.id } })} />
+        )}
+        ListEmptyComponent={!list.loading && !list.error ? <EmptyState icon="receipt" title="Belum ada transaksi" /> : undefined}
+        ListFooterComponent={<PagedFooter loading={list.loading} error={list.error} hasNext={list.hasNext} onRetry={list.retry} onMore={list.loadMore} />}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.white },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 16, paddingRight: 6, paddingTop: 6 },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  greet: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  roleTag: { backgroundColor: colors.lime, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  seg: { flexDirection: "row", padding: 4, marginHorizontal: 16, marginBottom: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft },
+  segBtn: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segOn: { backgroundColor: colors.lime },
+  search: { flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 14 },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.text, paddingVertical: 0 },
+  tile: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, padding: 12, gap: 4 },
+  tileOn: { borderColor: colors.teal, borderWidth: 2, padding: 11 },
+  tileOut: { backgroundColor: colors.surface },
+  tileAvatar: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.tealSoft, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  qtyBadge: { position: "absolute", top: 8, right: 8, minWidth: 24, height: 24, borderRadius: 12, backgroundColor: colors.tealDark, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  cbar: {
+    position: "absolute", left: 12, right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 12,
+    backgroundColor: colors.dark, borderRadius: radius.xl, paddingVertical: 10, paddingLeft: 18, paddingRight: 10, ...shadow.floating,
+  },
+  panel: { width: "38%", borderLeftWidth: 1, borderLeftColor: colors.divider, padding: 16, gap: 10 },
+  panelTotal: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 10 },
+});

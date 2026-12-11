@@ -10,11 +10,27 @@ export type Tokens = {
 
 export type Credentials = { identifier: string; password: string };
 export type Registration = { name: string; email: string; phone: string; password: string };
-type Session = { user: { name: string; email?: string | null; merchantId?: string | null }; tokens: Tokens };
+export type Me = {
+  id?: string;
+  role: "OWNER" | "CASHIER" | "VERIFIER" | "SUPER_ADMIN";
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  username?: string | null;
+  merchantId?: string | null;
+  isActive?: boolean;
+  mustChangePassword?: boolean;
+  lastLoginAt?: string | null;
+};
+type Session = { user: Me; tokens: Tokens };
 export type AuthService = {
   login: (body: Credentials) => Promise<Session>;
+  cashierLogin: (body: { username: string; password: string }) => Promise<Session>;
   refresh: (refreshToken: string) => Promise<Tokens>;
   logout: (tokens: Tokens) => Promise<void>;
+  logoutAll: (token: string) => Promise<void>;
+  me: (token: string) => Promise<Me>;
+  changePassword: (token: string, oldPassword: string, newPassword: string) => Promise<void>;
   register: (body: Registration) => Promise<{ userId: string; otpRequired: true }>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
   resendOtp: (email: string) => Promise<void>;
@@ -22,9 +38,14 @@ export type AuthService = {
 
 const realAuth: AuthService = {
   login: (body) => data("/auth/login", { method: "POST", body }),
+  cashierLogin: (body) => data("/auth/cashier/login", { method: "POST", body }),
   refresh: (refreshToken) => data("/auth/refresh", { method: "POST", body: { refreshToken } }),
   logout: ({ accessToken, refreshToken }) =>
     http("/auth/logout", { method: "POST", body: { refreshToken }, token: accessToken }),
+  logoutAll: (token) => http("/auth/logout-all", { method: "POST", token }),
+  me: (token) => data("/auth/me", { token }),
+  changePassword: (token, oldPassword, newPassword) =>
+    http("/auth/me/password", { method: "PATCH", body: { oldPassword, newPassword }, token }),
   register: (body) => data("/auth/register", { method: "POST", body }),
   verifyOtp: (email, otp) =>
     http("/auth/otp/verify", { method: "POST", body: { email, otp, purpose: "REGISTRATION" } }),

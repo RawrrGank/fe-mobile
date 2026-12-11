@@ -37,6 +37,8 @@ Gunakan akun dan dokumen uji. Catat status HTTP, kode error, dan request ID bila
 
 Pada pekerjaan integrasi sebelumnya, lint dan typecheck lulus. Smoke test service mock mencakup Register, Home, dan Onboarding hingga revisi dan reset. Pemeriksaan adapter dengan HTTP stub mencakup payload, bearer, respons 204, format error, dan paginasi WIB. Pengujian UI di perangkat dan end-to-end di staging masih tertunda. Gunakan skenario di atas sebagai daftar eksekusi dan catat hasil aktual per mode.
 
+Untuk M3–M7 (10 Des 2026), lint dan typecheck lulus dan bundel web untuk semua route berhasil dibuat. Smoke test service mock lulus 66 pemeriksaan: baca satu/semua notifikasi, grafik tujuh hari, ubah password, blokir fitur saat POS nonaktif, kategori duplikat dan berisi produk, pencarian SKU, stok negatif dan catatan koreksi, notifikasi stok menipis, login kasir nonaktif dan wajib ganti password, checkout tunai dengan kembalian dan diskon, reservasi stok terakhir oleh QRIS pending, QRIS Rp0 ditolak, buka ulang dan batal order, kasir hanya melihat order sendiri, refund ganda dan di luar tujuh hari ditolak, pemulihan stok setelah refund, laporan mencatat refund pada tanggal refund, serta penonaktifan POS yang ditolak saat ada order pending. Adapter real untuk endpoint M3–M7 belum diuji dengan HTTP stub. Pengujian UI di perangkat (termasuk tablet, bagikan struk, dan unggah foto produk) dan staging masih tertunda.
+
 [Rencana Implementasi](IMPLEMENTATION_PLAN.md) · [Catatan integrasi fase 2](phase-2-mobile-api.md)
 
 ## Skenario untuk backlog slicing

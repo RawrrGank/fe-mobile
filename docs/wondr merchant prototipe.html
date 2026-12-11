@@ -650,9 +650,9 @@ M['onb-live']=()=>{const o=S.mob.onb,l=o.live;return `${oh('onb-live')}<div clas
   ${l==='done'?onext('Lanjut',false,'onb-live-done'):onext(l==='scan'?'Memverifikasi…':'Mulai verifikasi',l==='scan','onb-live')}`};
 M['onb-email']=()=>{const o=S.mob.onb,e=S.mob.errs;return `${oh('onb-email')}<div class="mb" data-sk="ob2">${ot('Masukin email','Email akan digunakan untuk user login ke halaman wondr merchant')}
   ${ff('Email','ob-em','mob.onb.email',o.email,'type="email" data-rr autocomplete="email" placeholder="nama@email.com"',e.email,o.email?`<button type="button" class="ib s" data-a="onb-clear" data-v="email" aria-label="Hapus email">${ic('x',16)}</button>`:'')}</div>${onext('Lanjut',!o.email)}`};
-M['onb-otp']=()=>{const o=S.mob.onb,e=S.mob.errs;return `${oh('onb-otp')}<div class="mb" data-sk="ob3">${ot('Cek WhatsApp kamu ya!',`Masukin kode OTP 6 digit yang dikirim ke nomor +62${esc(o.phone.slice(0,3))}*****${esc(o.phone.slice(-3))}`)}
+M['onb-otp']=()=>{const o=S.mob.onb,e=S.mob.errs;return `${oh('onb-otp')}<div class="mb" data-sk="ob3">${ot('Cek email kamu',`Masukkan kode OTP 6 digit yang dikirim ke ${esc(o.email)}.`)}
   <input id="ob-otp" class="otp6" inputmode="numeric" data-num data-rr data-f="mob.onb.otp" maxlength="6" value="${esc(o.otp)}" autocomplete="one-time-code" aria-label="Kode OTP">${e.otp?`<span class="err-t c">${e.otp}</span>`:''}
-  <p class="c sm">Kirim ulang kode dalam <b class="cd okc" data-exp="${o.otpExp}">${cd(o.otpExp)}</b></p><button type="button" class="lnk" style="align-self:center" data-a="onb-resend">Kirim ulang kode</button></div>${onext('Verifikasi',o.otp.length!==6)}`};
+  <p class="c sm">Belum dapat kode? Cek folder Spam.</p><p class="c sm">Kirim ulang kode dalam <b class="cd okc" data-exp="${o.otpExp}">${cd(o.otpExp)}</b></p><button type="button" class="lnk" style="align-self:center" data-a="onb-resend">Kirim ulang kode</button></div>${onext('Verifikasi',o.otp.length!==6)}`};
 M['onb-pass']=()=>{const o=S.mob.onb,e=S.mob.errs,r=passRules(o.pass),ok=r.every(x=>x[0]);return `${oh('onb-pass')}<div class="mb" data-sk="ob4">${ot('Buat password login baru',`Password akan dipakai untuk masuk ke akun wondr merchant ${esc(o.email)}.`)}
   ${ff('Password','ob-p1','mob.onb.pass',o.pass,`type="${o.showP?'text':'password'}" data-rr maxlength="12" autocomplete="new-password"`,'',`<button type="button" class="ib s" data-a="onb-eye" aria-label="${o.showP?'Sembunyikan':'Tampilkan'} password">${ic(o.showP?'eyeoff':'eye',18)}</button>`)}
   <ul class="rules">${r.map(([k,t])=>`<li class="${k?'ok':''}"><i>${k?ic('check',10):''}</i>${t}</li>`).join('')}</ul>
@@ -932,7 +932,7 @@ function act(a,v){const m=S.mob,w=S.web;
     if(o.fromSum){o.fromSum=false;m.hist=o.sumHist;m.scr='onb-sum';break}
     const nx=ONEXT[m.scr];if(nx==='onb-otp'){o.otp='';o.otpExp=Date.now()+90000}go(nx);break}
   case 'onb-set':{const [k,val,adv]=v.split('|');m.onb[k]=val;delete m.errs[k];if(adv==='next'){act('onb-next');return}if(adv==='back')back();break}
-  case 'onb-resend':m.onb.otpExp=Date.now()+90000;toastM('Kode baru dikirim ke WhatsApp','');break;
+  case 'onb-resend':m.onb.otpExp=Date.now()+90000;toastM('Kode baru dikirim ke email','');break;
   case 'onb-ktpaddr':{const o=m.onb;o.useKtp=!o.useKtp;if(o.useKtp)Object.assign(o,KTPADDR);m.errs={};break}
   case 'onb-photo':m.onb.foto[v]=true;delete m.errs[v];break;
   case 'onb-hpktp-up':{const o=m.onb;o.hpKtp=true;if(!o.nik)o.nik='3174054508910002';if(!o.nama)o.nama='RINA LESTARI';delete m.errs.hpKtp;break}

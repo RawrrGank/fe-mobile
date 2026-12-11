@@ -35,6 +35,8 @@ Sesi OWNER menentukan akses Home dan Onboarding. Draft pengajuan menyimpan data 
 
 ## 5. Milestone
 
+Status 10 Des 2026: slicing M3–M7 sudah masuk kode dengan adapter real dan mock bertipe. Verifikasi yang sudah dan belum dilakukan dicatat di [Strategi Pengujian](TESTING_STRATEGY.md), dan dependensi backend di [catatan fase 2](phase-2-mobile-api.md). Push FCM (NOTIF-02), lupa password, settlement, dan pengaturan suara belum dikerjakan.
+
 ### M0 — Fondasi integrasi mobile `[Bersama]`
 
 - **Tujuan** Menyediakan alur demo saat backend dikembangkan.

@@ -1,0 +1,41 @@
+# Kebutuhan dari Backend dan PM
+
+Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Disusun dari penanda `TODO(BE)` dan `TODO(PM)` di kode serta [catatan fase 2](phase-2-mobile-api.md). Kontrak acuan ada di [OpenAPI](wondr_merchant_api_full.md).
+
+## 1. Endpoint atau data yang belum ada di kontrak
+
+| # | Area | Yang belum ada | Dampak di app |
+| --- | --- | --- | --- |
+| 1 | Register | Cek rekening BNI, kecocokan nomor HP, OCR KTP, liveness/face match | Register sungguhan belum bisa selesai; UI jalan dengan mock |
+| 2 | Push notification (NOTIF-02) | Endpoint pendaftaran token perangkat FCM | Tidak ada push; status Lunas dicek ulang tiap 3 detik selama layar terbuka |
+| 3 | Settlement | Daftar/detail settlement dan jadwalnya | Tab Settlement di beranda hanya terisi di mode mock |
+| 4 | Mutasi dan beranda | Outlet, nama pembayar, dan aplikasi pembayar di `PaymentListItem` | Mode real menampilkan data pembayar generik |
+| 5 | Onboarding, alamat | Master provinsi, kecamatan, kelurahan (backend hanya punya kota) dan alamat KTP terverifikasi | Wilayah memakai daftar lokal; isi otomatis alamat KTP hanya di demo |
+| 6 | Onboarding, dokumen | Tipe dokumen pendukung di `DocumentType` | Dokumen pendukung belum bisa diunggah |
+| 7 | Onboarding, draft | Penyimpanan per langkah dan pemulihan draft | Data baru disimpan saat ringkasan dikirim |
+| 8 | Riwayat order POS | Filter `GET /pos/orders` untuk order yang dibuat OWNER di Mode Kasir | Pemilik tidak bisa memfilter order buatannya sendiri |
+| 9 | Analitik | Parameter rentang tanggal di `GET /analytics/revenue` | Grafik mengambil 7 hari terakhir dari `daily` |
+| 10 | Struk | Format gambar/PDF struk lewat header `Accept` | Struk dibagikan sebagai teks |
+
+## 2. Perlu dikonfirmasi atau disepakati
+
+| # | Area | Pertanyaan |
+| --- | --- | --- |
+| 1 | Register, urutan | Kontrak meminta password sebelum OTP, prototipe meminta OTP dulu. Urutan mana yang dipakai, apa aturan password-nya, dan bagaimana menangani akun pending atau email terdaftar yang OTP-nya belum diverifikasi? |
+| 2 | Onboarding, field wajib | Mapping QRIS/EDC, skala usaha, bentuk usaha, tahun berdiri, referral, dan master omzet |
+| 3 | Onboarding, revisi | Format `revisionFields`. Apakah unggah dokumen bertipe sama otomatis mengganti yang lama, atau perlu DELETE dulu? |
+| 4 | Referensi | `GET /reference/business-types` dan `/reference/cities` memakai bearer atau publik? Kontrak menulis `security: []`, deskripsinya menyebut 401. |
+| 5 | Notifikasi | Format field `link`. App membaca `/payments/{id}` dan `/pos/products/{id}`. |
+| 6 | Analitik | Panjang `daily` (7 atau 30 hari) dan apakah batas harinya WIB |
+| 7 | Stok | `quantity` untuk ADJUSTMENT itu selisih (yang dikirim app) atau stok akhir? |
+| 8 | Akun kasir | PRD AUTH-05 menyebut bagian nama username 3–15 karakter, API hanya menerima `name` maksimal 50 karakter |
+| 9 | Laporan | Apakah `grossProfit` sudah dikurangi diskon dan refund? |
+| 10 | Struk | Apakah CASHIER boleh memanggil `GET /merchant` untuk nama merchant di struk? |
+| 11 | Mutasi | Apakah `GET /payments` pasti urut terbaru di semua halaman? |
+| 12 | Lingkungan | URL staging untuk `EXPO_PUBLIC_API_BASE_URL` |
+
+## 3. Keputusan PM
+
+- Tautan pusat bantuan dan kontak Merchant Care.
+- Cakupan multi-outlet, settlement, dan notifikasi suara (lihat [rencana implementasi](IMPLEMENTATION_PLAN.md) bagian 2).
+- Alur lupa password (AUTH-04).

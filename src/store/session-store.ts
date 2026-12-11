@@ -3,20 +3,31 @@ import { create } from "zustand";
 import { auth, type Tokens } from "@/services/auth";
 import { ApiError } from "@/services/http";
 
-type User = { fullName: string; email: string };
+export type Role = "OWNER" | "CASHIER";
+export type User = {
+  fullName: string;
+  email: string;
+  role?: Role;
+  username?: string | null;
+  mustChangePassword?: boolean;
+};
 type SessionState = {
   user: User | null;
   tokens: Tokens | null;
   login: (user: User, tokens?: Tokens) => void;
+  update: (patch: Partial<User>) => void;
   logout: () => void;
 };
 
 export const useSession = create<SessionState>((set) => ({
   user: null,
   tokens: null,
-  login: (user, tokens) => set({ user, tokens: tokens ?? null }),
+  login: (user, tokens) => set({ user: { role: "OWNER", ...user }, tokens: tokens ?? null }),
+  update: (patch) => set((state) => (state.user ? { user: { ...state.user, ...patch } } : {})),
   logout: () => set({ user: null, tokens: null }),
 }));
+
+export const isCashier = (user: User | null) => user?.role === "CASHIER";
 
 let refreshInFlight: { previous: Tokens; pending: Promise<Tokens> } | undefined;
 

@@ -44,6 +44,8 @@ export default function RootLayout() {
         <Stack.Screen name="register" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="(main)" options={{ animation: "fade", gestureEnabled: false }} />
+        <Stack.Screen name="kasir" options={{ animation: "fade" }} />
+        <Stack.Screen name="change-password" />
       </Stack>
     </SafeAreaProvider>
   );

@@ -45,7 +45,6 @@ export const OUTLETS: Outlet[] = [
 
 export const SETTLEMENT_WINDOWS = [8, 11, 14, 17, 20];
 export const SETTLEMENT_ACCOUNT = "••8812";
-export const UNREAD_NOTIFICATIONS = 2;
 
 const ISSUERS = ["wondr by BNI", "BCA mobile", "GoPay", "OVO", "DANA", "ShopeePay", "Livin' by Mandiri"];
 const PAYERS = ["Andi Surandi", "Liliana Sari", "Budi Hartono", "Maya Putri", "Rizky Ananda", "Citra Dewi", "Fajar Nugroho"];

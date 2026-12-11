@@ -1,6 +1,8 @@
 import { isEmail } from "@/lib/validation";
 import type { AuthService, Tokens } from "@/services/auth";
 import { ApiError, type FieldError } from "@/services/http";
+import { mockCashierLogin, mockChangePassword } from "./pos";
+import { MOCK_OWNER, mockActor, setMockActor } from "./session";
 
 const tokens: Tokens = {
   accessToken: "mock-access",
@@ -9,6 +11,7 @@ const tokens: Tokens = {
   expiresIn: 900,
 };
 const registrations = new Map<string, string>();
+let ownerEmail = "rina@kopisenja.id";
 const resendTimes = new Map<string, number[]>();
 
 function invalid(details: FieldError[]) {
@@ -22,9 +25,25 @@ function validateEmail(email: string) {
 }
 
 export const mockAuth: AuthService = {
-  login: async ({ identifier }) => ({ user: { name: "Rina Lestari", email: identifier }, tokens }),
+  login: async ({ identifier }) => {
+    setMockActor(MOCK_OWNER);
+    ownerEmail = identifier;
+    return { user: { role: "OWNER", name: MOCK_OWNER.name, email: identifier }, tokens };
+  },
+  cashierLogin: async ({ username, password }) => {
+    const cashier = mockCashierLogin(username, password);
+    return { user: { ...cashier, role: "CASHIER", email: null }, tokens };
+  },
   refresh: async () => tokens,
   logout: async () => {},
+  logoutAll: async () => {},
+  me: async () => {
+    const actor = mockActor();
+    return actor.role === "OWNER"
+      ? { role: "OWNER", name: actor.name, email: ownerEmail, phone: "081234567890", isActive: true }
+      : { id: actor.id ?? undefined, role: "CASHIER", name: actor.name, isActive: true };
+  },
+  changePassword: async (_token, oldPassword, newPassword) => mockChangePassword(oldPassword, newPassword),
   register: async ({ name, email, phone, password }) => {
     const details: FieldError[] = [];
     if (!name.trim()) {

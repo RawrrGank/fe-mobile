@@ -1,0 +1,66 @@
+import type { Href } from "expo-router";
+
+import { mockNotifications } from "@/mocks/notifications";
+import { withSession } from "@/store/session-store";
+import { data, http, useMock } from "./http";
+import type { Page } from "./pos";
+
+export type NotificationType =
+  | "APPLICATION_SUBMITTED"
+  | "APPLICATION_IN_REVIEW"
+  | "APPLICATION_NEED_REVISION"
+  | "APPLICATION_APPROVED"
+  | "APPLICATION_REJECTED"
+  | "PAYMENT_RECEIVED"
+  | "LOW_STOCK";
+export type AppNotification = {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body?: string;
+  read: boolean;
+  link?: string | null;
+  createdAt: string;
+};
+
+export type NotificationService = {
+  list: (query: { page: number; unreadOnly?: boolean }) => Promise<Page<AppNotification>>;
+  read: (id: string) => Promise<AppNotification>;
+  readAll: () => Promise<{ updated?: number }>;
+};
+
+export const NOTIFICATION_PAGE_SIZE = 20;
+
+const real: NotificationService = {
+  list: ({ page, unreadOnly }) => {
+    const query = new URLSearchParams({ page: String(page), size: String(NOTIFICATION_PAGE_SIZE) });
+    if (unreadOnly) query.set("unreadOnly", "true");
+    return withSession((token) => http(`/notifications?${query}`, { token }));
+  },
+  read: (id) => withSession((token) => data(`/notifications/${encodeURIComponent(id)}/read`, { method: "PATCH", token })),
+  readAll: () => withSession((token) => data("/notifications/read-all", { method: "POST", token })),
+};
+
+export const notifications = useMock ? mockNotifications : real;
+
+/**
+ * Where a notification opens (NOTIF-02/04).
+ * TODO(BE): format `link` belum didefinisikan kontrak; saat ini dibaca `/payments/{id}` dan `/pos/products/{id}`.
+ */
+export function notificationTarget(item: AppNotification): Href {
+  const id = (prefix: string) => item.link?.match(new RegExp(`${prefix}/([^/?#]+)`))?.[1];
+  switch (item.type) {
+    case "PAYMENT_RECEIVED": {
+      const payment = id("/payments");
+      return payment ? { pathname: "/transactions/[id]", params: { id: payment } } : "/transactions";
+    }
+    case "LOW_STOCK": {
+      const product = id("/pos/products");
+      return product ? { pathname: "/pos/products/[id]", params: { id: product } } : "/pos/products";
+    }
+    case "APPLICATION_APPROVED":
+      return "/home";
+    default:
+      return "/onboarding/status";
+  }
+}

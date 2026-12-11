@@ -1,0 +1,238 @@
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Modal, Pressable, Share, StyleSheet, View } from "react-native";
+
+import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
+import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
+import { Receipt, receiptText } from "@/components/pos/receipt";
+import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField } from "@/components/ui";
+import { errorMessage } from "@/lib/errors";
+import { dateTime, rupiah, wibDay } from "@/lib/format";
+import { simulateMockPayment } from "@/mocks/payments";
+import { account } from "@/services/account";
+import { useMock } from "@/services/http";
+import { orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
+import { payments } from "@/services/payments";
+import { isCashier, useSession } from "@/store/session-store";
+import { colors, fonts, radius } from "@/theme";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Calendar days in WIB between the payment and today (POS-10). */
+const refundable = (order: Order) => {
+  if (order.status !== "PAID") return false;
+  const paid = Date.parse(`${wibDay(new Date(order.completedAt ?? order.createdAt))}T00:00:00Z`);
+  const today = Date.parse(`${wibDay(new Date())}T00:00:00Z`);
+  return (today - paid) / DAY <= REFUND_WINDOW_DAYS;
+};
+
+/** Order QRIS/tunai: QR menunggu bayar, status, struk, batal, dan refund (POS-04–06, POS-10, POS-14, POS-17). */
+export default function OrderDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const user = useSession((s) => s.user);
+  const owner = !isCashier(user);
+  const [order, setOrder] = useState<Order>();
+  const [error, setError] = useState("");
+  const [merchantName, setMerchantName] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState("");
+  const locked = useRef(false);
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    try {
+      const detail = await orders.detail(id);
+      // POS-17: order PENDING dibuka ulang untuk mendapatkan QR dan sisa masa berlakunya.
+      setOrder(detail.status === "PENDING" && !detail.payment?.qrString ? await orders.reopen(id) : detail);
+      setError("");
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  }, [id]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0);
+    account.merchant().then((m) => setMerchantName(m.displayNameQris ?? m.businessName)).catch(() => undefined);
+    return () => clearTimeout(timer);
+  }, [load]);
+
+  const validity = order?.payment?.validityPeriod ? Date.parse(order.payment.validityPeriod) : 0;
+  const seconds = Math.max(0, Math.ceil((validity - now) / 1000));
+  const pending = order?.status === "PENDING";
+  const live = pending && seconds > 0;
+
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [live]);
+
+  // NOTIF-03: layar berubah ke Lunas ≤3 detik — polling status selama QR aktif dan layar terbuka.
+  useFocusEffect(useCallback(() => {
+    if (!pending || !id) return;
+    let alive = true;
+    const tick = async () => {
+      try {
+        const detail = await orders.detail(id);
+        if (alive && detail.status !== "PENDING") setOrder(detail);
+      } catch {
+        // "Cek status" shows errors explicitly.
+      }
+    };
+    const timer = setInterval(() => void tick(), 3000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [pending, id]));
+
+  const run = async (action: () => Promise<void>, title: string) => {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    try {
+      await action();
+    } catch (failure) {
+      Alert.alert(title, errorMessage(failure));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  };
+
+  const graphic = useQrGraphic(live ? order?.payment?.qrString ?? undefined : undefined);
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/kasir"));
+
+  if (error && !order) return <Screen title="Transaksi" back={back}><ErrorView message={error} onRetry={() => void load()} /></Screen>;
+  if (!order || !id) return <Screen title="Transaksi" back={back}><LoadingView /></Screen>;
+
+  const paymentId = order.payment?.paymentId;
+
+  // POS-14: cek status manual lewat inquiry pembayaran.
+  const check = () =>
+    run(async () => {
+      if (paymentId) await payments.inquiry(paymentId);
+      await load();
+    }, "Gagal cek status");
+
+  const cancel = () =>
+    Alert.alert("Batalkan order?", "QR tidak bisa dibayar lagi dan stok yang direservasi dilepas.", [
+      { text: "Kembali", style: "cancel" },
+      { text: "Batalkan", style: "destructive", onPress: () => void run(async () => setOrder(await orders.cancel(id)), "Gagal membatalkan") },
+    ]);
+
+  const refund = () => {
+    if (!reason.trim()) return setReasonError("Alasan refund wajib diisi");
+    void run(async () => {
+      setOrder(await orders.refund(id, reason.trim()));
+      setRefundOpen(false);
+    }, "Refund ditolak");
+  };
+
+  const share = () =>
+    run(async () => {
+      const receipt = await orders.receipt(id).catch(() => order);
+      await Share.share({ message: receiptText(receipt, merchantName), title: receipt.orderNumber });
+    }, "Gagal membagikan struk");
+
+  const done = order.status === "PAID" || order.status === "REFUNDED";
+
+  return (
+    <Screen
+      title={order.orderNumber}
+      back={back}
+      footer={
+        pending ? (
+          <>
+            {live ? (
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <View style={{ flex: 1 }}><Button title="Cek status" variant="outline" loading={busy} onPress={() => void check()} testID="btn-order-check" /></View>
+                <View style={{ flex: 1 }}><Button title="Batalkan" variant="danger" disabled={busy} onPress={cancel} testID="btn-order-cancel" /></View>
+              </View>
+            ) : (
+              <Button title="Cek status" variant="outline" loading={busy} onPress={() => void check()} />
+            )}
+            {useMock && live && paymentId ? (
+              <Button title="Simulasikan pembayaran" disabled={busy} onPress={() => { simulateMockPayment(paymentId); void check(); }} testID="btn-order-simulate" />
+            ) : null}
+          </>
+        ) : (
+          <>
+            {done ? <Button title="Bagikan struk" icon="share" variant="outline" disabled={busy} onPress={() => void share()} testID="btn-order-share" /> : null}
+            <Button title="Transaksi baru" onPress={() => router.replace("/kasir")} />
+          </>
+        )
+      }
+    >
+      <View style={styles.head}>
+        {order.status === "PAID" ? <View style={styles.succ}><Icon name="check" size={30} color={colors.success} /></View> : null}
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }} color={ORDER_STATUS_COLOR[order.status]} accessibilityLiveRegion="polite">
+          {pending && !live ? "QR kedaluwarsa" : orderStatusLabel[order.status]}
+        </AppText>
+        <AppText variant="amount">{rupiah(order.netTotal)}</AppText>
+        {order.method === "CASH" && order.change != null && order.status === "PAID" ? (
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 16 }}>Kembalian {rupiah(order.change)}</AppText>
+        ) : null}
+      </View>
+
+      {useMock && pending ? <AppText variant="caption" color={colors.muted} center>Mode demo · QR tidak menerima pembayaran sungguhan</AppText> : null}
+
+      {live && graphic ? (
+        <View style={{ alignItems: "center", gap: 8 }}>
+          <Pressable onPress={() => setFullscreen(true)} style={styles.qr} accessibilityRole="button" accessibilityLabel="Tampilkan QR layar penuh">
+            <QrCode graphic={graphic} />
+          </Pressable>
+          <AppText>Berlaku <AppText weight="bold">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</AppText></AppText>
+          <Button title="Layar penuh" variant="link" onPress={() => setFullscreen(true)} />
+        </View>
+      ) : null}
+
+      {order.status === "REFUNDED" ? (
+        <Notice tone="info" icon="info" title="Order direfund">
+          {[order.refundedAt ? dateTime(order.refundedAt) : null, order.refundReason].filter(Boolean).join(" · ")
+            + (order.method === "QRIS" ? ". Refund QRIS hanya pencatatan, dana tidak dikembalikan otomatis." : "")}
+        </Notice>
+      ) : null}
+      {order.status === "EXPIRED" || order.status === "CANCELLED" ? (
+        <Notice tone="mut" icon="info">Stok yang direservasi untuk order ini sudah dilepas.</Notice>
+      ) : null}
+
+      <Receipt order={order} merchantName={merchantName} />
+
+      {owner && order.status === "PAID" ? (
+        refundable(order) ? (
+          <Button title="Refund order" variant="danger" disabled={busy} onPress={() => { setReason(""); setReasonError(""); setRefundOpen(true); }} testID="btn-order-refund" />
+        ) : (
+          <AppText variant="caption" color={colors.muted} center>Refund hanya bisa dalam {REFUND_WINDOW_DAYS} hari kalender (WIB) sejak transaksi.</AppText>
+        )
+      ) : null}
+
+      <BottomSheet visible={refundOpen} onClose={() => setRefundOpen(false)} title="Refund order penuh">
+        <AppText variant="small" color={colors.muted}>
+          {rupiah(order.netTotal)} · stok semua item dikembalikan.
+          {order.method === "QRIS" ? " Untuk QRIS, refund hanya dicatat tanpa pengembalian dana otomatis." : " Kembalikan uang tunai ke pembeli."}
+        </AppText>
+        <TextField label="Alasan refund" value={reason} onChangeText={(v) => { setReason(v); setReasonError(""); }} error={reasonError || undefined}
+          maxLength={200} autoFocus placeholder="Contoh: pesanan salah dibuat" />
+        <Button title="Refund" variant="danger" loading={busy} onPress={refund} testID="btn-refund-confirm" />
+      </BottomSheet>
+
+      <Modal visible={fullscreen && !!graphic} animationType="fade" onRequestClose={() => setFullscreen(false)}>
+        <Pressable style={styles.full} onPress={() => setFullscreen(false)} accessibilityLabel="Tutup layar penuh">
+          <AppText style={{ fontFamily: fonts.extrabold, fontSize: 30 }}>{rupiah(order.netTotal)}</AppText>
+          <View style={styles.fullQr}>{graphic ? <QrCode graphic={graphic} /> : null}</View>
+          <AppText color={colors.muted}>Pindai dengan aplikasi pembayaran · ketuk untuk menutup</AppText>
+        </Pressable>
+      </Modal>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { alignItems: "center", gap: 4, paddingTop: 4 },
+  succ: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.successBg, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  qr: { width: "100%", maxWidth: 260, aspectRatio: 1, padding: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSoft },
+  full: { flex: 1, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
+  fullQr: { width: "100%", maxWidth: 520, aspectRatio: 1 },
+});

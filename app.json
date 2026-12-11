@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "id.co.bni.wondrmerchant.dev",
-      "supportsTablet": false
+      "supportsTablet": true
     },
     "android": {
       "package": "id.co.bni.wondrmerchant.dev",
@@ -27,6 +27,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-sharing",
       ["expo-splash-screen", { "backgroundColor": "#FFFFFF", "image": "./assets/images/splash-logo.png", "imageWidth": 220 }],
       ["expo-image-picker", {
         "cameraPermission": "wondr merchant memakai kamera untuk memotret KTP dan foto usaha saat pendaftaran merchant.",

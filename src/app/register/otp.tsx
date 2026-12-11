@@ -13,19 +13,17 @@ import { colors, fonts } from "@/theme";
 const RESEND_SECONDS = 90;
 const plus = (s: number) => new Date(Date.now() + s * 1000).toISOString();
 
-/** Step 3 — prototype `onb-otp`: 6-digit code (WhatsApp), one wide input with letter spacing. */
+/** Step 3 — prototype `onb-otp`: 6-digit email verification code. */
 export default function OtpStep() {
-  const phone = useOnboarding((s) => s.phone);
+  const email = useOnboarding((s) => s.email);
   const [code, setCode] = useState("");
   const [focused, setFocused] = useState(false);
   const [resendAt, setResendAt] = useState(() => plus(RESEND_SECONDS));
   const left = useCountdown(resendAt);
   const submitting = useRef(false);
 
-  const email = useOnboarding((s) => s.email);
-
   const submitOtp = async (resend: boolean) => {
-    // TODO(BE): aktifkan alur real setelah urutan dan kanal OTP disepakati.
+    // TODO(BE): aktifkan alur real setelah urutan registrasi dan OTP disepakati.
     if (!useMock || submitting.current || (resend && left > 0)) return;
     submitting.current = true;
     try {
@@ -46,8 +44,13 @@ export default function OtpStep() {
   return (
     <Screen back step={3} footer={<Button title="Verifikasi" disabled={code.length !== 6} onPress={() => void submitOtp(false)} testID="btn-next" />}>
       <ScreenTitle
-        title="Cek WhatsApp kamu ya!"
-        subtitle={`Masukin kode OTP 6 digit yang dikirim ke nomor +62${phone.slice(0, 3)}*****${phone.slice(-3)}`}
+        title="Cek email kamu"
+        subtitle={
+          <AppText variant="small" color={colors.muted}>
+            Masukkan kode OTP 6 digit yang dikirim ke{" "}
+            <AppText variant="small" weight="bold">{email}</AppText>.
+          </AppText>
+        }
       />
 
       <TextInput
@@ -56,22 +59,23 @@ export default function OtpStep() {
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         keyboardType="number-pad"
-        autoComplete="sms-otp"
-        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
         maxLength={6}
         autoFocus
-        accessibilityLabel="Kode OTP"
+        accessibilityLabel="Kode OTP 6 digit"
         testID="otp-input"
         style={[styles.otp, focused && { borderBottomColor: colors.teal }]}
       />
 
       <View style={{ alignItems: "center", gap: 4 }}>
         <AppText variant="small" center>
-          Kirim ulang kode dalam{" "}
-          <AppText variant="small" weight="bold" color={colors.success}>
-            {mmss(left)}
-          </AppText>
+          Belum dapat kode? Cek folder Spam.
         </AppText>
+        {left > 0 && (
+          <AppText variant="small" center>
+            Kirim ulang kode dalam {mmss(left)}
+          </AppText>
+        )}
         <Button
           title="Kirim ulang kode"
           variant="link"

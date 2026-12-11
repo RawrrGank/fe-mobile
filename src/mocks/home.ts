@@ -1,11 +1,14 @@
 import type { HomeService } from "@/services/home";
-import { buildPayments, OUTLETS, UNREAD_NOTIFICATIONS } from "./fixtures";
+import { OUTLETS } from "./fixtures";
+import { mockUnreadCount } from "./notifications";
+import { mockHomePayments } from "./payments";
+import { mockPosActive } from "./pos";
 
 export const mockHome: HomeService = {
-  load: async (now) => ({
-    payments: buildPayments(now.getTime()),
+  load: async () => ({
+    payments: mockHomePayments(),
     outlets: OUTLETS,
-    unread: UNREAD_NOTIFICATIONS,
-    posActive: false,
+    unread: mockUnreadCount(),
+    posActive: mockPosActive(),
   }),
 };

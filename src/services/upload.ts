@@ -17,3 +17,18 @@ export function documentMime(photo: Photo) {
   }
   return mime;
 }
+
+export const MAX_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024;
+
+/** Product photos: JPG/PNG up to 2 MB (PRD-02). */
+export function productImageMime(photo: Photo) {
+  if (photo.sizeBytes > MAX_PRODUCT_IMAGE_BYTES) {
+    throw new ApiError(413, "Ukuran foto produk maksimal 2 MB.", "FILE_TOO_LARGE");
+  }
+  const ext = photo.fileName.split(".").pop()?.toLowerCase() ?? "";
+  const mime = photo.mimeType ?? ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" } as Record<string, string>)[ext];
+  if (mime !== "image/jpeg" && mime !== "image/png") {
+    throw new ApiError(415, "Gunakan foto JPG atau PNG.", "UNSUPPORTED_FILE_TYPE");
+  }
+  return mime;
+}

@@ -7,7 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "wondrmerchant",
     "userInterfaceStyle": "light",
-    "runtimeVersion": { "policy": "appVersion" },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "ios": {
       "bundleIdentifier": "id.co.bni.wondrmerchant.dev",
       "supportsTablet": true
@@ -29,13 +31,39 @@
     "plugins": [
       "expo-router",
       "expo-sharing",
-      ["expo-splash-screen", { "backgroundColor": "#FFFFFF", "image": "./assets/images/splash-logo.png", "imageWidth": 220 }],
-      ["expo-image-picker", {
-        "cameraPermission": "wondr merchant memakai kamera untuk memotret KTP dan foto usaha saat pendaftaran merchant.",
-        "photosPermission": "wondr merchant membuka galeri agar kamu bisa memilih foto dokumen pendaftaran.",
-        "microphonePermission": false
-      }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#22C0B3"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "wondr merchant memakai kamera untuk memotret KTP dan foto usaha saat pendaftaran merchant.",
+          "photosPermission": "wondr merchant membuka galeri agar kamu bisa memilih foto dokumen pendaftaran.",
+          "microphonePermission": false
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": true, "reactCompiler": true }
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "useMock": true,
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "dded8db4-d331-4d44-80dd-c3dc32c82d94"
+      }
+    },
+    "owner": "akoonn",
+    "updates": {
+      "url": "https://u.expo.dev/dded8db4-d331-4d44-80dd-c3dc32c82d94"
+    }
   }
 }

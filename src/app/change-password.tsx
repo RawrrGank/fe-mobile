@@ -2,9 +2,8 @@ import { Redirect, router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 
-import { PasswordRules } from "@/components/password-rules";
 import { useLogout } from "@/hooks/use-logout";
-import { Button, Notice, Screen, ScreenTitle, TextField } from "@/components/ui";
+import { Button, Notice, PasswordRules, Screen, ScreenTitle, TextField } from "@/components/ui";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { passwordRules } from "@/lib/validation";
 import { auth } from "@/services/auth";

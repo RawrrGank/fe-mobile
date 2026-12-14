@@ -19,7 +19,7 @@ Treat route files as the source of truth for the current UX. Do not assume a flo
 ## Architecture
 
 - **Navigation and screens:** Expo Router file-based routes in `src/app/`. Keep non-route components outside this directory.
-- **Reusable UI:** `src/components/`, with shared primitives in `src/components/ui/`.
+- **Reusable UI:** `src/components/`, with shared atoms, molecules, organisms, and screen templates exported by `src/components/ui/index.ts`. Home, Register, and Onboarding expose feature-specific UI through their own component directories.
 - **API services:** `src/services/` owns auth, onboarding, home, and HTTP behavior. Screens should use these services rather than calling endpoints directly.
 - **Mocks:** `src/mocks/` provides mock service implementations. Services select mock or real implementations.
 - **Client state:** Zustand stores in `src/store/` hold the session (with role), onboarding values, POS module status, and the Kasir cart in memory. Nothing is persisted; verify behavior in source before relying on it.

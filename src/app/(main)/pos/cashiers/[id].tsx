@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
-import { PasswordReveal } from "@/components/pos/password-reveal";
+import { PasswordReveal } from "@/components/pos";
 import { AppText, Badge, BottomSheet, Button, Card, ErrorView, InfoRow, LoadingView, PagedFooter, Screen, TextField } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { errorMessage, fieldErrors } from "@/lib/errors";

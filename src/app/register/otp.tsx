@@ -1,14 +1,15 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, Platform, StyleSheet, TextInput, View } from "react-native";
+import { Alert, View } from "react-native";
 
+import { OtpInput } from "@/components/register";
 import { AppText, Button, Screen, ScreenTitle } from "@/components/ui";
 import { mmss, useCountdown } from "@/hooks/use-countdown";
 import { onlyDigits } from "@/lib/format";
 import { auth } from "@/services/auth";
 import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
-import { colors, fonts } from "@/theme";
+import { colors } from "@/theme";
 
 const RESEND_SECONDS = 90;
 const plus = (s: number) => new Date(Date.now() + s * 1000).toISOString();
@@ -17,7 +18,6 @@ const plus = (s: number) => new Date(Date.now() + s * 1000).toISOString();
 export default function OtpStep() {
   const email = useOnboarding((s) => s.email);
   const [code, setCode] = useState("");
-  const [focused, setFocused] = useState(false);
   const [resendAt, setResendAt] = useState(() => plus(RESEND_SECONDS));
   const left = useCountdown(resendAt);
   const submitting = useRef(false);
@@ -53,19 +53,7 @@ export default function OtpStep() {
         }
       />
 
-      <TextInput
-        value={code}
-        onChangeText={(t) => setCode(onlyDigits(t).slice(0, 6))}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        maxLength={6}
-        autoFocus
-        accessibilityLabel="Kode OTP 6 digit"
-        testID="otp-input"
-        style={[styles.otp, focused && { borderBottomColor: colors.teal }]}
-      />
+      <OtpInput value={code} onChange={(value) => setCode(onlyDigits(value).slice(0, 6))} />
 
       <View style={{ alignItems: "center", gap: 4 }}>
         <AppText variant="small" center>
@@ -87,19 +75,3 @@ export default function OtpStep() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  otp: {
-    width: "100%",
-    height: 64,
-    textAlign: "center",
-    fontFamily: fonts.bold,
-    fontSize: 28,
-    letterSpacing: 22,
-    paddingLeft: 22,
-    color: colors.ink,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.borderSoft,
-    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
-  },
-});

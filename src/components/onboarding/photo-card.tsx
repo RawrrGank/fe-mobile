@@ -20,7 +20,7 @@ export function PhotoCard({
   photo,
   error,
   fixRequired,
-  onPicked,
+  onChange,
   testKey,
 }: {
   title: string;
@@ -30,7 +30,7 @@ export function PhotoCard({
   error?: string;
   /** reviewer asked for a new photo → show the "take photo" state even if one exists */
   fixRequired?: boolean;
-  onPicked: (photo: Photo) => void;
+  onChange: (photo: Photo) => void;
   testKey?: string;
 }) {
   async function pick(source: "CAMERA" | "GALLERY") {
@@ -51,7 +51,7 @@ export function PhotoCard({
       Alert.alert("Foto terlalu besar", "Ukuran foto lebih dari 5 MB. Ambil ulang ya.");
       return;
     }
-    onPicked({ uri: asset.uri, fileName: asset.fileName ?? "foto.jpg", sizeBytes: asset.fileSize ?? 1_887_436, mimeType: asset.mimeType ?? undefined });
+    onChange({ uri: asset.uri, fileName: asset.fileName ?? "foto.jpg", sizeBytes: asset.fileSize ?? 1_887_436, mimeType: asset.mimeType ?? undefined });
   }
 
   const done = !!photo && !fixRequired;

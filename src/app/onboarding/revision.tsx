@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
-import { PhotoCard } from "@/components/onboarding/photo-card";
+import { PhotoCard } from "@/components/onboarding";
 import { AppText, Button, Notice, Screen, ScreenTitle } from "@/components/ui";
 import { PHOTO_SLOTS } from "@/constants/onboarding";
 import { useMock } from "@/services/http";
@@ -92,7 +92,7 @@ export default function RevisionScreen() {
             showExamples
             photo={o.photos[n.type]}
             fixRequired={!fixed.includes(n.type)}
-            onPicked={(photo) => {
+            onChange={(photo) => {
               o.set({ photos: { ...useOnboarding.getState().photos, [n.type]: photo } });
               setFixed((f) => [...f, n.type]);
             }}

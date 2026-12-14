@@ -11,7 +11,7 @@ import { Icon, type IconName } from "./icon";
 export function Logo({ large }: { large?: boolean }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }} accessibilityLabel="wondr merchant">
-      <AppText style={{ fontFamily: fonts.extrabold, fontSize: large ? 34 : 22, color: colors.orange, letterSpacing: -0.5 }}>
+      <AppText weight="extrabold" color={colors.orange} style={{ fontSize: large ? 34 : 22, lineHeight: large ? 42 : 28, letterSpacing: -0.5 }}>
         wondr
       </AppText>
       <View style={{ backgroundColor: colors.lime, borderRadius: 6, paddingHorizontal: large ? 10 : 8, paddingVertical: 2 }}>

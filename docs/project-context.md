@@ -12,7 +12,7 @@ The route groups and screens are under `src/app/`:
 - `change-password`: change own password for both roles; cashiers with an initial password are redirected here first.
 - `onboarding`: business details, address, category, photos, review, submission status, and revision flows.
 - `(main)` (OWNER only): Home with a 7-day revenue chart, static and dynamic QRIS, transaction history/detail, `notifications`, `account`, and `pos/*` (activation, products, stock, categories, cashier accounts, POS orders, sales reports). `pos/_layout.tsx` blocks POS screens while the module is inactive.
-- `kasir` (CASHIER, or OWNER while POS is active): catalog grid and cart, checkout, order QR/status/receipt/refund, own history, and profile. Tablet widths show the cart beside the catalog.
+- `kasir` (CASHIER, or OWNER while POS is active): catalog grid and cart, checkout, static QRIS, manual QRIS amount entry, order QR/status/receipt/refund, history with daily POS totals, and profile. Manual QR creation works for cashier accounts in demo mode. The production dynamic QR contract allows owner accounts only. Tablet widths show the cart beside the catalog.
 
 Treat route files as the source of truth for the current UX. Do not assume a flow or screen exists just because it appears in an API document.
 

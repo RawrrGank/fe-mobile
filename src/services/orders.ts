@@ -41,7 +41,7 @@ export type Order = {
   refundedAt?: string | null;
   refundReason?: string | null;
 };
-export type OrderSummary = Pick<Order, "id" | "orderNumber" | "status" | "method" | "netTotal" | "cashierName" | "createdAt">;
+export type OrderSummary = Pick<Order, "id" | "orderNumber" | "status" | "method" | "netTotal" | "cashierId" | "cashierName" | "createdAt">;
 export type CartValidation = {
   valid: boolean;
   lines: {

@@ -19,7 +19,8 @@ export default function Login() {
   const [tab, setTab] = useState<Tab>("owner");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [passwords, setPasswords] = useState<Record<Tab, string>>({ owner: "", cashier: "" });
+  const password = passwords[tab];
   const [errors, setErrors] = useState<{ email?: string; username?: string; password?: string }>({});
 
   const submitting = useRef(false);
@@ -74,7 +75,7 @@ export default function Login() {
 
       <View style={styles.seg} accessibilityRole="tablist">
         {([["owner", "Pemilik"], ["cashier", "Kasir"]] as const).map(([key, label]) => (
-          <Pressable key={key} onPress={() => { setTab(key); setErrors({}); }} style={[styles.segBtn, tab === key && styles.segOn]}
+          <Pressable key={key} disabled={busy} onPress={() => { setTab(key); setErrors({}); }} style={[styles.segBtn, tab === key && styles.segOn]}
             accessibilityRole="tab" accessibilityState={{ selected: tab === key }} testID={`tab-login-${key}`}>
             <AppText style={{ fontFamily: tab === key ? fonts.bold : fonts.regular, fontSize: 14 }} color={tab === key ? colors.ink : colors.muted}>
               {label}
@@ -107,7 +108,7 @@ export default function Login() {
           hint={useMock ? "Demo: k7q2.andi · Kasir123! (aktifkan Kasir POS dulu dari akun pemilik)" : undefined}
         />
       )}
-      <TextField label="Password" value={password} onChangeText={setPassword} error={errors.password} password autoComplete="current-password" />
+      <TextField key={tab} label="Password" value={password} onChangeText={(value) => setPasswords((current) => ({ ...current, [tab]: value }))} error={errors.password} password autoComplete="current-password" />
 
       {tab === "owner" ? <Button
         title="Lupa password?"

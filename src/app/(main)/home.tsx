@@ -3,9 +3,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { PaymentRow } from "@/components/home/payment-row";
-import { RevenueChart } from "@/components/home/revenue-chart";
-import { SettlementGroups } from "@/components/home/settlement-groups";
+import { PaymentRow, RevenueChart, SettlementGroups } from "@/components/home";
 import { AppText, BottomSheet, Button, EmptyState, Icon, Logo, SheetOption } from "@/components/ui";
 import {
   buildSettlements,
@@ -215,7 +213,7 @@ export default function Home() {
                 payments.slice(0, 5).map((p) => (
                   <Pressable key={p.id} accessibilityRole="button"
                     onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: p.id } })}>
-                    <PaymentRow p={p} />
+                    <PaymentRow payment={p} fallbackTitle={useMock ? "QR Dinamis" : undefined} />
                   </Pressable>
                 ))
               ) : (

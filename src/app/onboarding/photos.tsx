@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { PhotoCard } from "@/components/onboarding/photo-card";
+import { PhotoCard } from "@/components/onboarding";
 import { Button, Screen, ScreenTitle } from "@/components/ui";
 import { PHOTO_SLOTS } from "@/constants/onboarding";
 import { useStepNav } from "@/hooks/use-step-nav";
@@ -40,7 +40,7 @@ export default function PhotosStep() {
           showExamples={s.showExamples}
           photo={photos[s.type]}
           error={tried && s.required && !photos[s.type] ? REQUIRED_MSG[s.type] : undefined}
-          onPicked={(photo) => set({ photos: { ...useOnboarding.getState().photos, [s.type]: photo } })}
+          onChange={(photo) => set({ photos: { ...useOnboarding.getState().photos, [s.type]: photo } })}
         />
       ))}
     </Screen>

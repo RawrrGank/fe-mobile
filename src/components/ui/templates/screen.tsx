@@ -16,8 +16,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TOTAL_STEPS } from "@/lib/routing";
 import { colors, fonts } from "@/theme";
 
-import { AppText } from "./app-text";
-import { Icon } from "./icon";
+import { AppText } from "../atoms/app-text";
+import { Icon } from "../atoms/icon";
 
 type Props = {
   children: ReactNode;

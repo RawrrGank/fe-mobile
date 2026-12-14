@@ -2,8 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 
-import { PasswordRules } from "@/components/password-rules";
-import { Button, Screen, ScreenTitle, TextField } from "@/components/ui";
+import { Button, PasswordRules, Screen, ScreenTitle, TextField } from "@/components/ui";
 import { passwordRules } from "@/lib/validation";
 import { DUMMY_ACCOUNT } from "@/mocks/fixtures";
 import { auth } from "@/services/auth";

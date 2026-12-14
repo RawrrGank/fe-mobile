@@ -3,10 +3,9 @@ import { StyleSheet, View } from "react-native";
 import type { Payment, PaymentSource, PaymentStatus } from "@/types";
 import { AppText, Icon } from "@/components/ui";
 import { rupiah, timeHM } from "@/lib/format";
-import { useMock } from "@/services/http";
 import { colors } from "@/theme";
 
-export const SOURCE_LABEL: Record<PaymentSource, string> = {
+const SOURCE_LABEL: Record<PaymentSource, string> = {
   STATIC_QR: "QRIS Statis",
   DYNAMIC_MANUAL: "QR Dinamis",
   POS: "QR Dinamis · Katalog",
@@ -19,17 +18,17 @@ const STATUS: Record<PaymentStatus, { text: string; color: string }> = {
 };
 
 /** One line in "Transaksi terakhir" (prototype trxRowM). */
-export function PaymentRow({ p }: { p: Payment }) {
-  const ok = p.status === "SUCCESS";
-  const st = STATUS[p.status];
+export function PaymentRow({ payment, fallbackTitle }: { payment: Payment; fallbackTitle?: string }) {
+  const ok = payment.status === "SUCCESS";
+  const st = STATUS[payment.status];
   // prototype trxRowM: issuer when paid, otherwise "QR Dinamis"
-  const title = ok && p.payer ? p.payer.issuer : useMock ? "QR Dinamis" : SOURCE_LABEL[p.source];
-  const sub = [timeHM(p.createdAt), SOURCE_LABEL[p.source], ok && p.payer ? p.payer.name : null].filter(Boolean).join(" · ");
+  const title = ok && payment.payer ? payment.payer.issuer : (fallbackTitle ?? SOURCE_LABEL[payment.source]);
+  const sub = [timeHM(payment.createdAt), SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
 
   return (
-    <View style={styles.row} accessible accessibilityLabel={`${title}, ${rupiah(p.amount)}, ${st.text}`}>
+    <View style={styles.row} accessible accessibilityLabel={`${title}, ${rupiah(payment.amount)}, ${st.text}`}>
       <View style={styles.av}>
-        <Icon name={p.source === "POS" ? "grid" : "qr"} size={18} color={colors.tealDark} />
+        <Icon name={payment.source === "POS" ? "grid" : "qr"} size={18} color={colors.tealDark} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
         <AppText variant="bodyStrong" numberOfLines={1}>
@@ -46,7 +45,7 @@ export function PaymentRow({ p }: { p: Payment }) {
           color={ok ? colors.ink : colors.disabledText}
           style={!ok && { textDecorationLine: "line-through" }}
         >
-          {rupiah(p.amount)}
+          {rupiah(payment.amount)}
         </AppText>
         <AppText variant="caption" weight="semibold" color={st.color}>
           {st.text}

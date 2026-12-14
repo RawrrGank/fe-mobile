@@ -99,6 +99,7 @@ function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
   const seen = useRef(false);
   const items = useCart((s) => s.items);
   const add = useCart((s) => s.add);
+  const change = useCart((s) => s.change);
   const totals = cartTotals(items);
 
   useEffect(() => {
@@ -150,31 +151,44 @@ function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
           const qty = inCart(item.id);
           const full = stock !== undefined && qty >= stock;
           return (
-            <Pressable
-              onPress={() => add({ productId: item.id, name: item.name, price: item.sellPrice, max: stock })}
-              disabled={out || full}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.name}, ${rupiah(item.sellPrice)}${out ? ", habis" : ""}`}
-              accessibilityState={{ disabled: out || full }}
-              style={({ pressed }) => [styles.tile, { flex: 1 / columns }, qty > 0 && styles.tileOn, out && styles.tileOut, pressed && { opacity: 0.8 }]}
-              testID={`tile-${item.id}`}
-            >
-              <View style={styles.tileAvatar}>
-                <AppText style={{ fontFamily: fonts.extrabold, fontSize: 18 }} color={out ? colors.disabledText : colors.tealDeep}>
-                  {item.name.slice(0, 1).toUpperCase()}
-                </AppText>
-              </View>
-              <AppText variant="bodyStrong" numberOfLines={2} color={out ? colors.disabledText : colors.ink} style={{ minHeight: 40 }}>{item.name}</AppText>
-              <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={out ? colors.disabledText : colors.ink}>{rupiah(item.sellPrice)}</AppText>
-              <AppText variant="caption" color={out ? colors.danger : colors.muted}>
-                {out ? "Habis" : stock === undefined ? "Tanpa stok" : `Stok ${stock}`}
-              </AppText>
-              {qty > 0 ? (
-                <View style={styles.qtyBadge}>
-                  <AppText style={{ fontFamily: fonts.bold, fontSize: 12 }} color={colors.white}>{qty}</AppText>
+            <View style={[styles.tile, { flex: 1 / columns }, qty > 0 && styles.tileOn, out && styles.tileOut]}>
+              <Pressable
+                onPress={() => add({ productId: item.id, name: item.name, price: item.sellPrice, max: stock })}
+                disabled={out || full}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${rupiah(item.sellPrice)}${out ? ", habis" : ""}`}
+                accessibilityState={{ disabled: out || full }}
+                style={({ pressed }) => [styles.tileContent, pressed && { opacity: 0.8 }]}
+                testID={`tile-${item.id}`}
+              >
+                <View style={styles.tileAvatar}>
+                  <AppText style={{ fontFamily: fonts.extrabold, fontSize: 18 }} color={out ? colors.disabledText : colors.tealDeep}>
+                    {item.name.slice(0, 1).toUpperCase()}
+                  </AppText>
                 </View>
-              ) : null}
+                <AppText variant="bodyStrong" numberOfLines={2} color={out ? colors.disabledText : colors.ink} style={{ minHeight: 40 }}>{item.name}</AppText>
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={out ? colors.disabledText : colors.ink}>{rupiah(item.sellPrice)}</AppText>
+                <AppText variant="caption" color={out ? colors.danger : colors.muted}>
+                  {out ? "Habis" : stock === undefined ? "Tanpa stok" : `Stok ${stock}`}
+                </AppText>
             </Pressable>
+              {qty > 0 && (
+                <View style={styles.qtyControls}>
+                  <Pressable
+                    onPress={() => change(item.id, -1)}
+                    accessibilityRole="button"
+                    accessibilityLabel={qty === 1 ? `Hapus ${item.name} dari keranjang` : `Kurangi jumlah ${item.name}`}
+                    style={styles.qtyMinus}
+                    testID={`tile-minus-${item.id}`}
+                  >
+                    <Icon name="minus" size={18} color={colors.tealDeep} />
+                    </Pressable>
+                  <View style={styles.qtyBadge}>
+                    <AppText style={{ fontFamily: fonts.bold, fontSize: 12 }} color={colors.white}>{qty}</AppText>
+                </View>
+                </View>
+              )}
+            </View>
           );
         }}
         ListEmptyComponent={!list.loading && !list.error ? (
@@ -321,11 +335,14 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: colors.lime },
   search: { flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 14 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.text, paddingVertical: 0 },
-  tile: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, padding: 12, gap: 4 },
-  tileOn: { borderColor: colors.teal, borderWidth: 2, padding: 11 },
+  tile: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg },
+  tileOn: { borderColor: colors.teal, borderWidth: 2 },
+  tileContent: { flex: 1, padding: 11, gap: 4 },
   tileOut: { backgroundColor: colors.surface },
   tileAvatar: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.tealSoft, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  qtyBadge: { position: "absolute", top: 8, right: 8, minWidth: 24, height: 24, borderRadius: 12, backgroundColor: colors.tealDark, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  qtyControls: { position: "absolute", top: 4, right: 8, flexDirection: "row", alignItems: "center" },
+  qtyMinus: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  qtyBadge: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: colors.tealDark, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   cbar: {
     position: "absolute", left: 12, right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 12,
     backgroundColor: colors.dark, borderRadius: radius.xl, paddingVertical: 10, paddingLeft: 18, paddingRight: 10, ...shadow.floating,

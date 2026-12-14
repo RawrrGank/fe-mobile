@@ -29,6 +29,14 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Arsitektur Komponen
+
+Aturan ini berlaku setiap kali agen membuat atau mengubah komponen UI.
+
+- **Atomic Design** — Gunakan atoms untuk elemen UI dasar yang dipakai ulang, molecules untuk gabungan elemen dengan satu fungsi, dan organisms untuk bagian UI yang lebih kompleks. Gunakan templates jika beberapa layar berbagi layout yang sama. Pertahankan file route dan `_layout.tsx` di `src/app/` sesuai konvensi Expo Router. Simpan komponen yang hanya dipakai satu fitur di dekat fitur tersebut. Buat abstraksi dan folder tambahan jika tanggung jawab atau penggunaan ulangnya jelas.
+- **Barrel files** — Gunakan `index.ts` sebagai API publik direktori komponen atau fitur yang diimpor oleh modul lain. Ekspor secara eksplisit hanya komponen dan tipe yang menjadi API publik. Gunakan path langsung ke modul tujuan untuk impor internal. Periksa circular dependency dan pertahankan default export yang diperlukan Expo Router.
+- **Props parent–child** — Gunakan aliran data satu arah dan props bertipe TypeScript. Parent mengelola state dan aksi yang digunakan bersama, lalu meneruskan data dan callback seperti `onChange` atau `onSubmit` ke child. Child boleh menyimpan state UI lokal untuk kebutuhannya sendiri. Beri props nama yang jelas dan gunakan `children` untuk komposisi konten.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.

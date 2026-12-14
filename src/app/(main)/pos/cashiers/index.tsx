@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable } from "react-native";
 
-import { PasswordReveal } from "@/components/pos/password-reveal";
+import { PasswordReveal } from "@/components/pos";
 import { AppText, Badge, BottomSheet, Button, EmptyState, ErrorView, Icon, ListItem, LoadingView, Screen, TextField } from "@/components/ui";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { dateTime } from "@/lib/format";

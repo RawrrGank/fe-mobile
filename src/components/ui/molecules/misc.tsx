@@ -3,9 +3,9 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type Vi
 
 import { colors, fonts, radius } from "@/theme";
 
-import { AppText } from "./app-text";
-import { Button } from "./button";
-import { Icon, type IconName } from "./icon";
+import { AppText } from "../atoms/app-text";
+import { Button } from "../atoms/button";
+import { Icon, type IconName } from "../atoms/icon";
 
 type Tone = "ok" | "err" | "warn" | "info" | "mut";
 const TONE: Record<Tone, { bg: string; fg: string }> = {

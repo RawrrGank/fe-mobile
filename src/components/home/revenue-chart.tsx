@@ -10,7 +10,7 @@ const short = (n: number) =>
   n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}jt` : n >= 1000 ? `${Math.round(n / 1000)}rb` : String(n);
 
 /** Last 7 WIB days, oldest first; missing days count as zero. */
-export function lastSevenDays(daily: DailyRevenue[] | undefined, now = new Date()) {
+function lastSevenDays(daily: DailyRevenue[] | undefined, now = new Date()) {
   const byDate = new Map((daily ?? []).map((entry) => [entry.date, entry]));
   return Array.from({ length: 7 }, (_, index) => {
     const date = wibDay(new Date(now.getTime() - (6 - index) * DAY));

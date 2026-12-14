@@ -4,8 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, fonts } from "@/theme";
 
-import { AppText } from "./app-text";
-import { Icon } from "./icon";
+import { AppText } from "../atoms/app-text";
+import { Icon } from "../atoms/icon";
 
 /** Bottom sheet with grab handle (prototype `.ov` + `.sh`). Tap the dim area to close. */
 export function BottomSheet({

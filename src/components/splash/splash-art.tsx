@@ -195,7 +195,7 @@ export function SplashArt() {
 
       {/* logo */}
       <FadeUp delay={50} rise={24 * u} style={{ position: "absolute", left: X(170), top: Y(170) }}>
-        <Logo width={logoW} transparent />
+        <Logo width={logoW} variant="white" />
       </FadeUp>
 
       {/* kiosk + live overlays (scan line, payment ping, sparks) */}
@@ -233,7 +233,7 @@ export function SplashArt() {
             transform: [{ rotate: "7deg" }],
           }}
         >
-          <Logo width={73 * k} transparent />
+          <Logo width={73 * k} variant="white" />
         </View>
         <View style={{ position: "absolute", left: 493 * k, top: 587 * k, width: 92 * k, height: 90 * k, overflow: "hidden" }} pointerEvents="none">
           <Animated.View style={{ height: 6 * k, backgroundColor: "#3DD5D0", opacity: 0.9, transform: [{ translateY: scan.interpolate({ inputRange: [0, 1], outputRange: [3 * k, 80 * k] }) }] }} />

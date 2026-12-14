@@ -29,16 +29,21 @@ export function ChipRow<T extends string>({
   options,
   value,
   onChange,
+  wrap = false,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  wrap?: boolean;
 }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
-      {options.map((option) => (
-        <Chip key={option.value} label={option.label} selected={option.value === value} onPress={() => onChange(option.value)} />
-      ))}
+  const chips = options.map((option) => (
+    <Chip key={option.value} label={option.label} selected={option.value === value} onPress={() => onChange(option.value)} />
+  ));
+  return wrap ? (
+    <View style={styles.wrappedChips}>{chips}</View>
+  ) : (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0, flexShrink: 0 }}>
+      {chips}
     </ScrollView>
   );
 }
@@ -165,7 +170,8 @@ export function Stepper({ value, onDec, onInc, incDisabled, label }: { value: nu
 }
 
 const styles = StyleSheet.create({
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, justifyContent: "center", backgroundColor: colors.white },
+  wrappedChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, flexShrink: 0 },
+  chip: { minHeight: 44, maxWidth: "100%", paddingVertical: 6, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, justifyContent: "center", backgroundColor: colors.white },
   chipOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
   av: { width: 38, height: 38, borderRadius: 11, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },

@@ -628,8 +628,8 @@ export const mockOrders: OrderService = {
         && (!dateFrom || wibDay(new Date(order.createdAt)) >= dateFrom)
         && (!dateTo || wibDay(new Date(order.createdAt)) <= dateTo))
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-      .map(({ id, orderNumber: number, status: s, method: m, netTotal, cashierName, createdAt }) => ({
-        id, orderNumber: number, status: s, method: m, netTotal, cashierName, createdAt,
+      .map(({ id, orderNumber: number, status: s, method: m, netTotal, cashierId: orderCashierId, cashierName, createdAt }) => ({
+        id, orderNumber: number, status: s, method: m, netTotal, cashierId: orderCashierId, cashierName, createdAt,
       }));
     return paginate(list, page);
   },

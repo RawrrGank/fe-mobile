@@ -3,12 +3,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ManualQris } from "@/components/payments/qris";
 import { CartLines } from "@/components/pos/cart-lines";
 import { OrderRow } from "@/components/pos/order-row";
 import { AppText, Button, ChipRow, EmptyState, Icon, Logo, PagedFooter } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { rupiah, wibDay } from "@/lib/format";
+import { useMock } from "@/services/http";
+import { kasirSummary } from "@/services/kasir-summary";
 import { orders, type OrderStatus, type OrderSummary } from "@/services/orders";
 import { pos, type Category, type Product } from "@/services/pos";
 import { cartTotals, useCart } from "@/store/cart-store";
@@ -26,6 +30,8 @@ export default function Kasir() {
   const { width } = useWindowDimensions();
   const tablet = width >= TABLET;
   const [tab, setTab] = useState<Tab>("pos");
+  const [mode, setMode] = useState<"catalog" | "amount">("catalog");
+  const nominal = tab === "pos" && mode === "amount";
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
@@ -62,7 +68,24 @@ export default function Kasir() {
           </Pressable>
         ))}
       </View>
-      {tab === "pos" ? <Catalog tablet={tablet} width={width} /> : <History showCashier={!cashier} />}
+      {tab === "pos" && (
+        <View style={styles.modeRow}>
+          <View style={[styles.seg, styles.modeSeg]} accessibilityRole="tablist" accessibilityLabel="Cara membuat tagihan">
+            {([["catalog", "Katalog"], ["amount", "Nominal"]] as const).map(([key, label]) => (
+              <Pressable key={key} onPress={() => setMode(key)} style={[styles.segBtn, mode === key && styles.segOn]}
+                accessibilityRole="tab" accessibilityState={{ selected: mode === key }} testID={`tab-kasir-${key}`}>
+                <AppText variant="small" weight={mode === key ? "bold" : "regular"}>{label}</AppText>
+              </Pressable>
+            ))}
+          </View>
+          <Button title="QRIS Statis" icon="qr" variant="outline" style={styles.staticButton} onPress={() => router.push("/kasir/qris")} />
+        </View>
+      )}
+      {tab === "pos" && mode === "catalog" && <Catalog tablet={tablet} width={width} />}
+      <View style={nominal ? styles.nominal : styles.hidden}>
+        <ManualQris embedded visible={nominal} canCreate={!cashier || useMock} />
+      </View>
+      {tab === "history" && <History showCashier={!cashier} />}
     </SafeAreaView>
   );
 }
@@ -109,7 +132,7 @@ function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
         <TextInput value={term} onChangeText={setTerm} placeholder="Cari produk" placeholderTextColor={colors.placeholder}
           style={styles.input} accessibilityLabel="Cari produk" autoCorrect={false} />
       </View>
-      <ChipRow value={categoryId} onChange={setCategoryId}
+      <ChipRow wrap value={categoryId} onChange={setCategoryId}
         options={[{ value: "all", label: "Semua" }, ...categories.map((item) => ({ value: item.id, label: item.name }))]} />
       <FlatList
         key={columns}
@@ -207,11 +230,6 @@ function History({ showCashier }: { showCashier: boolean }) {
   const [version, setVersion] = useState(0);
   const seen = useRef(false);
 
-  useFocusEffect(useCallback(() => {
-    if (seen.current) setVersion((n) => n + 1);
-    seen.current = true;
-  }, []));
-
   const load = useCallback(
     (page: number) => {
       const today = wibDay(new Date());
@@ -226,21 +244,53 @@ function History({ showCashier }: { showCashier: boolean }) {
     [filter, status, version],
   );
   const list = usePagedList(load, (item: OrderSummary) => item.id);
+  const loadSummary = useCallback(() => kasirSummary(!showCashier), [showCashier]);
+  const { retry: refreshSummary, value: summary, error: summaryError } = usePaymentRequest(loadSummary);
+
+  useFocusEffect(useCallback(() => {
+    if (seen.current) {
+      setVersion((n) => n + 1);
+      refreshSummary();
+    }
+    seen.current = true;
+  }, [refreshSummary]));
+
+  function refresh() {
+    list.refresh();
+    refreshSummary();
+  }
 
   return (
     <View style={{ flex: 1, paddingHorizontal: 16, gap: 10 }}>
-      <ChipRow<HistoryFilter> value={filter} onChange={setFilter}
-        options={[{ value: "today", label: "Hari ini" }, { value: "PENDING", label: "Menunggu bayar" }, { value: "all", label: "Semua tanggal" }]} />
-      {filter !== "PENDING" ? (
-        <ChipRow<OrderStatus | "all"> value={status} onChange={setStatus}
-          options={[{ value: "all", label: "Semua status" }, { value: "PAID", label: "Lunas" }, { value: "CANCELLED", label: "Dibatalkan" },
-            { value: "EXPIRED", label: "Kedaluwarsa" }, { value: "REFUNDED", label: "Direfund" }]} />
-      ) : null}
       <FlatList
         data={list.items}
         keyExtractor={(item) => item.id}
         refreshing={false}
-        onRefresh={list.refresh}
+        onRefresh={refresh}
+        ListHeaderComponent={
+          <View style={styles.historyHeader}>
+            <View style={styles.summary}>
+              <View style={[styles.summaryCard, styles.summaryToday]}>
+                <AppText variant="small">Hari ini · POS</AppText>
+                <AppText variant="h1">{summary ? rupiah(summary.today.amount) : "—"}</AppText>
+                <AppText variant="caption">{summary ? `${summary.today.count} transaksi berhasil` : "Transaksi berhasil"}</AppText>
+              </View>
+              <View style={styles.summaryCard}>
+                <AppText variant="small">Dibuat saya</AppText>
+                <AppText variant="h1">{summary?.mine ? rupiah(summary.mine.amount) : "—"}</AppText>
+                <AppText variant="caption">{summary?.mine ? `${summary.mine.count} QR dibayar` : "QR dibayar"}</AppText>
+              </View>
+            </View>
+            {summaryError && <Button title="Muat ulang ringkasan" variant="outline" onPress={refreshSummary} />}
+            <ChipRow<HistoryFilter> value={filter} onChange={setFilter}
+              options={[{ value: "today", label: "Hari ini" }, { value: "PENDING", label: "Menunggu bayar" }, { value: "all", label: "Semua tanggal" }]} />
+            {filter !== "PENDING" ? (
+              <ChipRow<OrderStatus | "all"> value={status} onChange={setStatus}
+                options={[{ value: "all", label: "Semua status" }, { value: "PAID", label: "Lunas" }, { value: "CANCELLED", label: "Dibatalkan" },
+                  { value: "EXPIRED", label: "Kedaluwarsa" }, { value: "REFUNDED", label: "Direfund" }]} />
+            ) : null}
+          </View>
+        }
         renderItem={({ item }) => (
           <OrderRow order={item} showCashier={showCashier} onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: item.id } })} />
         )}
@@ -252,12 +302,21 @@ function History({ showCashier }: { showCashier: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  nominal: { flex: 1 },
+  hidden: { display: "none" },
+  modeRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, marginBottom: 12 },
+  modeSeg: { flex: 1, marginHorizontal: 0, marginBottom: 0 },
+  staticButton: { paddingHorizontal: 12 },
+  historyHeader: { gap: 10, paddingBottom: 10 },
+  summary: { flexDirection: "row", gap: 10 },
+  summaryCard: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12, gap: 4 },
+  summaryToday: { backgroundColor: colors.teal },
   safe: { flex: 1, backgroundColor: colors.white },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 16, paddingRight: 6, paddingTop: 6 },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  greet: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  greet: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 18 },
   roleTag: { backgroundColor: colors.lime, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
-  seg: { flexDirection: "row", padding: 4, marginHorizontal: 16, marginBottom: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft },
+  seg: { flexDirection: "row", padding: 4, marginHorizontal: 16, marginBottom: 16, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft },
   segBtn: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segOn: { backgroundColor: colors.lime },
   search: { flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 14 },

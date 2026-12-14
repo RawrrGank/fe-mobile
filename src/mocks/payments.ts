@@ -3,10 +3,11 @@ import type { Payment } from "@/types";
 import { buildPayments, OUTLETS } from "./fixtures";
 import type { PaymentDetail, PaymentService, Source } from "@/services/payments";
 import { pushMockNotification } from "./notifications";
+import { mockActor, type MockActor } from "./session";
 
 const pageSize = 20;
 const sourceMap = { STATIC_QR: "STATIC_QRIS", DYNAMIC_MANUAL: "TERIMA_PEMBAYARAN", POS: "POS" } satisfies Record<string, Source>;
-const dynamic = new Map<string, PaymentDetail & { expires: number }>();
+const dynamic = new Map<string, PaymentDetail & { expires: number; creator?: Pick<MockActor, "id" | "role"> }>();
 const toPaymentSource = { STATIC_QRIS: "STATIC_QR", TERIMA_PEMBAYARAN: "DYNAMIC_MANUAL", POS: "POS" } as const;
 
 /** Demo MDR estimate: micro-business tariff, 0% up to Rp500.000, otherwise 0,3% (QR-08). */
@@ -27,7 +28,7 @@ function detail(id: string): PaymentDetail {
   const entry = dynamic.get(id);
   if (entry) {
     if (entry.status === "PENDING" && Date.now() >= entry.expires) entry.status = "EXPIRED";
-    const { expires: _expires, ...detail } = entry;
+    const { expires: _expires, creator: _creator, ...detail } = entry;
     return withMdr(detail);
   }
   const fixture = seed.find((item) => item.id === id);
@@ -85,6 +86,14 @@ export function cancelMockPayment(id: string) {
 export const mockSuccessPayments = () =>
   [...seed, ...Array.from(dynamic.keys()).map(detail)].filter((item) => item.status === "SUCCESS");
 
+export function mockManualPaymentsToday(date: string) {
+  const actor = mockActor();
+  return Array.from(dynamic.values()).filter((item) =>
+    item.status === "SUCCESS" && item.source === "TERIMA_PEMBAYARAN"
+    && item.creator?.role === actor.role && item.creator.id === actor.id
+    && wibDay(new Date(item.createdAt)) === date);
+}
+
 export const mockPayments: PaymentService = {
   staticQr: async () => ({
     merchantName: OUTLETS[0].name,
@@ -97,7 +106,7 @@ export const mockPayments: PaymentService = {
     const expires = now + 900_000;
     dynamic.set(paymentId, {
       id: paymentId, amount, expires, createdAt: new Date(now).toISOString(),
-      source: "TERIMA_PEMBAYARAN", method: "QRIS", status: "PENDING",
+      source: "TERIMA_PEMBAYARAN", method: "QRIS", status: "PENDING", creator: mockActor(),
     });
     return {
       paymentId, amount, status: "PENDING",

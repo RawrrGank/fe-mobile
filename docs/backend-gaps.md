@@ -13,9 +13,11 @@ Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Dis
 | 5 | Onboarding, alamat | Master provinsi, kecamatan, kelurahan (backend hanya punya kota) dan alamat KTP terverifikasi | Wilayah memakai daftar lokal; isi otomatis alamat KTP hanya di demo |
 | 6 | Onboarding, dokumen | Tipe dokumen pendukung di `DocumentType` | Dokumen pendukung belum bisa diunggah |
 | 7 | Onboarding, draft | Penyimpanan per langkah dan pemulihan draft | Data baru disimpan saat ringkasan dikirim |
-| 8 | Riwayat order POS | Filter `GET /pos/orders` untuk order yang dibuat OWNER di Mode Kasir | Pemilik tidak bisa memfilter order buatannya sendiri |
+| 8 | Riwayat order POS | Filter `GET /pos/orders` untuk order yang dibuat OWNER di Mode Kasir, serta atribusi pembuat untuk order POS dan QR nominal atau agregat QR lunas milik akun yang login | Pemilik tidak bisa memfilter order buatannya sendiri. Kartu **Dibuat saya** di mode real belum bisa menghitung total rupiah dan jumlah QR lunas untuk Pemilik |
 | 9 | Analitik | Parameter rentang tanggal di `GET /analytics/revenue` | Grafik mengambil 7 hari terakhir dari `daily` |
 | 10 | Struk | Format gambar/PDF struk lewat header `Accept` | Struk dibagikan sebagai teks |
+| 11 | Kasir, QR nominal | Akses CASHIER ke `POST /qris/dynamic`, yang saat ini didokumentasikan untuk OWNER. Catat pembuat dan outlet QR di backend | Kasir hanya bisa membuat QR nominal di mode demo. Di mode real, Kasir bisa membuat QR lewat checkout Katalog |
+| 12 | Kasir, ringkasan Hari ini | Agregat total rupiah dan jumlah transaksi berhasil per hari WIB untuk outlet kasir yang login. Sediakan agregat tanpa memperluas akses ke detail transaksi kasir lain | Kartu **Hari ini** menghitung transaksi POS yang dapat diakses akun. Untuk Kasir, `GET /pos/orders` hanya mengembalikan order miliknya |
 
 ## 2. Perlu dikonfirmasi atau disepakati
 

@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "scrape": {
+      "commit": "19d055573fb1970706e4a8f7870f8744b1ae1527",
+      "computedHash": "ddc6106b94f1b4a562616552f1b20a836d3ce57dc3db8743e20a78d9720efae0",
+      "skillPath": "skills/scrape/SKILL.md",
+      "source": "zytedata/skills",
+      "sourceType": "github"
+    },
+    "scrape-analyze-page": {
+      "commit": "19d055573fb1970706e4a8f7870f8744b1ae1527",
+      "computedHash": "56fe6eaa59304eea40e4bf145584fbf374ba3aef25f399517ab594c015db594e",
+      "skillPath": "skills/scrape-analyze-page/SKILL.md",
+      "source": "zytedata/skills",
+      "sourceType": "github"
+    },
+    "scrape-plan": {
+      "commit": "19d055573fb1970706e4a8f7870f8744b1ae1527",
+      "computedHash": "108524183fcb163df7f197926566c7a59fa035b0ba5f81bb9710f63fdfad07fe",
+      "skillPath": "skills/scrape-plan/SKILL.md",
+      "source": "zytedata/skills",
+      "sourceType": "github"
+    },
+    "scrapy-extra": {
+      "commit": "19d055573fb1970706e4a8f7870f8744b1ae1527",
+      "computedHash": "87e7ca42d282164fbbc09d1ed5e21174295412dd3e3f5247a3c01bd3c9afaecf",
+      "skillPath": "skills/scrapy-extra/SKILL.md",
+      "source": "zytedata/skills",
+      "sourceType": "github"
+    },
+    "zyte": {
+      "commit": "19d055573fb1970706e4a8f7870f8744b1ae1527",
+      "computedHash": "5c94dd577a5d95cb9d5cfd694112f326bf2f0f697fa8dea125b130d4a67f76eb",
+      "skillPath": "skills/zyte/SKILL.md",
+      "source": "zytedata/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

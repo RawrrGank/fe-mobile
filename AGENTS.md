@@ -43,3 +43,18 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Project context
 
 Read [`docs/project-context.md`](docs/project-context.md) for the app's purpose, current flows, architecture, and API/mock boundaries before planning project changes. It is the canonical project-specific context; keep this file focused on agent instructions and avoid duplicating that overview.
+
+## Distribusi testing (APK + OTA)
+
+Panduan lengkap: [`docs/eas-testing.md`](docs/eas-testing.md). Perubahan JS/TS, styling, mock data, dan aset sampai ke penguji lewat `eas update` (otomatis saat push ke `main`). Perubahan di bawah ini **tidak bisa lewat OTA** dan butuh APK baru:
+
+- Menambah/menghapus library native (mis. `expo-camera`)
+- Mengubah `app.json` yang bersifat native: permission, icon, splash, package name
+- Upgrade versi Expo SDK
+- Menaikkan `version` di `app.json` (mengubah `runtimeVersion`, APK lama tidak menerima update baru)
+
+Jika sebuah perubahan termasuk daftar itu, agent WAJIB:
+
+1. Memberi tahu user di akhir pekerjaan bahwa APK perlu dibuild ulang dan penguji harus install ulang.
+2. Menyarankan menjalankan `bash scripts/eas-build.sh` (build APK preview saja; `scripts/eas-setup.sh` hanya untuk setup awal). Jangan menjalankannya sendiri tanpa diminta, karena build memakan kuota EAS dan butuh login.
+3. Memperbarui `docs/eas-testing.md` jika aturan atau script-nya berubah.

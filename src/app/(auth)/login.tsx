@@ -1,8 +1,12 @@
 import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppText, Button, Logo, Screen, ScreenTitle, TextField } from "@/components/ui";
+import { AppText, Button, Logo, TextField } from "@/components/ui";
+import { useKeyboardVisible } from "@/hooks/use-keyboard-visible";
 import { isEmail } from "@/lib/validation";
 import { useOnboarding } from "@/store/onboarding-store";
 import { auth } from "@/services/auth";
@@ -25,6 +29,12 @@ export default function Login() {
 
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
+
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const keyboardOpen = useKeyboardVisible();
+  // Short phones and an open keyboard get the slim brand header so the form keeps its room.
+  const compact = keyboardOpen || height < 640;
 
   const submit = async () => {
     if (submitting.current) return;
@@ -64,81 +74,139 @@ export default function Login() {
   };
 
   return (
-    <Screen footer={<Button title="Masuk" disabled={busy} onPress={submit} testID="btn-submit-login" />}>
-      <View style={{ paddingTop: 20, gap: 14 }}>
-        <Logo width={192} />
-        <ScreenTitle
-          title="Masuk ke wondr merchant"
-          subtitle={tab === "owner" ? "Pakai email dan password yang dibuat saat pendaftaran." : "Pakai username dan password dari pemilik usaha."}
-        />
-      </View>
+    <View style={styles.root}>
+      <StatusBar style="light" />
+      <SafeAreaView edges={["top"]} style={styles.root}>
+        {/* Edge-to-edge Android no longer resizes the window for the keyboard, so pad on both platforms. */}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          <Animated.View layout={LinearTransition.duration(220)} style={compact ? styles.bandCompact : styles.band}>
+            {compact ? (
+              <Animated.View entering={FadeIn.duration(200)} style={styles.logoRow}>
+                <Logo variant="white" width={140} />
+                <View style={styles.smallBars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <View style={[styles.smallBar, { width: 36 }]} />
+                  <View style={[styles.smallBar, { width: 22, backgroundColor: colors.lime }]} />
+                </View>
+              </Animated.View>
+            ) : (
+              <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={{ flex: 1 }}>
+                <View style={styles.bars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <View style={[styles.bar, { width: 96 }]} />
+                  <View style={[styles.bar, { width: 64, opacity: 0.7 }]} />
+                  <View style={[styles.bar, { width: 36, opacity: 0.45 }]} />
+                </View>
+                <View style={styles.chip} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+                <Logo variant="white" width={156} />
+                <AppText style={[styles.tagline, { maxWidth: Math.min(236, width - 48 - 96 - 12) }]} color={colors.white}>
+                  Terima QRIS dan pantau penjualan tokomu.
+                </AppText>
+              </Animated.View>
+            )}
+          </Animated.View>
 
-      <View style={styles.seg} accessibilityRole="tablist">
-        {([["owner", "Pemilik"], ["cashier", "Kasir"]] as const).map(([key, label]) => (
-          <Pressable key={key} disabled={busy} onPress={() => { setTab(key); setErrors({}); }} style={[styles.segBtn, tab === key && styles.segOn]}
-            accessibilityRole="tab" accessibilityState={{ selected: tab === key }} testID={`tab-login-${key}`}>
-            <AppText style={{ fontFamily: tab === key ? fonts.bold : fonts.regular, fontSize: 14 }} color={tab === key ? colors.ink : colors.muted}>
-              {label}
-            </AppText>
-          </Pressable>
-        ))}
-      </View>
+          <View style={styles.sheet}>
+            <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <AppText accessibilityRole="header" style={styles.title}>Masuk ke wondr merchant</AppText>
 
-      {tab === "owner" ? (
-        <TextField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          error={errors.email}
-          placeholder="nama@email.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="username"
-        />
-      ) : (
-        <TextField
-          label="Username kasir"
-          value={username}
-          onChangeText={setUsername}
-          error={errors.username}
-          placeholder="contoh: k7q2.andi"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="username"
-          hint={useMock ? "Demo: k7q2.andi · Kasir123! (aktifkan Kasir POS dulu dari akun pemilik)" : undefined}
-        />
-      )}
-      <TextField key={tab} label="Password" value={password} onChangeText={(value) => setPasswords((current) => ({ ...current, [tab]: value }))} error={errors.password} password autoComplete="current-password" />
+              <View style={styles.seg} accessibilityRole="tablist">
+                {([["owner", "Pemilik"], ["cashier", "Kasir"]] as const).map(([key, label]) => (
+                  <Pressable key={key} disabled={busy} onPress={() => { setTab(key); setErrors({}); }} style={[styles.segBtn, tab === key && styles.segOn]}
+                    accessibilityRole="tab" accessibilityState={{ selected: tab === key }} testID={`tab-login-${key}`}>
+                    <AppText style={{ fontFamily: tab === key ? fonts.bold : fonts.regular, fontSize: 14 }} color={tab === key ? colors.ink : colors.muted}>
+                      {label}
+                    </AppText>
+                  </Pressable>
+                ))}
+              </View>
 
-      {tab === "owner" ? <Button
-        title="Lupa password?"
-        variant="link"
-        style={{ alignSelf: "flex-end" }}
-        // TODO(milestone): halaman lupa password.
-        onPress={() => Alert.alert("Lupa password", "Fitur reset password ada di milestone berikutnya.")}
-      /> : (
-        <AppText variant="caption" color={colors.muted}>Lupa password? Minta pemilik usaha mengatur ulang password akun kasirmu.</AppText>
-      )}
+              {tab === "owner" ? (
+                <TextField
+                  label="Email"
+                  value={email}
+                  onChangeText={setEmail}
+                  error={errors.email}
+                  placeholder="nama@email.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="username"
+                />
+              ) : (
+                <TextField
+                  label="Username kasir"
+                  value={username}
+                  onChangeText={setUsername}
+                  error={errors.username}
+                  placeholder="contoh: k7q2.andi"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="username"
+                  hint={useMock ? "Demo: k7q2.andi · Kasir123! (aktifkan Kasir POS dulu dari akun pemilik)" : undefined}
+                />
+              )}
+              <TextField key={tab} label="Password" value={password} onChangeText={(value) => setPasswords((current) => ({ ...current, [tab]: value }))} error={errors.password} password autoComplete="current-password" />
 
-      <View style={{ flex: 1 }} />
-      {tab === "owner" ? <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4 }}>
-        <AppText variant="small">Belum punya akun?</AppText>
-        <Button
-          title="Daftar jadi merchant"
-          variant="link"
-          testID="btn-register"
-          onPress={() => {
-            resetOnboarding();
-            router.push("/register/account");
-          }}
-        />
-      </View> : null}
-    </Screen>
+              {tab === "owner" ? <Button
+                title="Lupa password?"
+                variant="link"
+                style={{ alignSelf: "flex-end", height: 44 }}
+                // TODO(milestone): halaman lupa password.
+                onPress={() => Alert.alert("Lupa password", "Fitur reset password ada di milestone berikutnya.")}
+              /> : (
+                <AppText variant="caption" color={colors.muted}>Lupa password? Minta pemilik usaha mengatur ulang password akun kasirmu.</AppText>
+              )}
+            </ScrollView>
+
+            <View style={[styles.footer, { paddingBottom: keyboardOpen ? 12 : Math.max(insets.bottom, 12) }]}>
+              <Button title="Masuk" disabled={busy} onPress={submit} testID="btn-submit-login" />
+              {tab === "owner" ? <View style={styles.registerRow}>
+                <AppText variant="small" color={colors.muted}>Belum punya akun?</AppText>
+                <Button
+                  title="Daftar jadi merchant"
+                  variant="link"
+                  testID="btn-register"
+                  style={{ height: 44, alignSelf: "center" }}
+                  onPress={() => {
+                    resetOnboarding();
+                    router.push("/register/account");
+                  }}
+                />
+              </View> : null}
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   );
 }
 
+const SHEET_OVERLAP = 30;
+
+// Positions follow the approved mockup (canvas "Konsep 2"), measured from the logo's top edge.
 const styles = StyleSheet.create({
-  seg: { flexDirection: "row", padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft },
-  segBtn: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  root: { flex: 1, backgroundColor: colors.tealDeep },
+  band: { height: 276, paddingHorizontal: 24, paddingTop: 16, overflow: "hidden" },
+  bandCompact: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 12 + SHEET_OVERLAP, overflow: "hidden" },
+  logoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  // Teal bars from the logo's underline, stacked beside the tagline.
+  bars: { position: "absolute", right: 0, top: 64, alignItems: "flex-end", gap: 10 },
+  bar: { height: 12, borderRadius: 3, backgroundColor: colors.teal },
+  smallBars: { flexDirection: "row", alignItems: "center", gap: 6 },
+  smallBar: { height: 8, borderRadius: 2, backgroundColor: colors.teal },
+  // Lime "merchant" chip from the logo, scaled up and bleeding off the right edge.
+  chip: { position: "absolute", right: -60, top: 154, width: 150, height: 56, borderRadius: radius.lg, backgroundColor: colors.lime },
+  tagline: { marginTop: 26, fontFamily: fonts.extrabold, fontSize: 26, lineHeight: 32, letterSpacing: -0.4 },
+  sheet: {
+    flex: 1,
+    marginTop: -SHEET_OVERLAP,
+    backgroundColor: colors.white,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+  },
+  form: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 8, gap: 14 },
+  title: { fontFamily: fonts.extrabold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
+  seg: { flexDirection: "row", padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderStrong },
+  segBtn: { flex: 1, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segOn: { backgroundColor: colors.lime },
+  footer: { paddingHorizontal: 24, paddingTop: 12, gap: 4, backgroundColor: colors.white },
+  registerRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4 },
 });

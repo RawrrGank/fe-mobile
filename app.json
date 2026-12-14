@@ -17,7 +17,7 @@
     "android": {
       "package": "id.co.bni.wondrmerchant.dev",
       "adaptiveIcon": {
-        "backgroundColor": "#12302D",
+        "backgroundColor": "#3AA79E",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

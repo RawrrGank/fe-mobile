@@ -18,8 +18,8 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - run: eas update --channel preview --message "${{ github.event.head_commit.message }}" --non-interactive
-        env:
-          # EXPO_PUBLIC_USE_MOCK: "true"
-          EXPO_PUBLIC_USE_MOCK: "false"
-          EXPO_PUBLIC_API_BASE_URL: "https://d008-103-166-137-244.ngrok-free.app/api"
+      - run: eas update --channel preview --environment preview --message "${{ github.event.head_commit.message }}" --non-interactive
+        # env:
+        #   # EXPO_PUBLIC_USE_MOCK: "true"
+        #   EXPO_PUBLIC_USE_MOCK: "false"
+        #   EXPO_PUBLIC_API_BASE_URL: "https://d008-103-166-137-244.ngrok-free.app/api"

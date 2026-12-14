@@ -66,7 +66,7 @@ export default function Login() {
   return (
     <Screen footer={<Button title="Masuk" disabled={busy} onPress={submit} testID="btn-submit-login" />}>
       <View style={{ paddingTop: 20, gap: 14 }}>
-        <Logo large />
+        <Logo width={192} />
         <ScreenTitle
           title="Masuk ke wondr merchant"
           subtitle={tab === "owner" ? "Pakai email dan password yang dibuat saat pendaftaran." : "Pakai username dan password dari pemilik usaha."}

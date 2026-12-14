@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop, Circle } from "react-native-svg";
 
-import { AppText } from "@/components/ui";
+import { AppText, Logo } from "@/components/ui";
+import { colors } from "@/theme";
 
-import { MerchantLogo } from "./merchant-logo";
 import { CARD_H, CARD_W, SuccessCard, SummaryCard } from "./stat-cards";
 
 /**
@@ -195,7 +195,7 @@ export function SplashArt() {
 
       {/* logo */}
       <FadeUp delay={50} rise={24 * u} style={{ position: "absolute", left: X(170), top: Y(170) }}>
-        <MerchantLogo width={logoW} />
+        <Logo width={logoW} transparent />
       </FadeUp>
 
       {/* kiosk + live overlays (scan line, payment ping, sparks) */}
@@ -215,6 +215,26 @@ export function SplashArt() {
         }}
       >
         <Image source={KIOSK} style={{ width: kw, height: kh }} resizeMode="contain" accessibilityLabel="Kasir dan pemilik toko merayakan pembayaran QRIS" />
+        {/* Replace the wordmark printed on the illustrated phone. */}
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            position: "absolute",
+            left: 816 * k,
+            top: 318 * k,
+            width: 80 * k,
+            height: 32 * k,
+            borderRadius: 6 * k,
+            backgroundColor: colors.ink,
+            alignItems: "center",
+            justifyContent: "center",
+            transform: [{ rotate: "7deg" }],
+          }}
+        >
+          <Logo width={73 * k} transparent />
+        </View>
         <View style={{ position: "absolute", left: 493 * k, top: 587 * k, width: 92 * k, height: 90 * k, overflow: "hidden" }} pointerEvents="none">
           <Animated.View style={{ height: 6 * k, backgroundColor: "#3DD5D0", opacity: 0.9, transform: [{ translateY: scan.interpolate({ inputRange: [0, 1], outputRange: [3 * k, 80 * k] }) }] }} />
         </View>

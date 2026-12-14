@@ -1,6 +1,7 @@
 export * from "./app-text";
 export * from "./button";
 export * from "./icon";
+export { Logo } from "./atoms/logo";
 export * from "./misc";
 export * from "./screen";
 export * from "./text-field";

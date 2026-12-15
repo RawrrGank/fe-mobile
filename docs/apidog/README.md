@@ -1,0 +1,244 @@
+> Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-15.
+
+# wondr Merchant API
+
+## API Docs
+- Health [Health check](endpoints/health-check-48166686e0.md): Status kesehatan layanan dan dependensinya. Respons TIDAK memakai envelope standar.
+- Auth [Registrasi OWNER](endpoints/registrasi-owner-48166687e0.md): Buat akun OWNER (mobile). Email & phone unik; memicu OTP REGISTRATION ke email (AUTH-01/02).
+- Auth [Verifikasi OTP](endpoints/verifikasi-otp-48166688e0.md): Verifikasi OTP 6 digit (REGISTRATION). 5 menit, maks 3 kirim ulang/15 menit (AUTH-02).
+- Auth [Kirim ulang OTP](endpoints/kirim-ulang-otp-48166689e0.md): Kirim ulang OTP (AUTH-02). Dibatasi 3x/15 menit (OTP_RESEND_LIMIT).
+- Auth [Login OWNER](endpoints/login-owner-48166690e0.md): Login OWNER dengan email/phone + password (AUTH-03/07). ≥5 gagal = terkunci 15 menit (AUTH-06).
+- Auth [Login CASHIER](endpoints/login-cashier-48166691e0.md): Login kasir dengan username + password (tanpa OTP). Ditolak bila kasir nonaktif atau POS nonaktif; 1 sesi saja, login lain mengakhiri sesi sebelumnya (AUTH-08).
+- Auth [Perbarui access token](endpoints/perbarui-access-token-48166692e0.md): Tukar refresh token dengan access token baru (refresh dirotasi) (AUTH-03).
+- Auth [Logout (sesi ini)](endpoints/logout-sesi-ini-48166693e0.md): Cabut refresh token/sesi saat ini (AUTH-03).
+- Auth [Logout semua perangkat (OWNER)](endpoints/logout-semua-perangkat-owner-48166694e0.md): Cabut semua sesi aktif pengguna (AUTH-10).
+- Auth [Lupa password (OWNER)](endpoints/lupa-password-owner-48166695e0.md): Kirim OTP/tautan reset (15 menit, sekali pakai) ke email (AUTH-04).
+- Auth [Reset password (OWNER)](endpoints/reset-password-owner-48166696e0.md): Reset password dengan OTP valid (sekali pakai) (AUTH-04).
+- Auth [Profil pengguna saat ini](endpoints/profil-pengguna-saat-ini-48166697e0.md): Profil OWNER/CASHIER/backoffice dari token (AUTH-10/11).
+- Auth [Ganti password sendiri](endpoints/ganti-password-sendiri-48166698e0.md): Ganti password (butuh password lama). CASHIER wajib ganti saat pertama login (AUTH-10/11, CSH-02).
+- Auth [Login NASABAH (simulasi wondr)](endpoints/login-nasabah-simulasi-wondr-48534871e0.md): Login nasabah rekening simulasi dengan username + password (SIM-04), dipakai halaman nasabah wondr di simulator. Ditolak bila akun/rekening nonaktif. Lockout sama dengan AUTH-06. `user.mustChangePassword` true → klien wajib memanggil PATCH /auth/me/password sebelum fitur lain.
+- Onboarding [Pengajuan saya](endpoints/pengajuan-saya-48166699e0.md): Ambil pengajuan berjalan milik OWNER beserta timeline status (ONB-05). 404 bila belum ada draft.
+- Onboarding [Simpan draft pengajuan](endpoints/simpan-draft-pengajuan-48166700e0.md): Buat/perbarui draft per langkah (ONB-01). Terkunci setelah SUBMITTED kecuali field revisi (BC-07). `bankAccount.accountNumber` harus rekening simulasi wondr yang terdaftar & aktif (422 BANK_ACCOUNT_NOT_FOUND) dan belum dipakai merchant lain (409 BANK_ACCOUNT_ALREADY_LINKED) (ONB-12).
+- Onboarding [Ringkasan kelengkapan](endpoints/ringkasan-kelengkapan-48166701e0.md): Data/berkas yang belum lengkap sebelum submit (ONB-09).
+- Onboarding [Submit / resubmit pengajuan](endpoints/submit-resubmit-pengajuan-48166702e0.md): Kirim pengajuan dengan 2 persetujuan (BC-11); juga dipakai resubmit setelah NEED_REVISION (ONB-04/06). Data lengkap wajib. Rekening pencairan dicek ulang ke rekening simulasi wondr (ONB-12): 422 BANK_ACCOUNT_NOT_FOUND bila tidak terdaftar/nonaktif, 422 BANK_ACCOUNT_HOLDER_MISMATCH bila nama pemegang berbeda, 409 BANK_ACCOUNT_ALREADY_LINKED bila dipakai merchant lain.
+- Onboarding [Unggah berkas KYC/KYB](endpoints/unggah-berkas-kyckyb-48166703e0.md): Unggah satu berkas (JPG/PNG/PDF ≤5MB, dicek dari isi berkas) (ONB-03). Disimpan privat di R2. Satu berkas per jenis: unggah ulang jenis yang sama menggantikan berkas lama. Ditolak 409 DOCUMENT_NOT_REVISABLE bila pengajuan terkunci atau jenis berkas tidak ditandai revisi (BC-07, ONB-06).
+- Onboarding [Hapus berkas](endpoints/hapus-berkas-48166704e0.md): Hapus berkas saat DRAFT atau NEED_REVISION. Terkunci bila sudah SUBMITTED (DOCUMENT_NOT_REVISABLE).
+- Onboarding [Pratinjau berkas sendiri](endpoints/pratinjau-berkas-sendiri-48166705e0.md): Signed URL privat 5 menit untuk melihat berkas sendiri (ONB-11, BC-32).
+- Onboarding [Cek rekening + nomor HP sebelum registrasi](endpoints/cek-rekening-nomor-hp-sebelum-registrasi-48534872e0.md): Publik (tanpa token), dipakai langkah pertama pendaftaran di mobile (ONB-13): apakah nomor rekening adalah rekening simulasi wondr yang terdaftar, aktif, dan belum dipakai merchant lain, serta apakah nomor HP cocok dengan HP yang terdaftar di rekening itu. Rate limit ketat per IP (10 / 15 menit). Respons sengaja minimal (lihat BankAccountCheckResult). Validasi final tetap di PUT /onboarding/application, submit, dan APPROVE (ONB-12).
+- Merchant [Profil bisnis merchant](endpoints/profil-bisnis-merchant-48166706e0.md): Data bisnis, MID/NMID/kode merchant, nomor rekening termasking, status (WEB-05, read-only). 404 sebelum merchant ACTIVE.
+- Backoffice [Daftar pengajuan (verifikator)](endpoints/daftar-pengajuan-verifikator-48166707e0.md): Daftar pengajuan untuk ditinjau; filter status & tanggal (BC-09).
+- Backoffice [Detail pengajuan (verifikator)](endpoints/detail-pengajuan-verifikator-48166708e0.md): Detail lengkap pengajuan + berkas untuk ditinjau.
+- Backoffice [Kunci pengajuan untuk ditinjau](endpoints/kunci-pengajuan-untuk-ditinjau-48166709e0.md): Kunci pengajuan (→ IN_REVIEW) agar verifier lain tak menggarap bersamaan.
+- Backoffice [Lihat berkas KYC (verifikator)](endpoints/lihat-berkas-kyc-verifikator-48166710e0.md): Signed URL privat 5 menit untuk meninjau berkas pemohon (BC-32).
+- Backoffice [Review berkas (valid/invalid)](endpoints/review-berkas-validinvalid-48166711e0.md): Tandai berkas VALID/INVALID + catatan (note wajib bila INVALID).
+- Backoffice [Keputusan verifikator](endpoints/keputusan-verifikator-48166712e0.md): Approve / reject / minta revisi (BC-09). APPROVE menjalankan QR-01 dalam satu transaksi (merchant ACTIVE + MID/NMID/kode + QRIS statis + tautan rekening simulasi wondr sebagai rekening pencairan). Gagal bila berkas belum ditinjau (DOCUMENTS_NOT_REVIEWED), transisi tak sah (INVALID_STATUS_TRANSITION), atau rekening simulasi tidak valid lagi (ONB-12: BANK_ACCOUNT_NOT_FOUND / BANK_ACCOUNT_HOLDER_MISMATCH / BANK_ACCOUNT_ALREADY_LINKED) — minta revisi field bankAccount.
+- Backoffice [Daftar merchant (backoffice)](endpoints/daftar-merchant-backoffice-48166713e0.md): Daftar merchant untuk pemantauan/admin.
+- Backoffice [Suspend / aktifkan merchant](endpoints/suspend-aktifkan-merchant-48166714e0.md): Ubah status merchant ACTIVE/SUSPENDED (BC-04). Hanya dari backoffice; dicatat di audit (BC-33).
+- Backoffice [Daftar rekening simulasi](endpoints/daftar-rekening-simulasi-48534873e0.md): Daftar rekening nasabah simulasi wondr (SIM-02). Hanya SUPER_ADMIN.
+- Backoffice [Tambah akun & rekening nasabah simulasi](endpoints/tambah-akun-rekening-nasabah-simulasi-48534874e0.md): Membuat akun NASABAH + rekening simulasi seolah-olah nasabah sudah punya rekening BNI (SIM-01). Nomor rekening dibuat otomatis bila kosong. Saldo awal > 0 dicatat sebagai mutasi OPENING_BALANCE. Hanya SUPER_ADMIN.
+- Backoffice [Detail rekening simulasi](endpoints/detail-rekening-simulasi-48534875e0.md): Saldo, status, akun nasabah, dan merchant yang memakai rekening ini (SIM-02). Hanya SUPER_ADMIN.
+- Backoffice [Ubah rekening simulasi](endpoints/ubah-rekening-simulasi-48534876e0.md): Ubah nama (hanya bila belum dipakai merchant) dan/atau status ACTIVE/INACTIVE (SIM-03). INACTIVE juga menonaktifkan login nasabah dan mencabut sesinya. Hanya SUPER_ADMIN.
+- Backoffice [Reset password nasabah](endpoints/reset-password-nasabah-48534877e0.md): Set password baru; nasabah wajib menggantinya saat login berikutnya dan semua sesinya dicabut (SIM-03). Hanya SUPER_ADMIN.
+- Backoffice [Mutasi rekening simulasi (admin)](endpoints/mutasi-rekening-simulasi-admin-48534878e0.md): Mutasi kredit rekening (saldo awal & settlement), terbaru dulu (SIM-02). Hanya SUPER_ADMIN.
+- Backoffice [Daftar semua settlement](endpoints/daftar-semua-settlement-48534879e0.md): Settlement seluruh merchant, terbaru dulu (STL-05). Hanya SUPER_ADMIN.
+- Backoffice [Jalankan settlement sekarang](endpoints/jalankan-settlement-sekarang-48534880e0.md): Settlement manual untuk demo (STL-05): memproses satu merchant atau semua merchant ACTIVE saat itu juga tanpa menunggu jadwal berikutnya (5x sehari). Aman dijalankan ganda — pembayaran yang sudah disettle tidak dikredit ulang (BC-42). Laporan email & notifikasi dikirim setelah commit (NOTIF-06). Hanya SUPER_ADMIN.
+- QRIS [QRIS statis merchant](endpoints/qris-statis-merchant-48166715e0.md): QR statis + nama merchant + NMID (QR-02). 404 bila merchant belum ACTIVE.
+- QRIS [Unduh QRIS statis (PDF siap cetak)](endpoints/unduh-qris-statis-pdf-siap-cetak-48166716e0.md): PDF berisi QR + logo QRIS + nama merchant + NMID (QR-12).
+- QRIS [Terima Pembayaran (QRIS dinamis)](endpoints/terima-pembayaran-qris-dinamis-48166717e0.md): OWNER input nominal → QR dinamis 15 menit (QR-09/03). Membuat Payment PENDING (source=TERIMA_PEMBAYARAN, tanpa order).
+- Payments [Mutasi pembayaran](endpoints/mutasi-pembayaran-48166718e0.md): Daftar pembayaran; filter sumber/status/tanggal; default hanya SUCCESS (QR-10). Rentang maks 6 bulan (BC-39).
+- Payments [Detail pembayaran](endpoints/detail-pembayaran-48166719e0.md): Nominal, waktu, referenceNo, partnerReferenceNo (dinamis), sumber, status, order# (bila POS), estimasi MDR (QR-11).
+- Payments [Cek pembayaran manual](endpoints/cek-pembayaran-manual-48166720e0.md): Panggil inquiry qr-mpm-query; bila 00 diperbarui seperti callback valid (POS-14, QR-14).
+- Payments [Batalkan pembayaran PENDING](endpoints/batalkan-pembayaran-pending-48166721e0.md): Batalkan QRIS dinamis Terima Pembayaran yang masih PENDING (QR-09). Tak berlaku untuk order POS (pakai pembatalan order).
+- Webhook [Terbitkan token B2B (SNAP)](endpoints/terbitkan-token-b2b-snap-48166722e0.md): Penyedia minta access token B2B; verifikasi SHA256withRSA atas clientId|X-TIMESTAMP (QR-05 langkah 1). Token berlaku 15 menit.
+- Webhook [Notifikasi pembayaran (SNAP)](endpoints/notifikasi-pembayaran-snap-48166723e0.md): Callback pembayaran QRIS. Verifikasi Bearer token + HMAC-SHA512 atas HTTPMethod:path:token:hex(SHA256(minified body)):X-TIMESTAMP. Idempoten per X-EXTERNAL-ID. Dinamis: nominal wajib cocok (mismatch → NEEDS_REVIEW, QR-13). Statis: nominal apa pun diterima (QR-07).
+- POS - Feature [Status modul POS](endpoints/status-modul-pos-48166724e0.md): Status modul POS merchant (aktif/nonaktif). Dipakai klien untuk menampilkan menu POS atau kartu ajakan aktivasi (FEAT-01, HOME-02).
+- POS - Feature [Aktifkan modul POS](endpoints/aktifkan-modul-pos-48166725e0.md): OWNER mengaktifkan POS; menu POS langsung muncul tanpa re-login (FEAT-01).
+- POS - Feature [Nonaktifkan modul POS](endpoints/nonaktifkan-modul-pos-48166726e0.md): Ditolak bila masih ada order QRIS PENDING (FEAT-03). Sukses → kasir dinonaktifkan, sesi dicabut, data produk/penjualan tetap.
+- POS - Catalog [Daftar kategori](endpoints/daftar-kategori-48166727e0.md): Daftar semua kategori produk milik merchant (PRD-01).
+- POS - Catalog [Buat kategori](endpoints/buat-kategori-48166728e0.md): Nama unik per merchant (PRD-01).
+- POS - Catalog [Ubah kategori](endpoints/ubah-kategori-48166729e0.md): Ubah nama kategori. Nama kategori harus unik per merchant (PRD-01).
+- POS - Catalog [Hapus kategori](endpoints/hapus-kategori-48166730e0.md): Ditolak bila masih berisi produk (CATEGORY_NOT_EMPTY, BC-25).
+- POS - Catalog [Daftar produk](endpoints/daftar-produk-48166731e0.md): Cari nama/SKU; filter kategori & status; paginasi 20 (PRD-07).
+- POS - Catalog [Buat produk](endpoints/buat-produk-48166732e0.md): Nama unik per merchant; SKU unik bila diisi; harga jual ≥ Rp1 (PRD-02).
+- POS - Catalog [Impor produk via CSV (web)](endpoints/impor-produk-via-csv-web-48166733e0.md): Kolom wajib CSV: categoryId, name, sellPrice, unit. Kolom opsional: sku, costPrice, description, unlimitedStock, initialStock, minStockThreshold. Baris gagal dilaporkan tanpa membatalkan baris valid (PRD-09).
+- POS - Catalog [Detail produk](endpoints/detail-produk-48166734e0.md): Detail produk termasuk stok, batas stok minimum, dan foto (PRD-02).
+- POS - Catalog [Ubah produk](endpoints/ubah-produk-48166735e0.md): Ubah field yang dikirim saja; field lain tetap. initialStock hanya berlaku saat create. Perubahan tidak memengaruhi order, struk, atau riwayat yang sudah ada (BC-24).
+- POS - Catalog [Hapus produk](endpoints/hapus-produk-48166736e0.md): Produk yang pernah terjual tak bisa dihapus (nonaktifkan saja) (BC-25).
+- POS - Catalog [Aktif/nonaktifkan produk](endpoints/aktifnonaktifkan-produk-48166737e0.md): Nonaktif tak muncul di grid POS, tetap di riwayat (PRD-03).
+- POS - Catalog [Unggah foto produk](endpoints/unggah-foto-produk-48166738e0.md): Maks 3 foto, masing-masing ≤2MB (PRD-02). PRODUCT_IMAGE_LIMIT bila melebihi.
+- POS - Catalog [Hapus foto produk](endpoints/hapus-foto-produk-48166739e0.md): Hapus satu foto produk (PRD-02).
+- POS - Stock [Tambah / koreksi stok](endpoints/tambah-koreksi-stok-48166740e0.md): IN atau ADJUSTMENT dengan catatan wajib untuk ADJUSTMENT; hasil tak boleh negatif (PRD-04). Produk tanpa stok tidak dapat disesuaikan. Tercatat di riwayat stok.
+- POS - Stock [Riwayat stok produk](endpoints/riwayat-stok-produk-48166741e0.md): Setiap perubahan mencatat tipe, jumlah, sebelum/sesudah, pelaku, waktu, ref order (PRD-05). Immutable (BC-33).
+- POS - Stock [Produk stok menipis](endpoints/produk-stok-menipis-48166742e0.md): Produk dengan stok ≤ ambang minimum (PRD-06).
+- POS - Cashier [Daftar kasir](endpoints/daftar-kasir-48166743e0.md): Nama, username, status, login terakhir (CSH-01).
+- POS - Cashier [Buat akun kasir](endpoints/buat-akun-kasir-48166744e0.md): Sistem generate username (kodemerchant.nama, unik global); password awal wajib diganti saat login pertama (AUTH-05).
+- POS - Cashier [Detail kasir](endpoints/detail-kasir-48166745e0.md): Detail akun kasir: nama, username, status, dan waktu login terakhir (CSH-01).
+- POS - Cashier [Ubah nama kasir](endpoints/ubah-nama-kasir-48166746e0.md): Rename; username immutable (CSH-02).
+- POS - Cashier [Reset password kasir](endpoints/reset-password-kasir-48166747e0.md): OWNER reset; password baru wajib diganti kasir saat login berikutnya (CSH-02).
+- POS - Cashier [Aktif/nonaktifkan kasir](endpoints/aktifnonaktifkan-kasir-48166748e0.md): Nonaktif = tak bisa login, sesi dicabut; username tak bisa dipakai ulang (CSH-03).
+- POS - Cashier [Riwayat login kasir](endpoints/riwayat-login-kasir-48166749e0.md): Waktu & perangkat tiap login (CSH-01).
+- POS - Orders [Validasi keranjang](endpoints/validasi-keranjang-48166750e0.md): Ambil harga/stok terkini; tolak bila berubah; stok = stok − reservasi QRIS PENDING (POS-02/03).
+- POS - Orders [Checkout tunai](endpoints/checkout-tunai-48166751e0.md): Bayar tunai ≥ total; hitung kembalian; order langsung PAID (POS-03). Konkurensi stok di-handle server.
+- POS - Orders [Checkout QRIS](endpoints/checkout-qris-48166752e0.md): Buat order PENDING + QR dinamis 15 menit; stok direservasi (POS-04).
+- POS - Orders [Riwayat transaksi](endpoints/riwayat-transaksi-48166753e0.md): OWNER lihat semua kasir (POS-07); CASHIER hanya miliknya (POS-13). Filter tanggal/status/metode/kasir; rentang maks 6 bulan (BC-39).
+- POS - Orders [Detail order](endpoints/detail-order-48166754e0.md): Detail order: item dengan harga saat transaksi, kasir, metode bayar, status, dan nomor referensi pembayaran (POS-07). CASHIER hanya bisa membuka order miliknya (POS-13).
+- POS - Orders [Batalkan order QRIS PENDING](endpoints/batalkan-order-qris-pending-48166755e0.md): PENDING → CANCELLED; stok reservasi dilepas (POS-05). Kasir hanya order sendiri; OWNER semua.
+- POS - Orders [Buka kembali order QRIS PENDING](endpoints/buka-kembali-order-qris-pending-48166756e0.md): Tampilkan QR + sisa validitas; sesi berakhir tak otomatis membatalkan (POS-17).
+- POS - Orders [Struk digital](endpoints/struk-digital-48166757e0.md): Data struk (nama merchant, nomor transaksi, kasir, item, total, metode, tunai+kembalian) (POS-06). Unduh gambar/PDF via Accept.
+- POS - Orders [Refund order (OWNER)](endpoints/refund-order-owner-48166758e0.md): Order penuh; alasan wajib; ≤7 hari WIB; stok dikembalikan; dicatat di riwayat. QRIS = log saja (tanpa reversal dana) (POS-10).
+- POS - Orders [Laporan penjualan](endpoints/laporan-penjualan-48166759e0.md): Per hari/rentang — kotor, diskon, bersih, jumlah transaksi, tunai vs QRIS, 5 produk teratas, estimasi laba kotor (POS-08/11).
+- POS - Orders [Penjualan per kasir](endpoints/penjualan-per-kasir-48166760e0.md): Penjualan bersih, jumlah transaksi, total tunai per kasir untuk rekonsiliasi (POS-12).
+- Analytics [Dashboard pendapatan](endpoints/dashboard-pendapatan-48166761e0.md): Total hari ini/7/30 hari (SUCCESS), jumlah transaksi, rata-rata, grafik harian (ANL-01). Hanya pembayaran SUCCESS (BC-40).
+- Analytics [Jam sibuk](endpoints/jam-sibuk-48166762e0.md): Distribusi transaksi per jam selama 7 hari (ANL-02).
+- Analytics [Rincian per sumber](endpoints/rincian-per-sumber-48166763e0.md): Total & jumlah per sumber (QRIS statis, Terima Pembayaran, POS bila aktif) (ANL-04).
+- Analytics [Unduh rekap bulanan](endpoints/unduh-rekap-bulanan-48166764e0.md): Rekap pemasukan + penjualan (bila POS aktif) sebagai PDF/CSV (ANL-03).
+- Notifications [Pusat notifikasi](endpoints/pusat-notifikasi-48166765e0.md): Daftar notifikasi read/unread (NOTIF-04).
+- Notifications [Tandai semua dibaca](endpoints/tandai-semua-dibaca-48166766e0.md): Tandai semua notifikasi milik pengguna sebagai sudah dibaca (NOTIF-04).
+- Notifications [Tandai satu notifikasi dibaca](endpoints/tandai-satu-notifikasi-dibaca-48166767e0.md): Tandai satu notifikasi sebagai sudah dibaca (NOTIF-04).
+- Reference [Jenis usaha (→ MCC)](endpoints/jenis-usaha-mcc-48166768e0.md): Lookup jenis usaha untuk onboarding (semua pengguna terautentikasi).
+- Reference [Tambah jenis usaha (SUPER_ADMIN)](endpoints/tambah-jenis-usaha-super-admin-48166769e0.md): Kelola master data; pada praktiknya di-seed via migrasi (BC-41).
+- Reference [Kota/kabupaten (→ label QRIS)](endpoints/kotakabupaten-label-qris-48166770e0.md): Master data kota/kabupaten beserta label QRIS (maksimal 15 karakter) untuk tag 60 (QR-01, BC-41).
+- Reference [Tambah kota (SUPER_ADMIN)](endpoints/tambah-kota-super-admin-48166771e0.md): Tambah kota/kabupaten ke master data. Hanya SUPER_ADMIN (BC-41).
+- Reference [Tarif MDR](endpoints/tarif-mdr-48166772e0.md): Tarif MDR per skala & tanggal berlaku; estimasi pakai tarif aktif pada tanggal transaksi (QR-08, BC-41).
+- Reference [Tambah tarif MDR (SUPER_ADMIN)](endpoints/tambah-tarif-mdr-super-admin-48166773e0.md): Tambah tarif MDR per skala usaha dengan tanggal mulai berlaku (QR-08, BC-41). Hanya SUPER_ADMIN.
+- Reference [Batas nominal transaksi QRIS](endpoints/batas-nominal-transaksi-qris-48166774e0.md): Min/maks nominal (BC-37).
+- Settlement [Riwayat pencairan dana](endpoints/riwayat-pencairan-dana-48534881e0.md): Settlement milik merchant OWNER, terbaru dulu (STL-04). Rentang tanggal maks 6 bulan (BC-39).
+- Settlement [Dana belum dicairkan & jadwal berikutnya](endpoints/dana-belum-dicairkan-jadwal-berikutnya-48534882e0.md): Jumlah dan nilai pembayaran QRIS SUCCESS yang belum disettle (BC-43), estimasi dana bersih, waktu settlement berikutnya (5x sehari: 08.00, 11.00, 14.00, 17.00, 20.00 WIB, STL-01), dan rekening pencairan termasking (STL-04). Hanya OWNER.
+- Settlement [Rincian pencairan dana](endpoints/rincian-pencairan-dana-48534883e0.md): Rincian settlement beserta pembayaran yang dicakup (STL-04). Settlement merchant lain → 404 (BC-31).
+- Wondr [Rekening saya (nasabah)](endpoints/rekening-saya-nasabah-48534884e0.md): Nomor rekening utuh, nama, saldo, dan status rekening simulasi milik nasabah yang login (SIM-04). Hanya NASABAH.
+- Wondr [Mutasi rekening saya (nasabah)](endpoints/mutasi-rekening-saya-nasabah-48534885e0.md): Mutasi kredit rekening simulasi (saldo awal & settlement dari merchant), terbaru dulu (SIM-04). Hanya NASABAH.
+
+## Schemas
+- [ErrorCode](schemas/errorcode-19213321d0.md): 
+- [FieldErrorCode](schemas/fielderrorcode-19213322d0.md): 
+- [FieldError](schemas/fielderror-19213323d0.md): 
+- [ErrorBody](schemas/errorbody-19213324d0.md): 
+- [ErrorEnvelope](schemas/errorenvelope-19213325d0.md): 
+- [RegisterRequest](schemas/registerrequest-19213326d0.md): 
+- [SuccessEnvelope](schemas/successenvelope-19213327d0.md): 
+- [RegisterResult](schemas/registerresult-19213328d0.md): 
+- [OtpPurpose](schemas/otppurpose-19213329d0.md): 
+- [OtpVerifyRequest](schemas/otpverifyrequest-19213330d0.md): 
+- [OtpResendRequest](schemas/otpresendrequest-19213331d0.md): 
+- [LoginRequest](schemas/loginrequest-19213332d0.md): 
+- [Role](schemas/role-19213333d0.md): 
+- [UserProfile](schemas/userprofile-19213334d0.md): 
+- [TokenPair](schemas/tokenpair-19213335d0.md): 
+- [AuthSession](schemas/authsession-19213336d0.md): 
+- [CashierLoginRequest](schemas/cashierloginrequest-19213337d0.md): 
+- [RefreshRequest](schemas/refreshrequest-19213338d0.md): 
+- [NasabahLoginRequest](schemas/nasabahloginrequest-19346440d0.md): 
+- [LogoutRequest](schemas/logoutrequest-19213339d0.md): 
+- [ForgotPasswordRequest](schemas/forgotpasswordrequest-19213340d0.md): 
+- [ResetPasswordRequest](schemas/resetpasswordrequest-19213341d0.md): 
+- [ChangePasswordRequest](schemas/changepasswordrequest-19213342d0.md): 
+- [ApplicationStatus](schemas/applicationstatus-19213343d0.md): 
+- [ApplicationOwnerData](schemas/applicationownerdata-19213344d0.md): 
+- [GeoPoint](schemas/geopoint-19213345d0.md): 
+- [ApplicationBusinessData](schemas/applicationbusinessdata-19213346d0.md): 
+- [ApplicationBankAccount](schemas/applicationbankaccount-19213347d0.md): 
+- [DocumentType](schemas/documenttype-19213348d0.md): 
+- [DocumentReviewStatus](schemas/documentreviewstatus-19213349d0.md): 
+- [ApplicationDocument](schemas/applicationdocument-19213350d0.md): 
+- [ConsentRecord](schemas/consentrecord-19213351d0.md): 
+- [ApplicationStatusEvent](schemas/applicationstatusevent-19213352d0.md): 
+- [RevisionField](schemas/revisionfield-19233814d0.md): 
+- [Application](schemas/application-19213353d0.md): 
+- [UpsertApplicationRequest](schemas/upsertapplicationrequest-19213354d0.md): 
+- [ApplicationSummaryItem](schemas/applicationsummaryitem-19213355d0.md): 
+- [ApplicationSummary](schemas/applicationsummary-19213356d0.md): 
+- [SubmitApplicationRequest](schemas/submitapplicationrequest-19213357d0.md): 
+- [BankAccountCheckRequest](schemas/bankaccountcheckrequest-19346441d0.md): 
+- [SignedUrlResult](schemas/signedurlresult-19213358d0.md): 
+- [BankAccountCheckStatus](schemas/bankaccountcheckstatus-19346442d0.md): 
+- [MerchantStatus](schemas/merchantstatus-19213359d0.md): 
+- [BankAccountCheckResult](schemas/bankaccountcheckresult-19346443d0.md): 
+- [Merchant](schemas/merchant-19213360d0.md): 
+- [PaginationMeta](schemas/paginationmeta-19213361d0.md): 
+- [PaginatedEnvelope](schemas/paginatedenvelope-19213362d0.md): 
+- [ApplicationListItem](schemas/applicationlistitem-19213363d0.md): 
+- [DocumentReviewRequest](schemas/documentreviewrequest-19213364d0.md): 
+- [VerifierDecisionRequest](schemas/verifierdecisionrequest-19213365d0.md): 
+- [MerchantListItem](schemas/merchantlistitem-19213366d0.md): 
+- [MerchantStatusRequest](schemas/merchantstatusrequest-19213367d0.md): 
+- [QrisStatic](schemas/qrisstatic-19213368d0.md): 
+- [CreateDynamicQrisRequest](schemas/createdynamicqrisrequest-19213369d0.md): 
+- [PaymentStatus](schemas/paymentstatus-19213370d0.md): 
+- [DynamicQris](schemas/dynamicqris-19213371d0.md): 
+- [PaymentSource](schemas/paymentsource-19213372d0.md): 
+- [PaymentMethod](schemas/paymentmethod-19213373d0.md): 
+- [SimAccountStatus](schemas/simaccountstatus-19346444d0.md): 
+- [PaymentListItem](schemas/paymentlistitem-19213374d0.md): 
+- [SimAccountListItem](schemas/simaccountlistitem-19346445d0.md): 
+- [MdrEstimate](schemas/mdrestimate-19213375d0.md): 
+- [SimAccountCreateRequest](schemas/simaccountcreaterequest-19346446d0.md): 
+- [SimAccountMerchantRef](schemas/simaccountmerchantref-19346447d0.md): 
+- [InquiryResult](schemas/inquiryresult-19213377d0.md): 
+- [SimAccountAdmin](schemas/simaccountadmin-19346448d0.md): 
+- [SnapTokenResponse](schemas/snaptokenresponse-19213378d0.md): 
+- [SimAccountUpdateRequest](schemas/simaccountupdaterequest-19346449d0.md): 
+- [SnapNotificationResponse](schemas/snapnotificationresponse-19213379d0.md): 
+- [SimAccountResetPasswordRequest](schemas/simaccountresetpasswordrequest-19346450d0.md): 
+- [SnapAmount](schemas/snapamount-19213380d0.md): 
+- [SimMutationType](schemas/simmutationtype-19346451d0.md): 
+- [SnapPaymentNotification](schemas/snappaymentnotification-19213381d0.md): 
+- [SimAccountMutation](schemas/simaccountmutation-19346452d0.md): 
+- [Category](schemas/category-19213382d0.md): 
+- [SettlementStatus](schemas/settlementstatus-19346453d0.md): 
+- [CategoryRequest](schemas/categoryrequest-19213383d0.md): 
+- [SettlementListItem](schemas/settlementlistitem-19346454d0.md): 
+- [ProductImage](schemas/productimage-19213384d0.md): 
+- [SettlementRunRequest](schemas/settlementrunrequest-19346455d0.md): 
+- [Product](schemas/product-19213385d0.md): 
+- [SettlementRunResult](schemas/settlementrunresult-19346456d0.md): 
+- [CsvImportError](schemas/csvimporterror-19213387d0.md): 
+- [CsvImportResult](schemas/csvimportresult-19213388d0.md): 
+- [ProductStatusRequest](schemas/productstatusrequest-19213389d0.md): 
+- [StockMovementType](schemas/stockmovementtype-19213391d0.md): 
+- [StockHistoryItem](schemas/stockhistoryitem-19213392d0.md): 
+- [LowStockItem](schemas/lowstockitem-19213393d0.md): 
+- [Payment](schemas/payment-19213376d0.md): 
+- [Cashier](schemas/cashier-19213394d0.md): 
+- [CashierCreateRequest](schemas/cashiercreaterequest-19213395d0.md): 
+- [CashierCreateResult](schemas/cashiercreateresult-19213396d0.md): 
+- [CashierUpdateRequest](schemas/cashierupdaterequest-19213397d0.md): 
+- [CashierStatusRequest](schemas/cashierstatusrequest-19213398d0.md): 
+- [CashierLoginHistoryItem](schemas/cashierloginhistoryitem-19213399d0.md): 
+- [CartItemInput](schemas/cartiteminput-19213400d0.md): 
+- [CartValidateRequest](schemas/cartvalidaterequest-19213401d0.md): 
+- [CartLineCheck](schemas/cartlinecheck-19213402d0.md): 
+- [CartValidateResult](schemas/cartvalidateresult-19213403d0.md): 
+- [ProductRequest](schemas/productrequest-19213386d0.md): 
+- [DiscountInput](schemas/discountinput-19213404d0.md): 
+- [CheckoutCashRequest](schemas/checkoutcashrequest-19213405d0.md): 
+- [OrderStatus](schemas/orderstatus-19213406d0.md): 
+- [OrderItem](schemas/orderitem-19213407d0.md): 
+- [ProductUpdateRequest](schemas/productupdaterequest-19346457d0.md): 
+- [OrderPayment](schemas/orderpayment-19213408d0.md): 
+- [StockAdjustRequest](schemas/stockadjustrequest-19213390d0.md): 
+- [Order](schemas/order-19213409d0.md): 
+- [CheckoutQrisRequest](schemas/checkoutqrisrequest-19213410d0.md): 
+- [OrderListItem](schemas/orderlistitem-19213411d0.md): 
+- [RefundRequest](schemas/refundrequest-19213412d0.md): 
+- [TopProduct](schemas/topproduct-19213413d0.md): 
+- [SalesReport](schemas/salesreport-19213414d0.md): 
+- [CashierSalesReportItem](schemas/cashiersalesreportitem-19213415d0.md): 
+- [DailyPoint](schemas/dailypoint-19213416d0.md): 
+- [HourBucket](schemas/hourbucket-19213418d0.md): 
+- [BusyHours](schemas/busyhours-19213419d0.md): 
+- [SourceAmount](schemas/sourceamount-19213420d0.md): 
+- [SourceBreakdown](schemas/sourcebreakdown-19213421d0.md): 
+- [NotificationItem](schemas/notificationitem-19213423d0.md): 
+- [BusinessType](schemas/businesstype-19213424d0.md): 
+- [BusinessTypeRequest](schemas/businesstyperequest-19213425d0.md): 
+- [City](schemas/city-19213426d0.md): 
+- [CityRequest](schemas/cityrequest-19213427d0.md): 
+- [MdrTariff](schemas/mdrtariff-19213428d0.md): 
+- [MdrTariffRequest](schemas/mdrtariffrequest-19213429d0.md): 
+- [NominalLimit](schemas/nominallimit-19213430d0.md): 
+- [RevenueSummary](schemas/revenuesummary-19213417d0.md): 
+- [NotificationType](schemas/notificationtype-19213422d0.md): 
+- [SettlementUpcoming](schemas/settlementupcoming-19346458d0.md): 
+- [SettlementPaymentItem](schemas/settlementpaymentitem-19346459d0.md): 
+- [Settlement](schemas/settlement-19346460d0.md): 
+- [SimAccount](schemas/simaccount-19346461d0.md): 

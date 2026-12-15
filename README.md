@@ -4,7 +4,7 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 
 ## Project context
 
-For the app overview, current flows, architecture, and API/mock boundaries, see [Project Context](docs/project-context.md). AI assistants should read it before planning changes. API contracts are documented in [the full API reference](docs/wondr_merchant_api_full.md) and [the Phase 2 mobile API notes](docs/phase-2-mobile-api.md).
+For the app overview, current flows, architecture, and API/mock boundaries, see [Project Context](docs/project-context.md). AI assistants should read it before planning changes. API contracts are documented in [the full API reference](docs/apidog/wondr-merchant-api.md) and [the Phase 2 mobile API notes](docs/phase-2-mobile-api.md).
 
 ## Get started
 

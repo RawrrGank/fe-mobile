@@ -30,7 +30,7 @@ Salin `.env.example` ke `.env`. Gunakan `EXPO_PUBLIC_USE_MOCK=true` untuk demo. 
 
 Suatu alur siap dinyatakan selesai setelah lint dan typecheck lulus, skenario utama dan kegagalan lulus di mode yang relevan, serta setiap dependensi backend yang tersisa memiliki dampak dan keputusan yang terdokumentasi. Status demo, pemeriksaan adapter dengan HTTP stub, dan hasil staging dicatat secara terpisah.
 
-[Strategi Pengujian](TESTING_STRATEGY.md) · [Konteks proyek](project-context.md) · [Kontrak OpenAPI](wondr_merchant_api_full.md)
+[Strategi Pengujian](TESTING_STRATEGY.md) · [Konteks proyek](project-context.md) · [Kontrak OpenAPI](apidog/wondr-merchant-api.md)
 
 ## 4. Data yang dipakai mobile
 

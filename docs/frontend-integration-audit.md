@@ -19,7 +19,7 @@ Asumsi: batas fase integrasi adalah `14649f2..428c47e` ditambah perubahan workin
 ### Sumber acuan
 
 - PRD: `docs/PRD - wondr Merchant.md` (PRD v2, 3 Des 2026). PRD tersedia, sehingga kesesuaian terhadap PRD bisa diperiksa.
-- Kontrak API: `docs/wondr_merchant_api_full.md` (ekspor OpenAPI Apidog). Kontrak diurai per endpoint dengan `js-yaml`.
+- Kontrak API: `docs/apidog/wondr-merchant-api.md` (ekspor OpenAPI Apidog). Kontrak diurai per endpoint dengan `js-yaml`.
 - Konvensi repo: `AGENTS.md`, `docs/project-context.md`, `docs/phase-2-mobile-api.md`, `docs/backend-gaps.md`, `docs/IMPLEMENTATION_PLAN.md`, dan `docs/TESTING_STRATEGY.md`.
 
 ### Status per alur

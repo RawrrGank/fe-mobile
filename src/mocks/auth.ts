@@ -1,7 +1,8 @@
-import { isEmail } from "@/lib/validation";
+import { isEmail, passwordRules } from "@/lib/validation";
 import type { AuthService, Tokens } from "@/services/auth";
 import { ApiError, type FieldError } from "@/services/http";
 import { mockCashierLogin, mockChangePassword } from "./pos";
+import { checkMockLogin, clearMockLogin } from "./login-attempts";
 import { MOCK_OWNER, mockActor, setMockActor } from "./session";
 
 const tokens: Tokens = {
@@ -11,6 +12,10 @@ const tokens: Tokens = {
   expiresIn: 900,
 };
 const registrations = new Map<string, string>();
+const ownerPasswords = new Map([["rina@kopisenja.id", "Pemilik123!"]]);
+const resetCodes = new Map<string, number>();
+export const DEMO_RESET_OTP = "123456";
+const RESET_WINDOW = 15 * 60_000;
 let ownerEmail = "rina@kopisenja.id";
 const resendTimes = new Map<string, number[]>();
 
@@ -24,11 +29,21 @@ function validateEmail(email: string) {
   }
 }
 
+function validateNewPassword(password: string) {
+  if (!passwordRules(password).every((rule) => rule.ok)) {
+    throw invalid([{ field: "newPassword", code: "WEAK", message: "Password baru belum memenuhi semua syarat." }]);
+  }
+}
+
 export const mockAuth: AuthService = {
-  login: async ({ identifier }) => {
+  login: async ({ identifier, password }) => {
+    const address = identifier.trim().toLowerCase();
+    const expected = ownerPasswords.get(address);
+    checkMockLogin(address, expected === undefined ? !!password : password === expected);
+    if (expected === undefined) ownerPasswords.set(address, password);
     setMockActor(MOCK_OWNER);
-    ownerEmail = identifier;
-    return { user: { role: "OWNER", name: MOCK_OWNER.name, email: identifier }, tokens };
+    ownerEmail = address;
+    return { user: { role: "OWNER", name: MOCK_OWNER.name, email: address }, tokens };
   },
   cashierLogin: async ({ username, password }) => {
     const cashier = mockCashierLogin(username, password);
@@ -43,7 +58,38 @@ export const mockAuth: AuthService = {
       ? { role: "OWNER", name: actor.name, email: ownerEmail, phone: "081234567890", isActive: true }
       : { id: actor.id ?? undefined, role: "CASHIER", name: actor.name, isActive: true };
   },
-  changePassword: async (_token, oldPassword, newPassword) => mockChangePassword(oldPassword, newPassword),
+  changePassword: async (_token, oldPassword, newPassword) => {
+    if (mockActor().role === "CASHIER") return mockChangePassword(oldPassword, newPassword);
+    if (ownerPasswords.get(ownerEmail) !== oldPassword) {
+      throw invalid([{ field: "oldPassword", code: "INVALID", message: "Password lama salah." }]);
+    }
+    validateNewPassword(newPassword);
+    if (oldPassword === newPassword) {
+      throw invalid([{ field: "newPassword", code: "SAME", message: "Password baru harus berbeda." }]);
+    }
+    ownerPasswords.set(ownerEmail, newPassword);
+  },
+  forgotPassword: async (email) => {
+    validateEmail(email);
+    const address = email.trim().toLowerCase();
+    if (ownerPasswords.has(address)) resetCodes.set(address, Date.now() + RESET_WINDOW);
+  },
+  resetPassword: async ({ email, otp, newPassword }) => {
+    validateEmail(email);
+    validateNewPassword(newPassword);
+    const address = email.trim().toLowerCase();
+    const expiresAt = resetCodes.get(address);
+    if (expiresAt !== undefined && Date.now() >= expiresAt) {
+      resetCodes.delete(address);
+      throw new ApiError(422, "Kode OTP sudah kedaluwarsa. Minta kode baru.", "OTP_EXPIRED");
+    }
+    if (expiresAt === undefined || otp !== DEMO_RESET_OTP) {
+      throw new ApiError(422, "Kode OTP salah atau sudah digunakan.", "OTP_INVALID");
+    }
+    resetCodes.delete(address);
+    ownerPasswords.set(address, newPassword);
+    clearMockLogin(address);
+  },
   register: async ({ name, email, phone, password }) => {
     const details: FieldError[] = [];
     if (!name.trim()) {
@@ -69,6 +115,7 @@ export const mockAuth: AuthService = {
       throw new ApiError(409, "Nomor HP sudah digunakan.", "PHONE_ALREADY_USED");
     }
     registrations.set(address, phone);
+    ownerPasswords.set(address, password);
     return { userId: "00000000-0000-4000-8000-000000000001", otpRequired: true };
   },
   verifyOtp: async (email, otp) => {

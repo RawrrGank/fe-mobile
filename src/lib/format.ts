@@ -11,6 +11,9 @@ export const timeHM = (iso: string) => {
 export const dateLong = (iso: string | number | Date, timeZone?: string) =>
   new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone });
 
+export const timeWib = (iso: string) =>
+  new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":");
+
 export const wibDay = (date: Date) =>
   new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 

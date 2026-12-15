@@ -31,6 +31,8 @@ export type AuthService = {
   logoutAll: (token: string) => Promise<void>;
   me: (token: string) => Promise<Me>;
   changePassword: (token: string, oldPassword: string, newPassword: string) => Promise<void>;
+  forgotPassword: (email: string) => Promise<void>;
+  resetPassword: (body: { email: string; otp: string; newPassword: string }) => Promise<void>;
   register: (body: Registration) => Promise<{ userId: string; otpRequired: true }>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
   resendOtp: (email: string) => Promise<void>;
@@ -46,6 +48,8 @@ const realAuth: AuthService = {
   me: (token) => data("/auth/me", { token }),
   changePassword: (token, oldPassword, newPassword) =>
     http("/auth/me/password", { method: "PATCH", body: { oldPassword, newPassword }, token }),
+  forgotPassword: (email) => http("/auth/password/forgot", { method: "POST", body: { email } }),
+  resetPassword: (body) => http("/auth/password/reset", { method: "POST", body }),
   register: (body) => data("/auth/register", { method: "POST", body }),
   verifyOtp: (email, otp) =>
     http("/auth/otp/verify", { method: "POST", body: { email, otp, purpose: "REGISTRATION" } }),

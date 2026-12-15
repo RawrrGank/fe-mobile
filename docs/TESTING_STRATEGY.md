@@ -56,3 +56,12 @@ Skenario berikut direncanakan untuk layar yang belum masuk kode atau belum lengk
 | Riwayat POS, refund, dan laporan | Filter riwayat OWNER berdasarkan kasir, tanggal, metode, dan status. Detail mempertahankan harga saat transaksi. Uji refund penuh dengan alasan, batas tujuh hari kalender WIB, dan penolakan akses CASHIER. Stok kembali dan pembayaran QRIS tetap SUCCESS. Laporan mencatat refund pada tanggal refund, memisahkan QRIS non-POS, dan merekonsiliasi penjualan kotor, diskon, dan penjualan bersih. |
 
 Gunakan [PRD v2](<PRD - wondr Merchant.md>) sebagai acuan hasil yang diharapkan dan [prototipe HTML](<wondr merchant prototipe.html>) untuk membandingkan layout serta transisi pada alur yang sepadan. Untuk layar yang belum ada di prototipe, gunakan komponen mobile yang sudah ada dan periksa state sukses, kosong, loading, dan gagal. Pemilih multi-outlet, daftar/detail settlement, dan pengaturan suara tidak menjadi pengujian penerimaan PRD sampai cakupannya dikonfirmasi.
+
+## Verifikasi M8
+
+- Smoke test mock mencakup kunci setelah lima login salah, pembukaan setelah 15 menit, OTP salah, kedaluwarsa di menit ke-15, penolakan OTP yang telah digunakan, dan login dengan password baru. Verifikasi settlement mencakup jadwal WIB, filter outlet, dan rekonsiliasi nominal terhadap transaksi. Simulasi suara memeriksa filter outlet dan pilihan nominal.
+- HTTP stub memeriksa path, payload, dan respons 204 tanpa bearer untuk kedua endpoint pemulihan password. Adapter settlement mode real mengembalikan status data belum tersedia.
+- Stub Android memeriksa registrasi dan rotasi token, ketukan cold start yang menunggu login, penandaan dibaca, serta penolakan tujuan untuk akun lain.
+- Pengiriman email dan push FCM, ketukan push dari kondisi aplikasi tertutup, serta audio di perangkat perlu diuji dengan [APK preview](eas-testing.md).
+
+Untuk suara pembayaran real saat aplikasi terbuka, HTTP stub memeriksa QRIS sukses Pemilik dan Kasir, pembayaran tunai yang dilewati, pembayaran sukses terlambat, halaman lanjutan, retry, pencegahan suara ganda, dan penghentian polling saat aplikasi masuk latar belakang. Uji urutan mutasi dan suara setelah pembayaran QRIS berhasil di staging pada perangkat Android.

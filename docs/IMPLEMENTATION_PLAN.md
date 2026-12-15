@@ -13,7 +13,7 @@ Integrasi fase 2 mencakup Home, Onboarding, dan Register. Gunakan layar, kompone
 
 ## 2. Keputusan produk dan cakupan
 
-- **Multi-outlet, settlement, dan notifikasi suara.** Prototipe memuat pemilih outlet, `M.setl`, `M.setd`, dan `M.suara`. PRD mengecualikan multi-outlet dan settlement dana sungguhan, serta belum menetapkan pengaturan suara. Catat sebagai referensi demo dan minta keputusan PM sebelum menambah layar settlement/suara atau mengubah pemilih outlet yang sudah ada.
+- **Multi-outlet, settlement, dan notifikasi suara.** Prototipe memuat pemilih outlet, `M.setl`, `M.setd`, dan `M.suara`. PRD mengecualikan multi-outlet dan settlement dana sungguhan, serta belum menetapkan pengaturan suara. M8 menggunakan fixture demo untuk layar settlement dan suara. Cakupan di luar demo mengikuti keputusan PM.
 - **QRIS katalog.** Prototipe menempatkan pilihan katalog di alur pembuatan QR. PRD memisahkan Terima Pembayaran dengan nominal manual dari checkout POS yang mencatat order dan mereservasi stok. Gunakan layout katalog dan ringkasan prototipe untuk Mode Kasir.
 - **Fitur web dan sistem eksternal.** Dashboard web, impor CSV, unduhan QRIS siap cetak khusus web, backoffice, dan simulator pembayaran berada di luar pekerjaan slicing mobile. Keputusan verifikator, callback pembayaran, dan retry notifikasi diuji melalui dampaknya pada layar serta data mobile.
 
@@ -35,7 +35,9 @@ Sesi OWNER menentukan akses Home dan Onboarding. Draft pengajuan menyimpan data 
 
 ## 5. Milestone
 
-Status 10 Des 2026: slicing M3–M7 sudah masuk kode dengan adapter real dan mock bertipe. Verifikasi yang sudah dan belum dilakukan dicatat di [Strategi Pengujian](TESTING_STRATEGY.md), dan dependensi backend di [catatan fase 2](phase-2-mobile-api.md). Push FCM (NOTIF-02), lupa password, settlement, dan pengaturan suara belum dikerjakan.
+Status 10 Des 2026: slicing M3–M7 sudah masuk kode dengan adapter real dan mock bertipe. Verifikasi yang sudah dan belum dilakukan dicatat di [Strategi Pengujian](TESTING_STRATEGY.md), dan dependensi backend di [catatan fase 2](phase-2-mobile-api.md).
+
+Status 15 Des 2026: M8 menambahkan lupa password OWNER, pesan akun terkunci, settlement dan suara demo, serta integrasi klien Android untuk FCM. Uji push di perangkat menunggu konfigurasi Firebase dan kontrak backend.
 
 ### M0 — Fondasi integrasi mobile `[Bersama]`
 
@@ -47,7 +49,7 @@ Status 10 Des 2026: slicing M3–M7 sudah masuk kode dengan adapter real dan moc
 ### M1 — Identitas dan onboarding `[A]`
 
 - **Tujuan** Membawa OWNER dari registrasi hingga status pengajuan.
-- **Komponen** Tambahkan alur lupa password dan status akun terkunci (AUTH-04/06). Lengkapi status dengan linimasa, penolakan, pratinjau berkas, dan revisi yang diperlukan (ONB-01–07, ONB-09–11). Selesaikan keputusan Register real (AUTH-01/02) sebelum mengubah urutan prototipe.
+- **Komponen** Lengkapi status dengan linimasa, penolakan, pratinjau berkas, dan revisi yang diperlukan (ONB-01–07, ONB-09–11). Selesaikan keputusan Register real (AUTH-01/02) sebelum mengubah urutan prototipe.
 - **Dependensi** M0. Register real menunggu keputusan kanal OTP, urutan password, dan sumber identitas. Onboarding menunggu mapping field wajib, draft, dan aturan penggantian dokumen.
 - **Definisi selesai** Uji registrasi mock, validasi, revisi dan reset. Di staging, uji registrasi sesuai kontrak yang disepakati, refresh setelah 401, draft belum lengkap, serta routing setelah keputusan verifikator.
 
@@ -93,10 +95,17 @@ Status 10 Des 2026: slicing M3–M7 sudah masuk kode dengan adapter real dan moc
 - **Dependensi** M6 untuk data order dan transaksi staging.
 - **Definisi selesai** Uji refund penuh dalam batas tujuh hari WIB, pemulihan stok, dan laporan yang mencatat refund pada tanggal refund.
 
+### M8 — Push, pemulihan akun, settlement, dan suara `[A/B]`
+
+- **Tujuan** Menuntaskan item sisa: push mobile, pemulihan password OWNER, serta layar demo settlement dan pengaturan suara.
+- **Komponen** Daftarkan token perangkat FCM dan tangani ketukan push ke tujuan deep link yang sama dengan pusat notifikasi (NOTIF-01/02). Tambahkan alur lupa password OWNER dengan OTP 15 menit sekali pakai lewat `POST /auth/password/forgot` dan `POST /auth/password/reset`, plus pesan akun terkunci (AUTH-04/06). Sambungkan tab Settlement beranda serta `M.setl`/`M.setd` ke adapter bertipe, dan slicing `M.suara` untuk pengaturan suara notifikasi pembayaran. Settlement dan suara tetap berlabel demo sesuai BC-18.
+- **Dependensi** M3 untuk pusat notifikasi dan deep link. Backend: endpoint registrasi token FCM, format `link` notifikasi, serta kontrak settlement ([gap backend](backend-gaps.md) no. 2–3). Keputusan PM untuk cakupan settlement dan suara (bagian 2).
+- **Definisi selesai** Push diterima di perangkat build EAS dan ketukannya membuka halaman terkait, termasuk dari kondisi app tertutup. Uji OTP reset kedaluwarsa, OTP dipakai dua kali, dan login terkunci setelah 5 kali gagal. Settlement dan suara berjalan di mode mock dan tidak memblokir alur lain bila kontrak real belum ada.
+
 ## 6. Pembagian tim dan pekerjaan paralel
 
 Usulan pembagian domain menempatkan identitas dan onboarding pada track A, pembayaran dan notifikasi pada B, serta POS pada C. Setelah M0, ketiga track dapat melakukan slicing dengan fixture secara paralel. Saat hanya ada dua developer, A dan B dapat digabung. Jumlah developer dan penanggung jawab aktual mengikuti tim.
 
 ## 7. Urutan eksekusi
 
-Mulai dengan regresi M0. Lanjutkan M1, M2, dan M4 dengan fixture yang sesuai. Hubungkan M3 setelah tujuan navigasi M2 tersedia. Untuk POS, kerjakan M4 → M5 → M6 → M7. Uji integrasi setiap milestone di staging saat dependensinya tersedia dan rekam gap di [catatan fase 2](phase-2-mobile-api.md).
+Mulai dengan regresi M0. Lanjutkan M1, M2, dan M4 dengan fixture yang sesuai. Hubungkan M3 setelah tujuan navigasi M2 tersedia. Untuk POS, kerjakan M4 → M5 → M6 → M7. Kerjakan M8 setelah M3 dan saat dependensi backend serta keputusan PM tersedia. Uji integrasi setiap milestone di staging saat dependensinya tersedia dan rekam gap di [catatan fase 2](phase-2-mobile-api.md).

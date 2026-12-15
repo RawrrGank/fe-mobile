@@ -7,7 +7,7 @@ import { confirmVoicePayment, recentVoicePayments, VOICE_PAYMENT_LOOKBACK_MS } f
 import { usePaymentVoice } from "@/store/payment-voice-store";
 import { isCashier, useSession } from "@/store/session-store";
 
-const CHECK_INTERVAL = 2_000;
+const CHECK_INTERVAL = 1_000;
 /** Longest wait after repeated failures, and the fallback when a 429 has no Retry-After. */
 const MAX_BACKOFF = 30_000;
 

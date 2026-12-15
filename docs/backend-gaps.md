@@ -6,9 +6,9 @@ Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Dis
 
 | # | Area | Yang belum ada | Dampak di app |
 | --- | --- | --- | --- |
-| 1 | Register | Cek rekening BNI, kecocokan nomor HP, OCR KTP, liveness/face match | Register sungguhan belum bisa selesai; UI jalan dengan mock |
-| 2 | Push notification (NOTIF-02) | Endpoint pendaftaran token perangkat FCM | Tidak ada push; status Lunas dicek ulang tiap 3 detik selama layar terbuka |
-| 3 | Settlement | Daftar/detail settlement dan jadwalnya | Tab Settlement di beranda hanya terisi di mode mock |
+| 1 | Register | OCR KTP, liveness/face match. Cek rekening + kecocokan HP **sudah tersedia** (`POST /onboarding/bank-account/check`, ONB-13) tapi belum disambungkan (M9) | Register sungguhan belum bisa selesai; UI jalan dengan mock |
+| 2 | Push notification (NOTIF-02) | Endpoint registrasi dan pencabutan asosiasi token FCM saat sesi berakhir | Integrasi Android siap dikonfigurasi setelah kontrak disepakati. Status Lunas dicek ulang tiap 3 detik selama layar terbuka |
+| 3 | Settlement | ~~Daftar/detail settlement dan jadwalnya~~ — **sudah tersedia di backend** (`GET /settlements`, `/settlements/upcoming`, `/settlements/{id}`, PRD v2.1 §3.14); adapter real belum disambungkan (M9, lihat [handoff](settlement-handoff.md)) | Riwayat, detail, dan jadwal hanya tersedia di mode mock sampai M9 |
 | 4 | Mutasi dan beranda | Outlet, nama pembayar, dan aplikasi pembayar di `PaymentListItem` | Mode real menampilkan data pembayar generik |
 | 5 | Onboarding, alamat | Master provinsi, kecamatan, kelurahan (backend hanya punya kota) dan alamat KTP terverifikasi | Wilayah memakai daftar lokal; isi otomatis alamat KTP hanya di demo |
 | 6 | Onboarding, dokumen | Tipe dokumen pendukung di `DocumentType` | Dokumen pendukung belum bisa diunggah |
@@ -27,7 +27,7 @@ Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Dis
 | 2 | Onboarding, field wajib | Mapping QRIS/EDC, skala usaha, bentuk usaha, tahun berdiri, referral, dan master omzet |
 | 3 | Onboarding, revisi | Format `revisionFields`. Apakah unggah dokumen bertipe sama otomatis mengganti yang lama, atau perlu DELETE dulu? |
 | 4 | Referensi | `GET /reference/business-types` dan `/reference/cities` memakai bearer atau publik? Kontrak menulis `security: []`, deskripsinya menyebut 401. |
-| 5 | Notifikasi | Format field `link`. App membaca `/payments/{id}` dan `/pos/products/{id}`. |
+| 5 | Notifikasi | Konfirmasi format payload push dan field `link`. App membaca `/payments/{id}` dan `/pos/products/{id}`. Lihat usulan payload Android di [panduan testing](eas-testing.md). |
 | 6 | Analitik | Panjang `daily` (7 atau 30 hari) dan apakah batas harinya WIB |
 | 7 | Stok | `quantity` untuk ADJUSTMENT itu selisih (yang dikirim app) atau stok akhir? |
 | 8 | Akun kasir | PRD AUTH-05 menyebut bagian nama username 3–15 karakter, API hanya menerima `name` maksimal 50 karakter |
@@ -39,5 +39,5 @@ Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Dis
 ## 3. Keputusan PM
 
 - Tautan pusat bantuan dan kontak Merchant Care.
-- Cakupan multi-outlet, settlement, dan notifikasi suara (lihat [rencana implementasi](IMPLEMENTATION_PLAN.md) bagian 2).
-- Alur lupa password (AUTH-04).
+- Cakupan multi-outlet dan notifikasi suara (lihat [rencana implementasi](IMPLEMENTATION_PLAN.md) bagian 2). Settlement simulasi sudah diputuskan (PRD v2.1 §3.14).
+- Verifikasi pengiriman OTP pemulihan password OWNER (AUTH-04) di staging.

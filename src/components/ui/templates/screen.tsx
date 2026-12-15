@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -37,7 +36,8 @@ type Props = {
 
 /**
  * Base layout for every screen: safe area + optional header + scroll body + sticky footer.
- * Keyboard-aware so the footer button stays visible while typing.
+ * Keyboard-aware so the footer button stays visible while typing. Android is edge-to-edge and no
+ * longer resizes the window for the keyboard, so padding applies on both platforms.
  */
 export function Screen({
   children,
@@ -69,7 +69,7 @@ export function Screen({
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {showHeader ? (
           <>
             <View style={styles.header}>

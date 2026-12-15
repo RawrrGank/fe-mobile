@@ -4,27 +4,20 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PaymentRow, RevenueChart, SettlementGroups } from "@/components/home";
-import { AppText, BottomSheet, Button, EmptyState, Icon, Logo, SheetOption } from "@/components/ui";
-import {
-  buildSettlements,
-  nextWindow,
-  SETTLEMENT_ACCOUNT,
-  SETTLEMENT_WINDOWS,
-} from "@/mocks/fixtures";
-import { dateLong, firstName, greeting, rupiah, wibDay } from "@/lib/format";
+import { AppText, BottomSheet, Button, EmptyState, Icon, Logo, Notice, SheetOption } from "@/components/ui";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { dateLong, firstName, greeting, rupiah, timeWib, wibDay } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import { account, type Revenue } from "@/services/account";
 import { home, type HomeData } from "@/services/home";
 import { useMock } from "@/services/http";
+import { settlements } from "@/services/settlements";
 import { setPosActive } from "@/store/pos-store";
 import { useSession, withSession } from "@/store/session-store";
 import { colors, fonts, radius, shadow } from "@/theme";
 
 type Tab = "trx" | "set";
 type Sheet = null | "outlet" | "setinfo";
-
-// TODO(PM): daftar/detail settlement menunggu keputusan cakupan (lihat IMPLEMENTATION_PLAN §2).
-const soon = (what: string) => Alert.alert(what, "Fitur ini belum tersedia di aplikasi.");
 
 /** Beranda — prototype `M.home`. */
 export default function Home() {
@@ -69,17 +62,14 @@ export default function Home() {
     () => snapshot?.payments.filter((p) => outletId === "all" || p.outletId === outletId) ?? [],
     [snapshot, outletId],
   );
-  const settlements = useMemo(() => useMock ? buildSettlements(payments, today.getTime()) : [], [payments, today]);
+  const loadSettlements = useCallback(() => settlements.list(outletId, today), [outletId, today]);
+  const history = usePaymentRequest(loadSettlements).value;
   const todayOk = payments.filter((p) => p.status === "SUCCESS" && (
     useMock ? new Date(p.createdAt).toDateString() === today.toDateString() : wibDay(new Date(p.createdAt)) === wibDay(today)
   ));
   const todayTotal = todayOk.reduce((sum, p) => sum + p.amount, 0);
-  const last = settlements[0];
-  const lastWindow = new Date(today);
-  const pastWindows = SETTLEMENT_WINDOWS.filter((h) => h <= today.getHours());
-  lastWindow.setHours(pastWindows.length ? pastWindows[pastWindows.length - 1] : 0, 0, 0, 0);
-  const pending = todayOk.filter((p) => new Date(p.createdAt) >= lastWindow);
-  const next = nextWindow(today);
+  const last = history?.items[0];
+  const next = history ? `${wibDay(new Date(history.next)) === wibDay(today) ? "" : "Besok "}${timeWib(new Date(history.next).toISOString())}` : "";
 
   const outletName = outletId === "all" ? "Semua outlet" : (snapshot?.outlets.find((x) => x.id === outletId)?.name ?? "");
   const unread = snapshot?.unread ?? 0;
@@ -232,9 +222,10 @@ export default function Home() {
                 </AppText>
                 <Icon name="down" size={20} />
               </Pressable>
+              {useMock ? <AppText variant="caption" weight="bold">Demo settlement</AppText> : null}
               <AppText variant="caption">Total settlement terakhir</AppText>
               <View style={styles.amtRow}>
-                <AppText style={styles.amt}>{last ? (hide ? "Rp••••••" : rupiah(last.netAmount)) : useMock ? "Rp0" : "—"}</AppText>
+                <AppText style={styles.amt}>{last ? (hide ? "Rp••••••" : rupiah(last.netAmount)) : history ? "Rp0" : "—"}</AppText>
                 {eye}
               </View>
               <View style={styles.stcBot}>
@@ -242,23 +233,26 @@ export default function Home() {
                   {last ? (
                     <>
                       Dari <AppText style={styles.b12}>{last.transactionCount} transaksi</AppText> di tanggal{" "}
-                      <AppText style={styles.b12}>{dateLong(last.settledAt)}</AppText>
+                      <AppText style={styles.b12}>{dateLong(last.settledAt, "Asia/Jakarta")}</AppText>
                     </>
                   ) : (
-                    useMock ? "Belum ada settlement untuk outlet ini" : "Data settlement belum tersedia"
+                    history ? "Belum ada settlement untuk outlet ini" : "Data settlement belum tersedia"
                   )}
                 </AppText>
-                <Button title="Lihat Semua Settlement" variant="outline" size="sm" onPress={() => soon("Semua settlement")} />
+                {useMock ? <Button title="Lihat Semua Settlement" variant="outline" size="sm"
+                  onPress={() => router.push({ pathname: "/settlements", params: { outletId } })} /> : null}
               </View>
             </View>
 
-            <View style={styles.sth}>
+            {history ? <View style={styles.sth}>
               <AppText variant="h2">Settlement terakhir</AppText>
-              <Pressable onPress={() => useMock ? setSheet("setinfo") : Alert.alert("Jadwal settlement", "Data jadwal settlement belum tersedia.")} style={styles.iconBtnSm} accessibilityRole="button" accessibilityLabel="Info jadwal settlement">
+              <Pressable disabled={!history} onPress={() => setSheet("setinfo")} style={styles.iconBtnSm} accessibilityRole="button" accessibilityLabel="Info jadwal settlement">
                 <Icon name="info" size={22} color={colors.orange} />
               </Pressable>
-            </View>
-            <SettlementGroups items={settlements.slice(0, 6)} onPress={() => soon("Detail settlement")} />
+            </View> : null}
+            {history ? <SettlementGroups items={history.items.slice(0, 6)}
+              onPress={(item) => router.push({ pathname: "/settlements/[id]", params: { id: item.id, outletId } })} />
+              : null}
           </>
         )}
 
@@ -289,16 +283,15 @@ export default function Home() {
       </BottomSheet>
 
       {/* settlement schedule sheet */}
-      <BottomSheet visible={sheet === "setinfo"} onClose={() => setSheet(null)} title="Jadwal settlement">
-        <AppText variant="small" color={colors.muted}>
-          Dana QRIS dikirim otomatis ke rekening BNI {SETTLEMENT_ACCOUNT} {SETTLEMENT_WINDOWS.length} kali sehari. Setiap settlement berisi
-          transaksi sejak jadwal sebelumnya.
-        </AppText>
+      {history ? <BottomSheet visible={sheet === "setinfo"} onClose={() => setSheet(null)} title="Jadwal settlement">
+        <Notice tone="info" icon="info">
+          Simulasi pengiriman ke rekening BNI {history.accountMasked} sebanyak {history.hours.length} kali sehari.
+        </Notice>
         <View style={styles.slots}>
-          {SETTLEMENT_WINDOWS.map((h) => {
+          {history.hours.map((h) => {
             const w = `${String(h).padStart(2, "0")}:00`;
             const isNext = next === w;
-            const past = h <= today.getHours();
+            const past = w <= timeWib(today.toISOString());
             return (
               <View key={w} style={[styles.slot, isNext && { backgroundColor: colors.lime }]}>
                 {past ? <Icon name="check" size={12} color={colors.success} /> : null}
@@ -310,12 +303,12 @@ export default function Home() {
           })}
         </View>
         <View style={styles.kvs}>
-          <KV k="Menunggu settlement" v={`${rupiah(pending.reduce((sum, p) => sum + p.amount, 0))} · ${pending.length} trx`} />
+          <KV k="Menunggu settlement" v={`${rupiah(history.pendingAmount)} · ${history.pendingCount} trx`} />
           <KV k="Settlement berikutnya" v={`${next} WIB`} />
           <KV k="Biaya MDR" v="Rp0 untuk transaksi ≤ Rp500.000" last />
         </View>
         <Button title="Mengerti" onPress={() => setSheet(null)} />
-      </BottomSheet>
+      </BottomSheet> : null}
     </SafeAreaView>
   );
 }

@@ -1,6 +1,7 @@
 import { rupiah, wibDay } from "@/lib/format";
 import type { Payment } from "@/types";
 import { buildPayments, OUTLETS } from "./fixtures";
+import { announceDemoPayment, bannerDemoPayment } from "@/services/payment-voice";
 import type { PaymentDetail, PaymentService, Source } from "@/services/payments";
 import { pushMockNotification } from "./notifications";
 import { mockActor, type MockActor } from "./session";
@@ -44,6 +45,7 @@ export function mockHomePayments(): Payment[] {
       amount: item.amount,
       status: "SUCCESS",
       createdAt: item.createdAt,
+      paidAt: item.completedAt ?? undefined,
       source: toPaymentSource[item.source],
       outletId: OUTLETS[0].id,
       payer: null,
@@ -62,6 +64,8 @@ export function simulateMockPayment(id: string) {
     body: `${rupiah(item.amount)} dari ${item.source === "POS" ? "Kasir (POS)" : "QRIS Dinamis"}.`,
     link: `/payments/${id}`,
   });
+  announceDemoPayment(item.amount, mockActor().role === "OWNER" ? OUTLETS[0].id : undefined);
+  bannerDemoPayment(item.amount, item.source === "POS" ? "Kasir (POS)" : "QRIS Dinamis", item.completedAt);
 }
 
 /** QR for a POS checkout; the order reads the payment status back (POS-04). */

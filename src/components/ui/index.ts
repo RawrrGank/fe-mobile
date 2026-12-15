@@ -8,4 +8,5 @@ export { SelectField } from "./organisms/select-field";
 export { PhonePrefix, TextField, type TextFieldProps } from "./molecules/text-field";
 export { Card, Chip, ChipRow, InfoRow, ListItem, PagedFooter, Stat, Stepper } from "./molecules/list";
 export { BottomSheet, SheetOption } from "./organisms/sheet";
+export { InAppBannerHost } from "./organisms/in-app-banner";
 export { Screen, ScreenTitle } from "./templates/screen";

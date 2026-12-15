@@ -23,6 +23,8 @@ export const colors = {
   subtle: "#6B7C7A",
   placeholder: "#A3B1AF",
   border: "#CFDCDA",
+  /** 3:1 against white: control outlines that must stay visible (WCAG 1.4.11). */
+  borderStrong: "#7F9592",
   borderSoft: "#DCE5E4",
   divider: "#EDF2F1",
   surface: "#F1F6F5",

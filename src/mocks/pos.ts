@@ -6,6 +6,7 @@ import type { CartLine, Discount, Order, OrderItem, OrderService } from "@/servi
 import type { Category, Page, PosService, Product, ProductInput, StockMove } from "@/services/pos";
 import type { CashierSales, ReportService } from "@/services/reports";
 import { productImageMime } from "@/services/upload";
+import { checkMockLogin, clearMockLogin } from "./login-attempts";
 import { pushMockNotification } from "./notifications";
 import { cancelMockPayment, mockPaymentStatus, mockSuccessPayments, registerMockPosPayment } from "./payments";
 import { mockActor, setMockActor } from "./session";
@@ -94,7 +95,6 @@ const cashierList: MockCashier[] = [
   },
 ];
 const usedUsernames = new Set(cashierList.map((item) => item.username));
-let ownerPassword: string | null = null;
 
 const orderList: Order[] = [];
 const ownerName = () => "Rina Lestari";
@@ -527,6 +527,7 @@ export const mockCashiers: CashierService = {
     requirePos();
     requireOwner();
     const cashier = findCashier(id);
+    clearMockLogin(cashier.username);
     cashier.password = initialPassword();
     cashier.mustChangePassword = true;
     return { initialPassword: cashier.password };
@@ -548,7 +549,8 @@ export const mockCashiers: CashierService = {
 /** POST /auth/cashier/login for the demo (AUTH-08). */
 export function mockCashierLogin(username: string, password: string) {
   const cashier = cashierList.find((item) => item.username === username.trim().toLowerCase());
-  if (!cashier || cashier.password !== password) throw new ApiError(401, "Username atau password salah.", "INVALID_CREDENTIALS");
+  checkMockLogin(username.trim().toLowerCase(), cashier?.password === password);
+  if (!cashier) throw new ApiError(401, "Username atau password salah.", "INVALID_CREDENTIALS");
   if (!posActive) throw forbidden("Modul POS merchant sedang nonaktif. Hubungi pemilik usaha.");
   if (!cashier.active) throw forbidden("Akun kasir nonaktif. Hubungi pemilik usaha.");
   cashier.lastLoginAt = nowIso();
@@ -561,9 +563,9 @@ export function mockCashierLogin(username: string, password: string) {
 export function mockChangePassword(oldPassword: string, newPassword: string) {
   const actor = mockActor();
   const cashier = actor.role === "CASHIER" ? cashierList.find((item) => item.id === actor.id) : undefined;
-  const current = cashier ? cashier.password : ownerPassword;
+  const current = cashier?.password;
   const details: FieldError[] = [];
-  if (!oldPassword || (current !== null && oldPassword !== current)) {
+  if (!oldPassword || oldPassword !== current) {
     details.push({ field: "oldPassword", code: "INVALID", message: "Password lama salah." });
   }
   if (!passwordRules(newPassword).every((rule) => rule.ok)) {
@@ -575,8 +577,6 @@ export function mockChangePassword(oldPassword: string, newPassword: string) {
   if (cashier) {
     cashier.password = newPassword;
     cashier.mustChangePassword = false;
-  } else {
-    ownerPassword = newPassword;
   }
 }
 

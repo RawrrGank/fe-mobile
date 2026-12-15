@@ -48,6 +48,7 @@ export type Payment = {
   status: PaymentStatus;
   amount: number;
   payer: { name: string; issuer: string } | null;
+  paidAt?: string;
   createdAt: string;
 };
 

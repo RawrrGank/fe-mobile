@@ -1,7 +1,8 @@
 # Handoff — Settlement, rekening wondr simulasi, ONB-12 & ONB-13 (PRD v2.1 §3.14)
 
-> Ditulis 15 Des 2026. **Status: belum dikerjakan di fe-mobile** — dokumen ini rencana, bukan deskripsi kode saat ini
-> (lihat `project-context.md` untuk kondisi kode). Backend `be-wondr-merchant` sudah siap (milestone M8).
+> Ditulis 15 Des 2026, diselaraskan dengan `main` (commit `c7ad993`). **Status: layar settlement + adapter mock sudah ada
+> (M8 mobile); integrasi backend belum dikerjakan (M9 mobile)** — lihat `IMPLEMENTATION_PLAN.md` dan `project-context.md`.
+> Backend `be-wondr-merchant` sudah siap (milestone M8 backend).
 > Kontrak: `../be-wondr-merchant/docs/openapi.yaml` (tag `Settlement`, `Onboarding`, `Notifications`) — sumber kebenaran.
 
 ## Ringkasan perubahan produk
@@ -85,11 +86,11 @@ Pekerjaan di `src/app/register/account.tsx`:
 
 | Area | File (saat ini) | Perubahan |
 |---|---|---|
-| Service | baru: `src/services/settlements.ts` (+ mock `src/mocks/settlements.ts`) | `list(page)`, `detail(id)`, `upcoming()` dengan pola real/mock seperti `services/payments.ts` |
+| Service | `src/services/settlements.ts` (sudah ada, real = `TODO(BE)` mengembalikan `null`), `src/mocks/settlements.ts` | Isi adapter real: `GET /settlements` + `GET /settlements/upcoming` untuk `list()`, tambah `detail(id)` → `GET /settlements/{id}`. Petakan ke `SettlementHistory`: `hours` dari `scheduleWib`, `next` dari `nextSettlementAt`, `accountMasked` dari `account.accountNumberMasked`, `pendingCount`/`pendingAmount` dari `pendingCount`/`pendingNet`. Backend tidak mengenal outlet → `outlets: []` dan parameter `outletId` diabaikan di mode real |
 | Tipe | `src/types.ts` (`Settlement`) | Tambah `status`, `failureReason`, `accountNumberMasked`, `accountHolderName` |
-| Beranda tab Settlement | `src/app/(main)/home.tsx` | Ganti `buildSettlements(...)` (hanya mock; real = "Data settlement belum tersedia") dengan service. Kartu "Total settlement terakhir" = settlement `SUCCESS` terbaru. Sheet "Jadwal settlement": jam dari `scheduleWib`, "Menunggu settlement" = `pendingNet`/`pendingCount`, "Settlement berikutnya" = `nextSettlementAt`, rekening dari `account` (hapus `SETTLEMENT_ACCOUNT` "••8812"). Tombol "Lihat Semua Settlement" & ketuk item saat ini `soon(...)` → navigasi ke layar baru |
-| Layar baru | `src/app/(main)/settlements/index.tsx`, `[id].tsx` | Daftar (paginasi, `usePagedList`) + detail (status, periode, rekening, bruto/MDR/bersih, daftar transaksi → `/transactions/[id]`; `FAILED` tampilkan `failureReason`) |
-| Komponen | `src/components/home/settlement-groups.tsx` | Tampilkan status asli (Berhasil/Gagal) — saat ini selalu "Berhasil" |
+| Beranda tab Settlement | `src/app/(main)/home.tsx` | Sudah memakai `settlements.list`. Kartu "Total settlement terakhir" = settlement `SUCCESS` terbaru; sembunyikan pemilih outlet di mode real |
+| Layar daftar & detail | `src/app/(main)/settlements/index.tsx`, `[id].tsx` (sudah ada) | Hapus label "Demo settlement QRIS" di mode real; detail memakai `detail(id)` (bukan mencari di hasil `list`), tampilkan status, `failureReason` untuk `FAILED`, daftar transaksi → `/transactions/[id]`; paginasi daftar (`usePagedList`) |
+| Komponen | `src/components/home/settlement-groups.tsx` | Tampilkan status asli (Berhasil/Gagal) |
 | Notifikasi | `src/services/notifications.ts`, `src/app/(main)/notifications.tsx` | Tambah `SETTLEMENT_SUCCESS` ke `NotificationType`, ke peta `ICON` (Record wajib lengkap, mis. `"wallet"`), dan `notificationTarget` → `/settlements/[id]` dari link `/settlements/{id}`. Tanpa ini notifikasi jatuh ke `default` (membuka status onboarding) |
 | Akun | `src/app/(main)/account.tsx` | Label "Rekening settlement" → "BNI wondr (simulasi) {masked}" |
 | Pendaftaran langkah 1 | `src/app/register/account.tsx`, `src/services/onboarding.ts` | Cek rekening + HP via `POST /onboarding/bank-account/check` (ONB-13, lihat bagian di atas) |

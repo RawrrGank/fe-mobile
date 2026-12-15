@@ -28,6 +28,8 @@ export default function KasirProfile() {
       </View>
       <View>
         {!cashier ? <ListItem icon="store" title="Kembali ke beranda pemilik" onPress={() => router.replace("/home")} /> : null}
+        <ListItem icon="bell" title="Notifikasi pembayaran" subtitle="Banner, suara, dan tes notifikasi"
+          onPress={() => router.push("/payment-voice")} testID="menu-payment-voice" />
         <ListItem icon="lock" title="Ubah password" onPress={() => router.push("/change-password")} />
         <ListItem
           icon="help"

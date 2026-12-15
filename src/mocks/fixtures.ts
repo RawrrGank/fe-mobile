@@ -1,4 +1,4 @@
-import type { Address, MerchantCategory, Outlet, Payment, Settlement } from "@/types";
+import type { Address, MerchantCategory, Outlet, Payment } from "@/types";
 
 /**
  * Dummy data for UI slicing. Copied from the wireframe/prototype so the screens look real.
@@ -78,46 +78,4 @@ export function buildPayments(now = Date.now()): Payment[] {
     }
   }
   return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-const fee = (a: number) => (a <= 500_000 ? 0 : Math.round(a * 0.003));
-
-/** Groups successful payments into the 5 daily settlement windows (like the prototype). */
-export function buildSettlements(payments: Payment[], now = Date.now()): Settlement[] {
-  const ok = payments.filter((p) => p.status === "SUCCESS");
-  const out: Settlement[] = [];
-  for (let day = 6; day >= 0; day--) {
-    SETTLEMENT_WINDOWS.forEach((h, w) => {
-      const at = new Date(now);
-      at.setDate(at.getDate() - day);
-      at.setHours(h, 0, 0, 0);
-      if (at.getTime() > now) return;
-      const from = new Date(at);
-      from.setHours(w === 0 ? -4 : SETTLEMENT_WINDOWS[w - 1], 0, 0, 0);
-      const inside = ok.filter((p) => {
-        const t = new Date(p.createdAt).getTime();
-        return t >= from.getTime() && t < at.getTime();
-      });
-      if (!inside.length) return;
-      const gross = inside.reduce((s, p) => s + p.amount, 0);
-      const mdr = inside.reduce((s, p) => s + fee(p.amount), 0);
-      out.push({
-        id: `STL${at.getTime()}`,
-        settledAt: at.toISOString(),
-        periodFrom: new Date(Math.min(...inside.map((p) => new Date(p.createdAt).getTime()))).toISOString(),
-        periodTo: new Date(at.getTime() - 60_000).toISOString(),
-        transactionCount: inside.length,
-        grossAmount: gross,
-        mdrAmount: mdr,
-        netAmount: gross - mdr,
-      });
-    });
-  }
-  return out.sort((a, b) => b.settledAt.localeCompare(a.settledAt));
-}
-
-/** Next settlement window label, e.g. "14:00" or "besok 08:00". */
-export function nextWindow(now = new Date()) {
-  const h = SETTLEMENT_WINDOWS.find((w) => w > now.getHours());
-  return h ? `${String(h).padStart(2, "0")}:00` : "besok 08:00";
 }

@@ -5,6 +5,7 @@ import { ApiError } from "@/services/http";
 
 export type Role = "OWNER" | "CASHIER";
 export type User = {
+  id?: string;
   fullName: string;
   email: string;
   role?: Role;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 
 import { AppText, Button, Icon, Screen, TextField } from "@/components/ui";
@@ -151,7 +151,7 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   );
   const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate || !value || overLimit} loading={busy} onPress={() => void create()} />;
   return embedded ? (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>{body}</ScrollView>
       <View style={styles.footer}>{footer}</View>
     </KeyboardAvoidingView>

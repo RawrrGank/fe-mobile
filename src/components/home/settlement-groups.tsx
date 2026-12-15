@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import type { Settlement } from "@/types";
 import { AppText, EmptyState, Icon } from "@/components/ui";
-import { dateFull, dateLong, rupiah, timeHM } from "@/lib/format";
+import { dateLong, rupiah, timeWib } from "@/lib/format";
 import { colors, fonts } from "@/theme";
 
 /** Prototype `setGroups`: settlements grouped by transaction date. */
@@ -11,7 +11,7 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
 
   const groups = new Map<string, Settlement[]>();
   for (const s of items) {
-    const key = dateFull(s.periodTo);
+    const key = dateLong(s.periodTo, "Asia/Jakarta");
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
 
@@ -24,7 +24,7 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
             <Pressable key={s.id} style={styles.item} onPress={() => onPress?.(s)} accessibilityRole="button">
               <View style={styles.period}>
                 <AppText style={styles.muted13}>
-                  Jam transaksi: {timeHM(s.periodFrom)} – {timeHM(s.periodTo)}
+                  Jam transaksi: {timeWib(s.periodFrom)} – {timeWib(s.periodTo)}
                 </AppText>
                 <Icon name="chev" size={18} color={colors.muted} />
               </View>
@@ -47,11 +47,11 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
               </View>
               <View style={[styles.kv, styles.kvFirst]}>
                 <AppText style={styles.muted13}>Tanggal settlement</AppText>
-                <AppText style={styles.muted13}>{dateLong(s.settledAt)}</AppText>
+                <AppText style={styles.muted13}>{dateLong(s.settledAt, "Asia/Jakarta")}</AppText>
               </View>
               <View style={styles.kv}>
                 <AppText style={styles.muted13}>Waktu</AppText>
-                <AppText style={styles.muted13}>{timeHM(s.settledAt)} WIB</AppText>
+                <AppText style={styles.muted13}>{timeWib(s.settledAt)} WIB</AppText>
               </View>
             </Pressable>
           ))}

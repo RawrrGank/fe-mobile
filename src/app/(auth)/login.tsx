@@ -7,10 +7,11 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { AppText, Button, Logo, TextField } from "@/components/ui";
 import { useKeyboardVisible } from "@/hooks/use-keyboard-visible";
+import { errorMessage } from "@/lib/errors";
 import { isEmail } from "@/lib/validation";
 import { useOnboarding } from "@/store/onboarding-store";
 import { auth } from "@/services/auth";
-import { useMock } from "@/services/http";
+import { ApiError, useMock } from "@/services/http";
 import { useSession } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
 
@@ -63,10 +64,16 @@ export default function Login() {
       const { user, tokens } = await auth.login({ identifier: email.trim(), password });
       resetOnboarding();
       useOnboarding.getState().set({ email: user.email ?? email.trim() });
-      login({ fullName: user.name, email: user.email ?? email.trim(), role: "OWNER" }, tokens);
+      login({ id: user.id, fullName: user.name, email: user.email ?? email.trim(), role: "OWNER" }, tokens);
       router.replace(useMock || user.merchantId ? "/home" : "/onboarding/status");
     } catch (error) {
-      Alert.alert("Gagal masuk", (error as Error).message);
+      if (error instanceof ApiError && error.code === "ACCOUNT_LOCKED") {
+        const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 900) / 60));
+        const help = tab === "cashier" ? " Kamu juga bisa meminta bantuan pemilik usaha." : "";
+        Alert.alert("Akun terkunci sementara", `Coba lagi dalam ${minutes} menit.${help}`);
+      } else {
+        Alert.alert("Gagal masuk", errorMessage(error));
+      }
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -129,6 +136,7 @@ export default function Login() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoComplete="username"
+                  hint={useMock ? "Demo: rina@kopisenja.id · Pemilik123!" : undefined}
                 />
               ) : (
                 <TextField
@@ -149,8 +157,8 @@ export default function Login() {
                 title="Lupa password?"
                 variant="link"
                 style={{ alignSelf: "flex-end", height: 44 }}
-                // TODO(milestone): halaman lupa password.
-                onPress={() => Alert.alert("Lupa password", "Fitur reset password ada di milestone berikutnya.")}
+                disabled={busy}
+                onPress={() => router.push({ pathname: "/forgot-password", params: { email: email.trim() } })}
               /> : (
                 <AppText variant="caption" color={colors.muted}>Lupa password? Minta pemilik usaha mengatur ulang password akun kasirmu.</AppText>
               )}

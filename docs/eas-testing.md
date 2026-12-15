@@ -49,3 +49,22 @@ Agar workflow jalan:
 - `.env` ada di `.gitignore`. Nilai env untuk build disetel di `eas.json` (profile `preview`) dan di workflow. Saat backend siap, ubah `EXPO_PUBLIC_USE_MOCK` dan tambahkan `EXPO_PUBLIC_API_BASE_URL`.
 - iOS butuh Apple Developer account/TestFlight; panduan ini hanya untuk Android.
 - Alternatif cepat tanpa build: `npx expo start --tunnel` (laptop harus tetap menyala) atau EAS Update dibuka lewat Expo Go (hanya jika tanpa native module custom).
+
+## M8 dan push Android
+
+APK dengan runtime `0.1.2` menambahkan Expo Notifications dan Expo Speech. Jalankan `bash scripts/eas-build.sh` untuk membangun ulang APK preview. Penguji perlu memasang APK baru untuk menerima OTA runtime tersebut.
+
+Push Android memerlukan Firebase dengan package name yang sama seperti `android.package` di `app.json`. Pasang `google-services.json` sebagai file environment EAS bernama `GOOGLE_SERVICES_JSON` pada build preview. Untuk build lokal, variabel tersebut berisi path ke file. Simpan file Firebase dan kredensial pengirim di luar repo. Untuk OTA yang menargetkan APK yang sudah memuat konfigurasi Firebase, set `EXPO_PUBLIC_ANDROID_PUSH_ENABLED=true` pada environment OTA preview. Gunakan mode real dan URL staging untuk pengujian push. Profile build preview saat ini membundel mode demo secara default.
+
+Kontrak registrasi perangkat belum ada di OpenAPI. Setelah disepakati, isi `EXPO_PUBLIC_PUSH_REGISTRATION_PATH` dengan path relatif terhadap URL API. Implementasi saat ini mengusulkan POST terautentikasi dengan body JSON `{ "token": "<FCM device token>", "platform": "ANDROID" }`. Backend perlu mengaitkan token secara idempoten dengan akun penerima dan berhenti mengirim ke token akun yang sudah keluar, berganti akun, atau dicabut. Konfirmasi perilaku tersebut sebelum mengaktifkan push di lingkungan bersama.
+
+Untuk menerima dan mengetuk push, pengirim mengirim notifikasi FCM dengan channel Android `merchant` dan data berikut sesuai tipe notifikasi:
+
+| Field | Nilai |
+| --- | --- |
+| `recipientUserId` | ID OWNER dari respons login |
+| `type` | Misalnya `PAYMENT_RECEIVED`, `LOW_STOCK`, atau `APPLICATION_APPROVED` |
+| `notificationId` | ID notifikasi backend untuk penandaan dibaca, opsional |
+| `link` | Misalnya `/payments/{id}` atau `/pos/products/{id}`, opsional |
+
+Uji izin di perangkat Android dengan APK preview. Ketuk push saat aplikasi terbuka, di latar belakang, dan tertutup. Saat mulai dari kondisi tertutup, masuk dengan akun OWNER penerima agar tujuan terbuka. Ulangi dengan akun lain dan pastikan tujuan tidak terbuka. Periksa juga pengiriman saat logout, rotasi token, izin ditolak, dan pemulihan koneksi. Pratinjau suara memakai mode mock, termasuk filter outlet dan pembacaan nominal saat pembayaran disimulasikan.

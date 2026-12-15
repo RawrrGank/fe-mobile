@@ -72,6 +72,8 @@ export default function Account() {
           testID="menu-pos"
         />
         {posActive ? <ListItem icon="box" title="Produk & Stok" onPress={() => router.push("/pos/products")} /> : null}
+        <ListItem icon="bell" title="Notifikasi pembayaran" subtitle="Banner, suara, dan tes notifikasi"
+          onPress={() => router.push("/payment-voice")} testID="menu-payment-voice" />
         <ListItem icon="lock" title="Ubah password" onPress={() => router.push("/change-password")} />
         <ListItem
           icon="help"

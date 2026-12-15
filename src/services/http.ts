@@ -12,6 +12,7 @@ export class ApiError extends Error {
     public readonly code?: string,
     public readonly details?: FieldError[],
     public readonly requestId?: string,
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -39,12 +40,14 @@ export async function http<T>(path: string, options: {
   const payload = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (!response.ok) {
     const error = payload?.error;
+    const retryAfter = response.headers.get("Retry-After");
     throw new ApiError(
       response.status,
       error?.message ?? `Permintaan gagal (HTTP ${response.status}).`,
       error?.code,
       error?.details,
       error?.requestId ?? response.headers.get("X-Request-Id") ?? undefined,
+      retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : undefined,
     );
   }
   if (response.status !== 204 && payload === undefined) throw new Error("Respons API tidak valid.");

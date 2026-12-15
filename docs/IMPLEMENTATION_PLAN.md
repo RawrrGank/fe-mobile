@@ -7,17 +7,20 @@ Integrasi fase 2 mencakup Home, Onboarding, dan Register. Gunakan layar, kompone
 | Alur | Integrasi saat ini | Pekerjaan lanjutan |
 | --- | --- | --- |
 | Home | `GET /payments`, `GET /notifications?unreadOnly=true`, `GET /pos/status` | Validasi paginasi, batas hari WIB, dan urutan transaksi di staging. |
-| Onboarding | Referensi kategori dan kota, baca dan simpan pengajuan, unggah dan hapus dokumen, cek kelengkapan, submit dan revisi foto usaha | Validasi data wajib, pemulihan draft, dan aturan revisi yang disepakati. |
-| Register | UI berjalan dengan mock. Adapter real tersedia untuk `POST /auth/register`, `POST /auth/otp/verify`, dan `POST /auth/otp/resend` | Sambungkan UI ke adapter real setelah PM dan backend menyepakati urutan langkah serta kontrak verifikasi. |
+| Onboarding | Referensi kategori dan kota, baca dan simpan pengajuan, unggah dan hapus dokumen, cek kelengkapan, submit dan revisi foto usaha | Validasi data wajib, pemulihan draft, dan aturan revisi yang disepakati. Tangani galat rekening pencairan ONB-12 (`BANK_ACCOUNT_NOT_FOUND`, `BANK_ACCOUNT_HOLDER_MISMATCH`, `BANK_ACCOUNT_ALREADY_LINKED`). |
+| Register | UI berjalan dengan mock. Adapter real tersedia untuk `POST /auth/register`, `POST /auth/otp/verify`, dan `POST /auth/otp/resend`. Backend sudah menyediakan `POST /onboarding/bank-account/check` (ONB-13) untuk langkah 1, belum dipakai | Sambungkan langkah 1 ke cek rekening + HP (ONB-13). Sambungkan register dan OTP setelah PM dan backend menyepakati urutan langkah. |
 | Sesi OWNER | `POST /auth/login`, `POST /auth/refresh`, dan `POST /auth/logout` | Validasi bearer, alur kedaluwarsa token, dan routing berdasarkan kondisi akun. |
+| Settlement | Tab Settlement Home serta layar daftar dan detail memakai `services/settlements.ts` dengan fixture demo; adapter real masih `TODO(BE)` sehingga mode real menampilkan "Data settlement belum tersedia" | Sambungkan ke `GET /settlements`, `/settlements/upcoming`, `/settlements/{id}` dan notifikasi `SETTLEMENT_SUCCESS` (M9). |
 
 ## 2. Keputusan produk dan cakupan
 
-- **Multi-outlet, settlement, dan notifikasi suara.** Prototipe memuat pemilih outlet, `M.setl`, `M.setd`, dan `M.suara`. PRD mengecualikan multi-outlet dan settlement dana sungguhan, serta belum menetapkan pengaturan suara. M8 menggunakan fixture demo untuk layar settlement dan suara. Cakupan di luar demo mengikuti keputusan PM.
+- **Settlement simulasi (diputuskan 15 Des 2026, PRD v2.1 §3.14).** Dana QRIS dicairkan ke rekening simulasi wondr milik OWNER **5 kali sehari** (08.00, 11.00, 14.00, 17.00, 20.00 WIB). OWNER melihat riwayat dan rincian settlement di mobile (STL-04), menerima notifikasi `SETTLEMENT_SUCCESS` dan email laporan (NOTIF-06). Layar `M.setl` dan `M.setd` sudah dibuat dengan fixture demo di M8; adapter real disambungkan di M9. Settlement dana sungguhan tetap di luar cakupan.
+- **Rekening pencairan dan pendaftaran (ONB-12, ONB-13).** Nomor rekening di onboarding harus rekening simulasi wondr yang terdaftar, aktif, belum dipakai merchant lain, dan atas nama yang sama. Langkah 1 pendaftaran memakai cek rekening + HP publik sebelum akun dibuat. Pembaruan HP digital (foto KTP + liveness) tetap simulasi.
+- **Multi-outlet dan notifikasi suara.** Prototipe memuat pemilih outlet dan `M.suara`. PRD mengecualikan multi-outlet dan belum menetapkan pengaturan suara. M8 menggunakan fixture demo untuk pengaturan suara dan filter outlet. Cakupan di luar demo mengikuti keputusan PM.
 - **QRIS katalog.** Prototipe menempatkan pilihan katalog di alur pembuatan QR. PRD memisahkan Terima Pembayaran dengan nominal manual dari checkout POS yang mencatat order dan mereservasi stok. Gunakan layout katalog dan ringkasan prototipe untuk Mode Kasir.
 - **Fitur web dan sistem eksternal.** Dashboard web, impor CSV, unduhan QRIS siap cetak khusus web, backoffice, dan simulator pembayaran berada di luar pekerjaan slicing mobile. Keputusan verifikator, callback pembayaran, dan retry notifikasi diuji melalui dampaknya pada layar serta data mobile.
 
-[PRD v2](<PRD - wondr Merchant.md>) · [Prototipe HTML](<wondr merchant prototipe.html>)
+[PRD v2.1](<PRD - wondr Merchant.md>) · [Handoff settlement & ONB-12/13](settlement-handoff.md) · [Prototipe HTML](<wondr merchant prototipe.html>)
 
 ## 3. Arsitektur dan konvensi
 
@@ -39,6 +42,8 @@ Status 10 Des 2026: slicing M3–M7 sudah masuk kode dengan adapter real dan moc
 
 Status 15 Des 2026: M8 menambahkan lupa password OWNER, pesan akun terkunci, settlement dan suara demo, serta integrasi klien Android untuk FCM. Uji push di perangkat menunggu konfigurasi Firebase dan kontrak backend.
 
+Status 15 Des 2026 (backend): API settlement, validasi rekening pencairan (ONB-12), dan cek rekening + HP pendaftaran (ONB-13) sudah tersedia (PRD v2.1). Adapter real settlement, notifikasi `SETTLEMENT_SUCCESS`, galat ONB-12, dan ONB-13 belum dikerjakan di mobile (M9).
+
 ### M0 — Fondasi integrasi mobile `[Bersama]`
 
 - **Tujuan** Menyediakan alur demo saat backend dikembangkan.
@@ -49,7 +54,7 @@ Status 15 Des 2026: M8 menambahkan lupa password OWNER, pesan akun terkunci, set
 ### M1 — Identitas dan onboarding `[A]`
 
 - **Tujuan** Membawa OWNER dari registrasi hingga status pengajuan.
-- **Komponen** Lengkapi status dengan linimasa, penolakan, pratinjau berkas, dan revisi yang diperlukan (ONB-01–07, ONB-09–11). Selesaikan keputusan Register real (AUTH-01/02) sebelum mengubah urutan prototipe.
+- **Komponen** Lengkapi status dengan linimasa, penolakan, pratinjau berkas, dan revisi yang diperlukan (ONB-01–07, ONB-09–11). Selesaikan keputusan Register real (AUTH-01/02) sebelum mengubah urutan prototipe. Cek rekening + HP langkah 1 (ONB-13) dan galat rekening pencairan (ONB-12) dikerjakan di M9.
 - **Dependensi** M0. Register real menunggu keputusan kanal OTP, urutan password, dan sumber identitas. Onboarding menunggu mapping field wajib, draft, dan aturan penggantian dokumen.
 - **Definisi selesai** Uji registrasi mock, validasi, revisi dan reset. Di staging, uji registrasi sesuai kontrak yang disepakati, refresh setelah 401, draft belum lengkap, serta routing setelah keputusan verifikator.
 
@@ -99,8 +104,15 @@ Status 15 Des 2026: M8 menambahkan lupa password OWNER, pesan akun terkunci, set
 
 - **Tujuan** Menuntaskan item sisa: push mobile, pemulihan password OWNER, serta layar demo settlement dan pengaturan suara.
 - **Komponen** Daftarkan token perangkat FCM dan tangani ketukan push ke tujuan deep link yang sama dengan pusat notifikasi (NOTIF-01/02). Tambahkan alur lupa password OWNER dengan OTP 15 menit sekali pakai lewat `POST /auth/password/forgot` dan `POST /auth/password/reset`, plus pesan akun terkunci (AUTH-04/06). Sambungkan tab Settlement beranda serta `M.setl`/`M.setd` ke adapter bertipe, dan slicing `M.suara` untuk pengaturan suara notifikasi pembayaran. Settlement dan suara tetap berlabel demo sesuai BC-18.
-- **Dependensi** M3 untuk pusat notifikasi dan deep link. Backend: endpoint registrasi token FCM, format `link` notifikasi, serta kontrak settlement ([gap backend](backend-gaps.md) no. 2–3). Keputusan PM untuk cakupan settlement dan suara (bagian 2).
+- **Dependensi** M3 untuk pusat notifikasi dan deep link. Backend: endpoint registrasi token FCM dan format `link` notifikasi ([gap backend](backend-gaps.md) no. 2). Kontrak settlement sudah tersedia dan disambungkan di M9. Keputusan PM untuk cakupan suara (bagian 2).
 - **Definisi selesai** Push diterima di perangkat build EAS dan ketukannya membuka halaman terkait, termasuk dari kondisi app tertutup. Uji OTP reset kedaluwarsa, OTP dipakai dua kali, dan login terkunci setelah 5 kali gagal. Settlement dan suara berjalan di mode mock dan tidak memblokir alur lain bila kontrak real belum ada.
+
+### M9 — Settlement real dan rekening pencairan `[A rekening / B settlement]`
+
+- **Tujuan** OWNER memakai rekening simulasi wondr yang valid saat mendaftar dan onboarding, lalu melihat dana QRIS yang benar-benar dicairkan backend.
+- **Komponen** Ganti `TODO(BE)` di `src/services/settlements.ts` dengan `GET /settlements`, `/settlements/upcoming`, dan `/settlements/{id}`; layar Home, `settlements/index.tsx`, dan `settlements/[id].tsx` dari M8 tetap dipakai. Tampilkan status Berhasil/Gagal beserta `failureReason`, jadwal dari `scheduleWib`/`nextSettlementAt`, dan rekening dari `account` (ganti `SETTLEMENT_ACCOUNT` fixture). Settlement backend per merchant, bukan per outlet, jadi filter outlet hanya di mode demo. Tambahkan `SETTLEMENT_SUCCESS` ke notifikasi dan arahkan ke detail settlement. Langkah 1 pendaftaran memanggil `POST /onboarding/bank-account/check` (ONB-13): `NOT_FOUND` dan `ALREADY_LINKED` ditolak di layar, HP beda membuka alur `phone-mismatch`, HP cocok atau belum terdaftar lanjut. Onboarding memetakan galat ONB-12 ke langkah Rekening (STL-04, NOTIF-06). Rincian file dan kontrak ada di [handoff](settlement-handoff.md).
+- **Dependensi** Backend M8 (sudah siap), rekening simulasi yang dibuat SUPER_ADMIN di backoffice, layar settlement M8, serta M1 dan M3 untuk alur pendaftaran dan notifikasi.
+- **Definisi selesai** Uji rekening tidak terdaftar, sudah dipakai, HP beda, dan batas 429 di langkah 1. Uji submit dengan nama pemilik berbeda. Di staging, jalankan settlement manual dari backoffice lalu pastikan tab Settlement, detail, notifikasi, dan jadwal berikutnya (mis. 12.30 WIB → 14.00, setelah 20.00 → 08.00 besok) sesuai. Mode mock tetap berjalan.
 
 ## 6. Pembagian tim dan pekerjaan paralel
 
@@ -108,4 +120,4 @@ Usulan pembagian domain menempatkan identitas dan onboarding pada track A, pemba
 
 ## 7. Urutan eksekusi
 
-Mulai dengan regresi M0. Lanjutkan M1, M2, dan M4 dengan fixture yang sesuai. Hubungkan M3 setelah tujuan navigasi M2 tersedia. Untuk POS, kerjakan M4 → M5 → M6 → M7. Kerjakan M8 setelah M3 dan saat dependensi backend serta keputusan PM tersedia. Uji integrasi setiap milestone di staging saat dependensinya tersedia dan rekam gap di [catatan fase 2](phase-2-mobile-api.md).
+Mulai dengan regresi M0. Lanjutkan M1, M2, dan M4 dengan fixture yang sesuai. Hubungkan M3 setelah tujuan navigasi M2 tersedia. Untuk POS, kerjakan M4 → M5 → M6 → M7. Kerjakan M8 setelah M3 dan saat dependensi backend serta keputusan PM tersedia. Kerjakan M9 setelah layar settlement M8 serta M1 (pendaftaran dan onboarding). Uji integrasi setiap milestone di staging saat dependensinya tersedia dan rekam gap di [catatan fase 2](phase-2-mobile-api.md).

@@ -39,5 +39,5 @@ Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Dis
 ## 3. Keputusan PM
 
 - Tautan pusat bantuan dan kontak Merchant Care.
-- Cakupan multi-outlet dan notifikasi suara (lihat [rencana implementasi](IMPLEMENTATION_PLAN.md) bagian 2). Settlement simulasi sudah diputuskan (PRD v2.1 §3.14).
+- Cakupan notifikasi suara (lihat [rencana implementasi](IMPLEMENTATION_PLAN.md) bagian 2). Settlement simulasi sudah diputuskan (PRD v2.1 §3.14). Multi-outlet sudah diputuskan (PRD v2.2 §3.15); gap no. 4 (outlet di `PaymentListItem`) dan no. 12 (agregat per outlet kasir) direncanakan tertutup oleh M9 backend, lihat [handoff multi-outlet](multi-outlet-handoff.md).
 - Verifikasi pengiriman OTP pemulihan password OWNER (AUTH-04) di staging.

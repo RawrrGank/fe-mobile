@@ -4,6 +4,10 @@
 > (M8 mobile); integrasi backend belum dikerjakan (M9 mobile)** — lihat `IMPLEMENTATION_PLAN.md` dan `project-context.md`.
 > Backend `be-wondr-merchant` sudah siap (milestone M8 backend).
 > Kontrak: `../be-wondr-merchant/docs/openapi.yaml` (tag `Settlement`, `Onboarding`, `Notifications`) — sumber kebenaran.
+>
+> **Pembaruan PRD v2.2 (15 Des 2026):** settlement akan menjadi **per outlet** dan rekening dipilih per outlet. Catatan
+> "backend tidak mengenal outlet" di bawah berlaku sampai M9 backend selesai. Perubahan berikutnya ada di
+> [`multi-outlet-handoff.md`](multi-outlet-handoff.md) (M10 mobile).
 
 ## Ringkasan perubahan produk
 

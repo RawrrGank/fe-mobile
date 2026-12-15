@@ -1,11 +1,12 @@
-# wondr Merchant API - Full Documentation
+# wondr Merchant API (Apidog export)
 
----
+> Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-15.
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/health-check-48166686e0.md -->
-# Health check
+# API Docs
 
-## OpenAPI Specification
+## Health check
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -237,15 +238,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -287,6 +290,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -294,6 +300,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -353,17 +361,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/registrasi-owner-48166687e0.md -->
-# Registrasi OWNER
+## Registrasi OWNER
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -705,15 +714,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -755,6 +766,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -762,6 +776,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -821,17 +837,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/verifikasi-otp-48166688e0.md -->
-# Verifikasi OTP
+## Verifikasi OTP
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -1100,15 +1117,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -1150,6 +1169,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -1157,6 +1179,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -1216,17 +1240,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/kirim-ulang-otp-48166689e0.md -->
-# Kirim ulang OTP
+## Kirim ulang OTP
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -1486,15 +1511,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -1536,6 +1563,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -1543,6 +1573,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -1602,17 +1634,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/login-owner-48166690e0.md -->
-# Login OWNER
+## Login OWNER
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -1874,7 +1907,7 @@ components:
           nullable: true
         username:
           type: string
-          description: Diisi untuk CASHIER.
+          description: Diisi untuk CASHIER dan NASABAH.
           nullable: true
         isVerified:
           type: boolean
@@ -1905,12 +1938,14 @@ components:
       type: string
       description: >-
         Peran pengguna. MERCHANT=[OWNER,CASHIER];
-        BACKOFFICE=[VERIFIER,SUPER_ADMIN].
+        BACKOFFICE=[VERIFIER,SUPER_ADMIN]; NASABAH = pemilik rekening simulasi
+        wondr (SIM-01/04), hanya untuk endpoint `/wondr/*`.
       enum:
         - OWNER
         - CASHIER
         - VERIFIER
         - SUPER_ADMIN
+        - NASABAH
       x-apidog-folder: ''
     SuccessEnvelope:
       type: object
@@ -2048,15 +2083,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -2098,6 +2135,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -2105,6 +2145,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -2164,17 +2206,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/login-cashier-48166691e0.md -->
-# Login CASHIER
+## Login CASHIER
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -2435,7 +2478,7 @@ components:
           nullable: true
         username:
           type: string
-          description: Diisi untuk CASHIER.
+          description: Diisi untuk CASHIER dan NASABAH.
           nullable: true
         isVerified:
           type: boolean
@@ -2466,12 +2509,14 @@ components:
       type: string
       description: >-
         Peran pengguna. MERCHANT=[OWNER,CASHIER];
-        BACKOFFICE=[VERIFIER,SUPER_ADMIN].
+        BACKOFFICE=[VERIFIER,SUPER_ADMIN]; NASABAH = pemilik rekening simulasi
+        wondr (SIM-01/04), hanya untuk endpoint `/wondr/*`.
       enum:
         - OWNER
         - CASHIER
         - VERIFIER
         - SUPER_ADMIN
+        - NASABAH
       x-apidog-folder: ''
     SuccessEnvelope:
       type: object
@@ -2609,15 +2654,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -2659,6 +2706,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -2666,6 +2716,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -2725,17 +2777,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/perbarui-access-token-48166692e0.md -->
-# Perbarui access token
+## Perbarui access token
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -3018,15 +3071,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -3068,6 +3123,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -3075,6 +3133,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -3134,17 +3194,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/logout-sesi-ini-48166693e0.md -->
-# Logout (sesi ini)
+## Logout (sesi ini)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -3229,7 +3290,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 89wIOecq55M0_QlCJGIhY
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 89wIOecq55M0_QlCJGIhY
+            scopes:
+              89wIOecq55M0_QlCJGIhY:
+                bearerAuth: []
       x-apidog-folder: Auth
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166693-run
@@ -3368,15 +3441,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -3418,6 +3493,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -3425,6 +3503,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -3484,17 +3564,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/logout-semua-perangkat-owner-48166694e0.md -->
-# Logout semua perangkat (OWNER)
+## Logout semua perangkat (OWNER)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -3559,7 +3640,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: qetzOjOpZtbWzkvYB_WPs
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: qetzOjOpZtbWzkvYB_WPs
+            scopes:
+              qetzOjOpZtbWzkvYB_WPs:
+                bearerAuth: []
       x-apidog-folder: Auth
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166694-run
@@ -3686,15 +3779,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -3736,6 +3831,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -3743,6 +3841,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -3802,17 +3902,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/lupa-password-owner-48166695e0.md -->
-# Lupa password (OWNER)
+## Lupa password (OWNER)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -4039,15 +4140,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -4089,6 +4192,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -4096,6 +4202,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -4155,17 +4263,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/reset-password-owner-48166696e0.md -->
-# Reset password (OWNER)
+## Reset password (OWNER)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -4404,15 +4513,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -4454,6 +4565,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -4461,6 +4575,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -4520,17 +4636,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/profil-pengguna-saat-ini-48166697e0.md -->
-# Profil pengguna saat ini
+## Profil pengguna saat ini
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -4607,7 +4724,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: tZwS6BQ8BKgllPirwVkL8
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: tZwS6BQ8BKgllPirwVkL8
+            scopes:
+              tZwS6BQ8BKgllPirwVkL8:
+                bearerAuth: []
       x-apidog-folder: Auth
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166697-run
@@ -4643,7 +4772,7 @@ components:
           nullable: true
         username:
           type: string
-          description: Diisi untuk CASHIER.
+          description: Diisi untuk CASHIER dan NASABAH.
           nullable: true
         isVerified:
           type: boolean
@@ -4674,12 +4803,14 @@ components:
       type: string
       description: >-
         Peran pengguna. MERCHANT=[OWNER,CASHIER];
-        BACKOFFICE=[VERIFIER,SUPER_ADMIN].
+        BACKOFFICE=[VERIFIER,SUPER_ADMIN]; NASABAH = pemilik rekening simulasi
+        wondr (SIM-01/04), hanya untuk endpoint `/wondr/*`.
       enum:
         - OWNER
         - CASHIER
         - VERIFIER
         - SUPER_ADMIN
+        - NASABAH
       x-apidog-folder: ''
     SuccessEnvelope:
       type: object
@@ -4817,15 +4948,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -4867,6 +5000,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -4874,6 +5010,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -4933,17 +5071,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/ganti-password-sendiri-48166698e0.md -->
-# Ganti password sendiri
+## Ganti password sendiri
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -5054,7 +5193,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: lq2dKaKuatkN1Ax__UN3O
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: lq2dKaKuatkN1Ax__UN3O
+            scopes:
+              lq2dKaKuatkN1Ax__UN3O:
+                bearerAuth: []
       x-apidog-folder: Auth
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166698-run
@@ -5198,15 +5349,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -5248,6 +5401,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -5255,6 +5411,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -5314,17 +5472,590 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/pengajuan-saya-48166699e0.md -->
-# Pengajuan saya
+## Login NASABAH (simulasi wondr)
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /auth/nasabah/login:
+    post:
+      summary: Login NASABAH (simulasi wondr)
+      deprecated: false
+      description: >-
+        Login nasabah rekening simulasi dengan username + password (SIM-04),
+        dipakai halaman nasabah wondr di simulator. Ditolak bila akun/rekening
+        nonaktif. Lockout sama dengan AUTH-06. `user.mustChangePassword` true →
+        klien wajib memanggil PATCH /auth/me/password sebelum fitur lain.
+      operationId: loginNasabah
+      tags:
+        - Auth
+        - Auth
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NasabahLoginRequest'
+      responses:
+        '200':
+          description: Berhasil; token diterbitkan (access 15m, refresh 7 hari).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AuthSession'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '429':
+          description: >-
+            429 — Rate limit, batas kirim ulang OTP, atau akun terkunci
+            sementara (AUTH-02/06).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: RATE_LIMITED
+                  message: Terlalu banyak permintaan. Coba lagi nanti.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            Retry-After:
+              schema:
+                type: string
+          x-apidog-name: ''
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security: []
+      x-apidog-folder: Auth
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534871-run
+components:
+  schemas:
+    NasabahLoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          maxLength: 50
+          description: Username nasabah simulasi (SIM-04).
+        password:
+          type: string
+          maxLength: 128
+      x-apidog-orders:
+        - username
+        - password
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    AuthSession:
+      type: object
+      required:
+        - user
+        - tokens
+      properties:
+        user:
+          $ref: '#/components/schemas/UserProfile'
+        tokens:
+          $ref: '#/components/schemas/TokenPair'
+      x-apidog-orders:
+        - user
+        - tokens
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    TokenPair:
+      type: object
+      required:
+        - accessToken
+        - refreshToken
+        - tokenType
+        - expiresIn
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+          description: Token opaque, disimpan server-side (revocable).
+        tokenType:
+          type: string
+          const: Bearer
+        expiresIn:
+          type: integer
+          description: >-
+            Detik masa berlaku access token (900). OWNER refresh 7h, CASHIER 12h
+            (AUTH-03).
+          examples:
+            - 900
+      x-apidog-orders:
+        - accessToken
+        - refreshToken
+        - tokenType
+        - expiresIn
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    UserProfile:
+      type: object
+      required:
+        - id
+        - role
+        - name
+        - isVerified
+        - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/Role'
+        merchantId:
+          type: string
+          format: uuid
+          description: null untuk peran backoffice.
+          nullable: true
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        username:
+          type: string
+          description: Diisi untuk CASHIER dan NASABAH.
+          nullable: true
+        isVerified:
+          type: boolean
+        isActive:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+          description: true saat kasir pertama login atau password direset (CSH-02).
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+      x-apidog-orders:
+        - id
+        - role
+        - merchantId
+        - name
+        - email
+        - phone
+        - username
+        - isVerified
+        - isActive
+        - mustChangePassword
+        - lastLoginAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    Role:
+      type: string
+      description: >-
+        Peran pengguna. MERCHANT=[OWNER,CASHIER];
+        BACKOFFICE=[VERIFIER,SUPER_ADMIN]; NASABAH = pemilik rekening simulasi
+        wondr (SIM-01/04), hanya untuk endpoint `/wondr/*`.
+      enum:
+        - OWNER
+        - CASHIER
+        - VERIFIER
+        - SUPER_ADMIN
+        - NASABAH
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Pengajuan saya
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -5420,7 +6151,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: zAriqCfeY9HNCsWcNJK_z
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: zAriqCfeY9HNCsWcNJK_z
+            scopes:
+              zAriqCfeY9HNCsWcNJK_z:
+                bearerAuth: []
       x-apidog-folder: Onboarding
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166699-run
@@ -5462,7 +6205,7 @@ components:
         revisionFields:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/RevisionField'
           description: Field/berkas yang harus direvisi saat NEED_REVISION (ONB-06).
         revisionDeadline:
           type: string
@@ -5506,6 +6249,34 @@ components:
         - createdAt
         - updatedAt
       x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
       x-apidog-folder: ''
     ApplicationStatusEvent:
       type: object
@@ -5660,7 +6431,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -5871,15 +6651,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -5921,6 +6703,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -5928,6 +6713,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -5987,17 +6774,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/simpan-draft-pengajuan-48166700e0.md -->
-# Simpan draft pengajuan
+## Simpan draft pengajuan
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -6012,7 +6800,9 @@ paths:
       deprecated: false
       description: >-
         Buat/perbarui draft per langkah (ONB-01). Terkunci setelah SUBMITTED
-        kecuali field revisi (BC-07).
+        kecuali field revisi (BC-07). `bankAccount.accountNumber` harus rekening
+        simulasi wondr yang terdaftar & aktif (422 BANK_ACCOUNT_NOT_FOUND) dan
+        belum dipakai merchant lain (409 BANK_ACCOUNT_ALREADY_LINKED) (ONB-12).
       operationId: upsertMyApplication
       tags:
         - Onboarding
@@ -6137,7 +6927,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: xbTDvy_TLKRdZnNApspbD
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: xbTDvy_TLKRdZnNApspbD
+            scopes:
+              xbTDvy_TLKRdZnNApspbD:
+                bearerAuth: []
       x-apidog-folder: Onboarding
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166700-run
@@ -6201,7 +7003,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -6295,7 +7106,7 @@ components:
         revisionFields:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/RevisionField'
           description: Field/berkas yang harus direvisi saat NEED_REVISION (ONB-06).
         revisionDeadline:
           type: string
@@ -6339,6 +7150,34 @@ components:
         - createdAt
         - updatedAt
       x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
       x-apidog-folder: ''
     ApplicationStatusEvent:
       type: object
@@ -6602,15 +7441,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -6652,6 +7493,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -6659,6 +7503,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -6718,17 +7564,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/ringkasan-kelengkapan-48166701e0.md -->
-# Ringkasan kelengkapan
+## Ringkasan kelengkapan
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -6822,7 +7669,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: MQNf8ZpexrqJoeopM1JBW
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: MQNf8ZpexrqJoeopM1JBW
+            scopes:
+              MQNf8ZpexrqJoeopM1JBW:
+                bearerAuth: []
       x-apidog-folder: Onboarding
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166701-run
@@ -7002,15 +7861,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -7052,6 +7913,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -7059,6 +7923,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -7118,17 +7984,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/submit-resubmit-pengajuan-48166702e0.md -->
-# Submit / resubmit pengajuan
+## Submit / resubmit pengajuan
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -7143,7 +8010,11 @@ paths:
       deprecated: false
       description: >-
         Kirim pengajuan dengan 2 persetujuan (BC-11); juga dipakai resubmit
-        setelah NEED_REVISION (ONB-04/06). Data lengkap wajib.
+        setelah NEED_REVISION (ONB-04/06). Data lengkap wajib. Rekening
+        pencairan dicek ulang ke rekening simulasi wondr (ONB-12): 422
+        BANK_ACCOUNT_NOT_FOUND bila tidak terdaftar/nonaktif, 422
+        BANK_ACCOUNT_HOLDER_MISMATCH bila nama pemegang berbeda, 409
+        BANK_ACCOUNT_ALREADY_LINKED bila dipakai merchant lain.
       operationId: submitApplication
       tags:
         - Onboarding
@@ -7268,7 +8139,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: ksXOmIrlVd1LjewcZkmEN
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: ksXOmIrlVd1LjewcZkmEN
+            scopes:
+              ksXOmIrlVd1LjewcZkmEN:
+                bearerAuth: []
       x-apidog-folder: Onboarding
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166702-run
@@ -7334,7 +8217,7 @@ components:
         revisionFields:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/RevisionField'
           description: Field/berkas yang harus direvisi saat NEED_REVISION (ONB-06).
         revisionDeadline:
           type: string
@@ -7378,6 +8261,34 @@ components:
         - createdAt
         - updatedAt
       x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
       x-apidog-folder: ''
     ApplicationStatusEvent:
       type: object
@@ -7532,7 +8443,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -7743,15 +8663,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -7793,6 +8715,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -7800,6 +8725,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -7859,17 +8786,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/unggah-berkas-kyckyb-48166703e0.md -->
-# Unggah berkas KYC/KYB
+## Unggah berkas KYC/KYB
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -7882,7 +8810,12 @@ paths:
     post:
       summary: Unggah berkas KYC/KYB
       deprecated: false
-      description: Unggah satu berkas (JPG/PNG/PDF ≤5MB) (ONB-03). Disimpan privat di R2.
+      description: >-
+        Unggah satu berkas (JPG/PNG/PDF ≤5MB, dicek dari isi berkas) (ONB-03).
+        Disimpan privat di R2. Satu berkas per jenis: unggah ulang jenis yang
+        sama menggantikan berkas lama. Ditolak 409 DOCUMENT_NOT_REVISABLE bila
+        pengajuan terkunci atau jenis berkas tidak ditandai revisi (BC-07,
+        ONB-06).
       operationId: uploadApplicationDocument
       tags:
         - Onboarding
@@ -7963,6 +8896,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '409':
+          description: >-
+            409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
+            transisi status tak sah, stok tidak cukup).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INVALID_STATUS_TRANSITION
+                  message: Transisi status tidak diizinkan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: ''
         '413':
           description: 413 — Berkas melebihi batas ukuran (ONB-03 ≤5MB; foto produk ≤2MB).
           content:
@@ -7994,7 +8944,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Parameter Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -8036,7 +8986,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: u9bdj3EKrj3YPnvMiFjuG
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: u9bdj3EKrj3YPnvMiFjuG
+            scopes:
+              u9bdj3EKrj3YPnvMiFjuG:
+                bearerAuth: []
       x-apidog-folder: Onboarding
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166703-run
@@ -8236,15 +9198,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -8286,6 +9250,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -8293,6 +9260,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -8352,17 +9321,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/hapus-berkas-48166704e0.md -->
-# Hapus berkas
+## Hapus berkas
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -8471,7 +9441,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: bSocFGAn5mETsVIyFm4vj
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: bSocFGAn5mETsVIyFm4vj
+            scopes:
+              bSocFGAn5mETsVIyFm4vj:
+                bearerAuth: []
       x-apidog-folder: Onboarding
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166704-run
@@ -8598,15 +9580,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -8648,6 +9632,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -8655,6 +9642,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -8714,17 +9703,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/pratinjau-berkas-sendiri-48166705e0.md -->
-# Pratinjau berkas sendiri
+## Pratinjau berkas sendiri
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -8826,7 +9816,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 9se2xaYTzdlgjevwtV5CU
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 9se2xaYTzdlgjevwtV5CU
+            scopes:
+              9se2xaYTzdlgjevwtV5CU:
+                bearerAuth: []
       x-apidog-folder: Onboarding
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166705-run
@@ -8986,15 +9988,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -9036,6 +10040,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -9043,6 +10050,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -9102,17 +10111,488 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/profil-bisnis-merchant-48166706e0.md -->
-# Profil bisnis merchant
+## Cek rekening + nomor HP sebelum registrasi
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /onboarding/bank-account/check:
+    post:
+      summary: Cek rekening + nomor HP sebelum registrasi
+      deprecated: false
+      description: >-
+        Publik (tanpa token), dipakai langkah pertama pendaftaran di mobile
+        (ONB-13): apakah nomor rekening adalah rekening simulasi wondr yang
+        terdaftar, aktif, dan belum dipakai merchant lain, serta apakah nomor HP
+        cocok dengan HP yang terdaftar di rekening itu. Rate limit ketat per IP
+        (10 / 15 menit). Respons sengaja minimal (lihat BankAccountCheckResult).
+        Validasi final tetap di PUT /onboarding/application, submit, dan APPROVE
+        (ONB-12).
+      operationId: checkBankAccount
+      tags:
+        - Onboarding
+        - Onboarding
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BankAccountCheckRequest'
+      responses:
+        '200':
+          description: >-
+            Hasil pengecekan (termasuk NOT_FOUND / ALREADY_LINKED — bukan
+            galat).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BankAccountCheckResult'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '429':
+          description: >-
+            429 — Rate limit, batas kirim ulang OTP, atau akun terkunci
+            sementara (AUTH-02/06).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: RATE_LIMITED
+                  message: Terlalu banyak permintaan. Coba lagi nanti.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            Retry-After:
+              schema:
+                type: string
+          x-apidog-name: ''
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security: []
+      x-apidog-folder: Onboarding
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534872-run
+components:
+  schemas:
+    BankAccountCheckRequest:
+      type: object
+      required:
+        - accountNumber
+        - phone
+      additionalProperties: false
+      properties:
+        accountNumber:
+          type: string
+          pattern: ^[0-9]{6,20}$
+          description: Nomor rekening wondr yang akan dipakai sebagai rekening pencairan.
+        phone:
+          type: string
+          pattern: ^08[0-9]{8,13}$
+          description: Nomor HP calon merchant (format 08…).
+      x-apidog-orders:
+        - accountNumber
+        - phone
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    BankAccountCheckResult:
+      type: object
+      description: >-
+        Hasil cek rekening + nomor HP sebelum registrasi (ONB-13). Sengaja
+        minimal agar tidak bisa dipakai menebak data: nama pemegang hanya
+        dikirim (termasking) bila status VALID dan nomor HP cocok.
+      required:
+        - status
+        - phoneMatches
+        - holderNameMasked
+      properties:
+        status:
+          $ref: '#/components/schemas/BankAccountCheckStatus'
+        phoneMatches:
+          type: boolean
+          description: >-
+            Hanya untuk VALID. true/false = cocok/tidak dengan HP terdaftar;
+            null = rekening belum punya data HP (lewati pengecekan HP). Selain
+            VALID selalu null.
+          nullable: true
+        holderNameMasked:
+          type: string
+          description: Hanya bila VALID dan phoneMatches bukan false.
+          examples:
+            - RI*** LE*****
+          nullable: true
+      x-apidog-orders:
+        - status
+        - phoneMatches
+        - holderNameMasked
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    BankAccountCheckStatus:
+      type: string
+      description: >-
+        Hasil cek rekening sebelum registrasi (ONB-13). VALID = rekening
+        simulasi wondr terdaftar, aktif, dan belum dipakai merchant; NOT_FOUND =
+        tidak terdaftar atau nonaktif; ALREADY_LINKED = sudah dipakai merchant
+        lain.
+      enum:
+        - VALID
+        - NOT_FOUND
+        - ALREADY_LINKED
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Profil bisnis merchant
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -9208,7 +10688,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: w5PtthgQD2_eu2Y6IWQxX
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: w5PtthgQD2_eu2Y6IWQxX
+            scopes:
+              w5PtthgQD2_eu2Y6IWQxX:
+                bearerAuth: []
       x-apidog-folder: Merchant
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166706-run
@@ -9424,15 +10916,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -9474,6 +10968,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -9481,6 +10978,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -9540,17 +11039,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/daftar-pengajuan-verifikator-48166707e0.md -->
-# Daftar pengajuan (verifikator)
+## Daftar pengajuan (verifikator)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -9715,7 +11215,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: LOlWzfztyCzYl9FxAEdkB
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: LOlWzfztyCzYl9FxAEdkB
+            scopes:
+              LOlWzfztyCzYl9FxAEdkB:
+                bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166707-run
@@ -9958,15 +11470,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -10008,6 +11522,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -10015,6 +11532,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -10074,17 +11593,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/detail-pengajuan-verifikator-48166708e0.md -->
-# Detail pengajuan (verifikator)
+## Detail pengajuan (verifikator)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -10203,7 +11723,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: osakyOwJ3-DpIdHks6wgf
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: osakyOwJ3-DpIdHks6wgf
+            scopes:
+              osakyOwJ3-DpIdHks6wgf:
+                bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166708-run
@@ -10245,7 +11777,7 @@ components:
         revisionFields:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/RevisionField'
           description: Field/berkas yang harus direvisi saat NEED_REVISION (ONB-06).
         revisionDeadline:
           type: string
@@ -10289,6 +11821,34 @@ components:
         - createdAt
         - updatedAt
       x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
       x-apidog-folder: ''
     ApplicationStatusEvent:
       type: object
@@ -10443,7 +12003,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -10654,15 +12223,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -10704,6 +12275,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -10711,6 +12285,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -10770,17 +12346,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/kunci-pengajuan-untuk-ditinjau-48166709e0.md -->
-# Kunci pengajuan untuk ditinjau
+## Kunci pengajuan untuk ditinjau
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -10918,7 +12495,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: XiyU30sWG-WyKAyktmy-5
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: XiyU30sWG-WyKAyktmy-5
+            scopes:
+              XiyU30sWG-WyKAyktmy-5:
+                bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166709-run
@@ -10960,7 +12549,7 @@ components:
         revisionFields:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/RevisionField'
           description: Field/berkas yang harus direvisi saat NEED_REVISION (ONB-06).
         revisionDeadline:
           type: string
@@ -11004,6 +12593,34 @@ components:
         - createdAt
         - updatedAt
       x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
       x-apidog-folder: ''
     ApplicationStatusEvent:
       type: object
@@ -11158,7 +12775,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -11369,15 +12995,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -11419,6 +13047,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -11426,6 +13057,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -11485,17 +13118,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/lihat-berkas-kyc-verifikator-48166710e0.md -->
-# Lihat berkas KYC (verifikator)
+## Lihat berkas KYC (verifikator)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -11622,7 +13256,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: xcUwOdjW96vSW6Pc73UAH
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: xcUwOdjW96vSW6Pc73UAH
+            scopes:
+              xcUwOdjW96vSW6Pc73UAH:
+                bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166710-run
@@ -11782,15 +13428,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -11832,6 +13480,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -11839,6 +13490,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -11898,17 +13551,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/review-berkas-validinvalid-48166711e0.md -->
-# Review berkas (valid/invalid)
+## Review berkas (valid/invalid)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -12079,7 +13733,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: Q1u23fkJStT_Q-7Lffqy_
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: Q1u23fkJStT_Q-7Lffqy_
+            scopes:
+              Q1u23fkJStT_Q-7Lffqy_:
+                bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166711-run
@@ -12299,15 +13965,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -12349,6 +14017,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -12356,6 +14027,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -12415,17 +14088,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/keputusan-verifikator-48166712e0.md -->
-# Keputusan verifikator
+## Keputusan verifikator
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -12440,9 +14114,12 @@ paths:
       deprecated: false
       description: >-
         Approve / reject / minta revisi (BC-09). APPROVE menjalankan QR-01 dalam
-        satu transaksi (merchant ACTIVE + MID/NMID/kode + QRIS statis). Gagal
-        bila berkas belum ditinjau (DOCUMENTS_NOT_REVIEWED) atau transisi tak
-        sah (INVALID_STATUS_TRANSITION).
+        satu transaksi (merchant ACTIVE + MID/NMID/kode + QRIS statis + tautan
+        rekening simulasi wondr sebagai rekening pencairan). Gagal bila berkas
+        belum ditinjau (DOCUMENTS_NOT_REVIEWED), transisi tak sah
+        (INVALID_STATUS_TRANSITION), atau rekening simulasi tidak valid lagi
+        (ONB-12: BANK_ACCOUNT_NOT_FOUND / BANK_ACCOUNT_HOLDER_MISMATCH /
+        BANK_ACCOUNT_ALREADY_LINKED) — minta revisi field bankAccount.
       operationId: decideApplication
       tags:
         - Backoffice
@@ -12609,7 +14286,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 3Bjng1e7H19EFyvs_chea
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 3Bjng1e7H19EFyvs_chea
+            scopes:
+              3Bjng1e7H19EFyvs_chea:
+                bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166712-run
@@ -12635,8 +14324,8 @@ components:
           description: Wajib bila REJECT (ONB-10).
         revisionFields:
           type: array
-          items:
-            type: string
+          items: &ref_1
+            $ref: '#/components/schemas/RevisionField'
           description: Wajib bila REQUEST_REVISION (ONB-06).
         revisionDeadlineDays:
           type: integer
@@ -12650,6 +14339,34 @@ components:
         - revisionDeadlineDays
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
+      x-apidog-folder: ''
     Application:
       type: object
       required:
@@ -12661,7 +14378,7 @@ components:
         id:
           type: string
           format: uuid
-        status: &ref_1
+        status: &ref_2
           $ref: '#/components/schemas/ApplicationStatus'
         applicationNumber:
           type: string
@@ -12685,8 +14402,7 @@ components:
             $ref: '#/components/schemas/ApplicationStatusEvent'
         revisionFields:
           type: array
-          items:
-            type: string
+          items: *ref_1
           description: Field/berkas yang harus direvisi saat NEED_REVISION (ONB-06).
         revisionDeadline:
           type: string
@@ -12737,7 +14453,7 @@ components:
         - status
         - at
       properties:
-        status: *ref_1
+        status: *ref_2
         at:
           type: string
           format: date-time
@@ -12884,7 +14600,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -13095,15 +14820,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -13145,6 +14872,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -13152,6 +14882,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -13211,17 +14943,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/daftar-merchant-backoffice-48166713e0.md -->
-# Daftar merchant (backoffice)
+## Daftar merchant (backoffice)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -13364,7 +15097,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: fGBQ7nbD696Iaa3FgMO_j
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: fGBQ7nbD696Iaa3FgMO_j
+            scopes:
+              fGBQ7nbD696Iaa3FgMO_j:
+                bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166713-run
@@ -13590,15 +15335,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -13640,6 +15387,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -13647,6 +15397,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -13706,17 +15458,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/suspend-aktifkan-merchant-48166714e0.md -->
-# Suspend / aktifkan merchant
+## Suspend / aktifkan merchant
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -13898,7 +15651,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: zcOUE9fRzFKddXbvb1aeJ
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: zcOUE9fRzFKddXbvb1aeJ
+            scopes:
+              zcOUE9fRzFKddXbvb1aeJ:
+                bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166714-run
@@ -14129,15 +15894,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -14179,6 +15946,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -14186,6 +15956,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -14245,17 +16017,4381 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/qris-statis-merchant-48166715e0.md -->
-# QRIS statis merchant
+## Daftar rekening simulasi
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /backoffice/sim-accounts:
+    get:
+      summary: Daftar rekening simulasi
+      deprecated: false
+      description: Daftar rekening nasabah simulasi wondr (SIM-02). Hanya SUPER_ADMIN.
+      operationId: listSimAccounts
+      tags:
+        - Backoffice
+        - Backoffice
+      parameters:
+        - name: q
+          in: query
+          description: Cari nama nasabah, username, atau nomor rekening (persis).
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          description: Filter status rekening.
+          required: false
+          schema: &ref_1
+            $ref: '#/components/schemas/SimAccountStatus'
+        - name: page
+          in: query
+          description: Nomor halaman (mulai 1).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          description: Jumlah item per halaman.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar berpaginasi.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SimAccountListItem'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: epBh1T-xzjrEyp08Elzav
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: epBh1T-xzjrEyp08Elzav
+            scopes:
+              epBh1T-xzjrEyp08Elzav:
+                bearerAuth: []
+      x-apidog-folder: Backoffice
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534873-run
+components:
+  schemas:
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+    SimAccountListItem:
+      type: object
+      required:
+        - id
+        - accountNumber
+        - holderName
+        - username
+        - balance
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        accountNumber:
+          type: string
+        holderName:
+          type: string
+        username:
+          type: string
+        phone:
+          type: string
+          description: Nomor HP terdaftar di rekening (ONB-13).
+          nullable: true
+        balance:
+          type: integer
+        status: *ref_1
+        merchantName:
+          type: string
+          description: Nama usaha merchant yang memakai rekening ini.
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - accountNumber
+        - holderName
+        - username
+        - phone
+        - balance
+        - status
+        - merchantName
+        - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaginatedEnvelope:
+      type: object
+      description: >-
+        Envelope daftar berpaginasi. `data` = array item (kosong → `[]` dengan
+        status 200, bukan 404/null). Endpoint menspesialisasi `data` dengan
+        `allOf: [PaginatedEnvelope, { properties: { data: { type: array, items:
+        <Schema> } } }]`.
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+      x-apidog-orders:
+        - data
+        - meta
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaginationMeta:
+      type: object
+      description: >-
+        Metadata paginasi offset (query `page` & `size`; `perPage` = `size`
+        efektif, maks 100).
+      required:
+        - page
+        - perPage
+        - total
+        - totalPages
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          examples:
+            - 1
+        perPage:
+          type: integer
+          minimum: 1
+          maximum: 100
+          examples:
+            - 20
+        total:
+          type: integer
+          minimum: 0
+          examples:
+            - 57
+        totalPages:
+          type: integer
+          minimum: 0
+          examples:
+            - 3
+      x-apidog-orders:
+        - page
+        - perPage
+        - total
+        - totalPages
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Tambah akun & rekening nasabah simulasi
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /backoffice/sim-accounts:
+    post:
+      summary: Tambah akun & rekening nasabah simulasi
+      deprecated: false
+      description: >-
+        Membuat akun NASABAH + rekening simulasi seolah-olah nasabah sudah punya
+        rekening BNI (SIM-01). Nomor rekening dibuat otomatis bila kosong. Saldo
+        awal > 0 dicatat sebagai mutasi OPENING_BALANCE. Hanya SUPER_ADMIN.
+      operationId: createSimAccount
+      tags:
+        - Backoffice
+        - Backoffice
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimAccountCreateRequest'
+      responses:
+        '201':
+          description: Rekening dibuat.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SimAccountAdmin'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            Location:
+              schema:
+                type: string
+          x-apidog-name: Created
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '409':
+          description: >-
+            409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
+            transisi status tak sah, stok tidak cukup).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INVALID_STATUS_TRANSITION
+                  message: Transisi status tidak diizinkan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: ''
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: yl6_Q-OHrQDNLRwf7GSn6
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: yl6_Q-OHrQDNLRwf7GSn6
+            scopes:
+              yl6_Q-OHrQDNLRwf7GSn6:
+                bearerAuth: []
+      x-apidog-folder: Backoffice
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534874-run
+components:
+  schemas:
+    SimAccountCreateRequest:
+      type: object
+      required:
+        - name
+        - username
+        - password
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Nama nasabah sekaligus nama pemegang rekening (BC-03).
+        username:
+          type: string
+          pattern: ^[a-z0-9._]{4,50}$
+          description: >-
+            Unik global (dibandingkan dengan username kasir juga). Huruf kecil,
+            angka, titik, garis bawah.
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: Password awal; huruf + angka. Wajib diganti saat login pertama.
+        accountNumber:
+          type: string
+          pattern: ^[0-9]{10}$
+          description: Opsional; 10 digit. Kosong = dibuat otomatis.
+        phone:
+          type: string
+          pattern: ^08[0-9]{8,13}$
+          description: >-
+            Nomor HP yang terdaftar di rekening (format 08…), dicocokkan saat
+            cek rekening sebelum registrasi (ONB-13). Disarankan diisi.
+        initialBalance:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+          default: 0
+          description: Saldo awal (dicatat sebagai mutasi OPENING_BALANCE).
+      x-apidog-orders:
+        - name
+        - username
+        - password
+        - accountNumber
+        - phone
+        - initialBalance
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountAdmin:
+      type: object
+      description: Detail rekening simulasi untuk SUPER_ADMIN (SIM-02).
+      required:
+        - id
+        - userId
+        - accountNumber
+        - holderName
+        - username
+        - balance
+        - status
+        - mustChangePassword
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+          description: Akun NASABAH pemilik rekening.
+        accountNumber:
+          type: string
+        holderName:
+          type: string
+        username:
+          type: string
+        phone:
+          type: string
+          description: Nomor HP terdaftar di rekening (ONB-13).
+          nullable: true
+        balance:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SimAccountStatus'
+        mustChangePassword:
+          type: boolean
+        merchant:
+          oneOf:
+            - $ref: '#/components/schemas/SimAccountMerchantRef'
+            - type: 'null'
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - userId
+        - accountNumber
+        - holderName
+        - username
+        - phone
+        - balance
+        - status
+        - mustChangePassword
+        - merchant
+        - lastLoginAt
+        - createdAt
+        - updatedAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountMerchantRef:
+      type: object
+      description: Merchant yang memakai rekening ini sebagai rekening pencairan (BC-45).
+      required:
+        - id
+        - businessName
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessName:
+          type: string
+        merchantCode:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/MerchantStatus'
+      x-apidog-orders:
+        - id
+        - businessName
+        - merchantCode
+        - status
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    MerchantStatus:
+      type: string
+      description: >-
+        Status operasional merchant setelah APPROVED (BC-04). SUSPENDED hanya
+        dari backoffice.
+      enum:
+        - ACTIVE
+        - SUSPENDED
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Detail rekening simulasi
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /backoffice/sim-accounts/{accountId}:
+    get:
+      summary: Detail rekening simulasi
+      deprecated: false
+      description: >-
+        Saldo, status, akun nasabah, dan merchant yang memakai rekening ini
+        (SIM-02). Hanya SUPER_ADMIN.
+      operationId: getSimAccount
+      tags:
+        - Backoffice
+        - Backoffice
+      parameters:
+        - name: accountId
+          in: path
+          description: ID rekening simulasi (UUID).
+          required: true
+          example: ''
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detail rekening.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SimAccountAdmin'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: xw23Ayc7JXpp33cwRgJuo
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: xw23Ayc7JXpp33cwRgJuo
+            scopes:
+              xw23Ayc7JXpp33cwRgJuo:
+                bearerAuth: []
+      x-apidog-folder: Backoffice
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534875-run
+components:
+  schemas:
+    SimAccountAdmin:
+      type: object
+      description: Detail rekening simulasi untuk SUPER_ADMIN (SIM-02).
+      required:
+        - id
+        - userId
+        - accountNumber
+        - holderName
+        - username
+        - balance
+        - status
+        - mustChangePassword
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+          description: Akun NASABAH pemilik rekening.
+        accountNumber:
+          type: string
+        holderName:
+          type: string
+        username:
+          type: string
+        phone:
+          type: string
+          description: Nomor HP terdaftar di rekening (ONB-13).
+          nullable: true
+        balance:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SimAccountStatus'
+        mustChangePassword:
+          type: boolean
+        merchant:
+          oneOf:
+            - $ref: '#/components/schemas/SimAccountMerchantRef'
+            - type: 'null'
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - userId
+        - accountNumber
+        - holderName
+        - username
+        - phone
+        - balance
+        - status
+        - mustChangePassword
+        - merchant
+        - lastLoginAt
+        - createdAt
+        - updatedAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountMerchantRef:
+      type: object
+      description: Merchant yang memakai rekening ini sebagai rekening pencairan (BC-45).
+      required:
+        - id
+        - businessName
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessName:
+          type: string
+        merchantCode:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/MerchantStatus'
+      x-apidog-orders:
+        - id
+        - businessName
+        - merchantCode
+        - status
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    MerchantStatus:
+      type: string
+      description: >-
+        Status operasional merchant setelah APPROVED (BC-04). SUSPENDED hanya
+        dari backoffice.
+      enum:
+        - ACTIVE
+        - SUSPENDED
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Ubah rekening simulasi
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /backoffice/sim-accounts/{accountId}:
+    patch:
+      summary: Ubah rekening simulasi
+      deprecated: false
+      description: >-
+        Ubah nama (hanya bila belum dipakai merchant) dan/atau status
+        ACTIVE/INACTIVE (SIM-03). INACTIVE juga menonaktifkan login nasabah dan
+        mencabut sesinya. Hanya SUPER_ADMIN.
+      operationId: updateSimAccount
+      tags:
+        - Backoffice
+        - Backoffice
+      parameters:
+        - name: accountId
+          in: path
+          description: ID rekening simulasi (UUID).
+          required: true
+          example: ''
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimAccountUpdateRequest'
+      responses:
+        '200':
+          description: Rekening diperbarui.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SimAccountAdmin'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '409':
+          description: >-
+            409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
+            transisi status tak sah, stok tidak cukup).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INVALID_STATUS_TRANSITION
+                  message: Transisi status tidak diizinkan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: ''
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 3gh_nhT7qwnFkVnqkvj7c
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 3gh_nhT7qwnFkVnqkvj7c
+            scopes:
+              3gh_nhT7qwnFkVnqkvj7c:
+                bearerAuth: []
+      x-apidog-folder: Backoffice
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534876-run
+components:
+  schemas:
+    SimAccountUpdateRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Hanya bila rekening belum dipakai merchant (SIM-03).
+        phone:
+          type: string
+          pattern: ^08[0-9]{8,13}$
+          description: Ubah nomor HP terdaftar (ONB-13).
+        status: &ref_1
+          $ref: '#/components/schemas/SimAccountStatus'
+      x-apidog-orders:
+        - name
+        - phone
+        - status
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+    SimAccountAdmin:
+      type: object
+      description: Detail rekening simulasi untuk SUPER_ADMIN (SIM-02).
+      required:
+        - id
+        - userId
+        - accountNumber
+        - holderName
+        - username
+        - balance
+        - status
+        - mustChangePassword
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+          description: Akun NASABAH pemilik rekening.
+        accountNumber:
+          type: string
+        holderName:
+          type: string
+        username:
+          type: string
+        phone:
+          type: string
+          description: Nomor HP terdaftar di rekening (ONB-13).
+          nullable: true
+        balance:
+          type: integer
+        status: *ref_1
+        mustChangePassword:
+          type: boolean
+        merchant:
+          oneOf:
+            - $ref: '#/components/schemas/SimAccountMerchantRef'
+            - type: 'null'
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - userId
+        - accountNumber
+        - holderName
+        - username
+        - phone
+        - balance
+        - status
+        - mustChangePassword
+        - merchant
+        - lastLoginAt
+        - createdAt
+        - updatedAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountMerchantRef:
+      type: object
+      description: Merchant yang memakai rekening ini sebagai rekening pencairan (BC-45).
+      required:
+        - id
+        - businessName
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessName:
+          type: string
+        merchantCode:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/MerchantStatus'
+      x-apidog-orders:
+        - id
+        - businessName
+        - merchantCode
+        - status
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    MerchantStatus:
+      type: string
+      description: >-
+        Status operasional merchant setelah APPROVED (BC-04). SUSPENDED hanya
+        dari backoffice.
+      enum:
+        - ACTIVE
+        - SUSPENDED
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Reset password nasabah
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /backoffice/sim-accounts/{accountId}/reset-password:
+    post:
+      summary: Reset password nasabah
+      deprecated: false
+      description: >-
+        Set password baru; nasabah wajib menggantinya saat login berikutnya dan
+        semua sesinya dicabut (SIM-03). Hanya SUPER_ADMIN.
+      operationId: resetSimAccountPassword
+      tags:
+        - Backoffice
+        - Backoffice
+      parameters:
+        - name: accountId
+          in: path
+          description: ID rekening simulasi (UUID).
+          required: true
+          example: ''
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimAccountResetPasswordRequest'
+      responses:
+        '204':
+          description: Password direset.
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: No Content
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: blAFbvjfBtgR7b8tDHT8E
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: blAFbvjfBtgR7b8tDHT8E
+            scopes:
+              blAFbvjfBtgR7b8tDHT8E:
+                bearerAuth: []
+      x-apidog-folder: Backoffice
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534877-run
+components:
+  schemas:
+    SimAccountResetPasswordRequest:
+      type: object
+      required:
+        - newPassword
+      additionalProperties: false
+      properties:
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: Wajib diganti nasabah saat login berikutnya.
+      x-apidog-orders:
+        - newPassword
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Mutasi rekening simulasi (admin)
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /backoffice/sim-accounts/{accountId}/mutations:
+    get:
+      summary: Mutasi rekening simulasi (admin)
+      deprecated: false
+      description: >-
+        Mutasi kredit rekening (saldo awal & settlement), terbaru dulu (SIM-02).
+        Hanya SUPER_ADMIN.
+      operationId: listSimAccountMutations
+      tags:
+        - Backoffice
+        - Backoffice
+      parameters:
+        - name: accountId
+          in: path
+          description: ID rekening simulasi (UUID).
+          required: true
+          example: ''
+          schema:
+            type: string
+            format: uuid
+        - name: dateFrom
+          in: query
+          description: >-
+            Batas awal (inklusif), ISO 8601 tanggal/waktu. Batas hari dihitung
+            WIB (BC-38).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-01'
+        - name: dateTo
+          in: query
+          description: >-
+            Batas akhir (inklusif), ISO 8601 tanggal/waktu. Rentang maksimum 6
+            bulan (BC-39).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-07'
+        - name: page
+          in: query
+          description: Nomor halaman (mulai 1).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          description: Jumlah item per halaman.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar berpaginasi.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SimAccountMutation'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: VpXh_1RmgwgXsFsARLyoJ
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: VpXh_1RmgwgXsFsARLyoJ
+            scopes:
+              VpXh_1RmgwgXsFsARLyoJ:
+                bearerAuth: []
+      x-apidog-folder: Backoffice
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534878-run
+components:
+  schemas:
+    SimAccountMutation:
+      type: object
+      required:
+        - id
+        - type
+        - amount
+        - balanceAfter
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/SimMutationType'
+        amount:
+          type: integer
+          description: Nominal kredit (selalu positif).
+        balanceAfter:
+          type: integer
+        description:
+          type: string
+          nullable: true
+        settlementId:
+          type: string
+          format: uuid
+          nullable: true
+        merchantName:
+          type: string
+          description: Merchant asal dana (mutasi SETTLEMENT).
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - type
+        - amount
+        - balanceAfter
+        - description
+        - settlementId
+        - merchantName
+        - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimMutationType:
+      type: string
+      description: >-
+        Jenis mutasi rekening simulasi (BC-45). Keduanya kredit (menambah
+        saldo).
+      enum:
+        - OPENING_BALANCE
+        - SETTLEMENT
+      x-apidog-folder: ''
+    PaginatedEnvelope:
+      type: object
+      description: >-
+        Envelope daftar berpaginasi. `data` = array item (kosong → `[]` dengan
+        status 200, bukan 404/null). Endpoint menspesialisasi `data` dengan
+        `allOf: [PaginatedEnvelope, { properties: { data: { type: array, items:
+        <Schema> } } }]`.
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+      x-apidog-orders:
+        - data
+        - meta
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaginationMeta:
+      type: object
+      description: >-
+        Metadata paginasi offset (query `page` & `size`; `perPage` = `size`
+        efektif, maks 100).
+      required:
+        - page
+        - perPage
+        - total
+        - totalPages
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          examples:
+            - 1
+        perPage:
+          type: integer
+          minimum: 1
+          maximum: 100
+          examples:
+            - 20
+        total:
+          type: integer
+          minimum: 0
+          examples:
+            - 57
+        totalPages:
+          type: integer
+          minimum: 0
+          examples:
+            - 3
+      x-apidog-orders:
+        - page
+        - perPage
+        - total
+        - totalPages
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Daftar semua settlement
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /backoffice/settlements:
+    get:
+      summary: Daftar semua settlement
+      deprecated: false
+      description: Settlement seluruh merchant, terbaru dulu (STL-05). Hanya SUPER_ADMIN.
+      operationId: listAllSettlements
+      tags:
+        - Backoffice
+        - Backoffice
+      parameters:
+        - name: merchantId
+          in: query
+          description: Filter merchant (UUID).
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          description: Filter status settlement.
+          required: false
+          schema: &ref_1
+            $ref: '#/components/schemas/SettlementStatus'
+        - name: dateFrom
+          in: query
+          description: >-
+            Batas awal (inklusif), ISO 8601 tanggal/waktu. Batas hari dihitung
+            WIB (BC-38).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-01'
+        - name: dateTo
+          in: query
+          description: >-
+            Batas akhir (inklusif), ISO 8601 tanggal/waktu. Rentang maksimum 6
+            bulan (BC-39).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-07'
+        - name: page
+          in: query
+          description: Nomor halaman (mulai 1).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          description: Jumlah item per halaman.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar berpaginasi.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SettlementListItem'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: wx4Ksg-FS5KuuVy5T1N8W
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: wx4Ksg-FS5KuuVy5T1N8W
+            scopes:
+              wx4Ksg-FS5KuuVy5T1N8W:
+                bearerAuth: []
+      x-apidog-folder: Backoffice
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534879-run
+components:
+  schemas:
+    SettlementStatus:
+      type: string
+      description: >-
+        Status settlement simulasi (STL-02/03). SUCCESS = dana bersih
+        dikreditkan ke rekening simulasi; FAILED = rekening tidak ada/nonaktif,
+        pembayaran tetap belum disettle dan ikut siklus berikutnya.
+      enum:
+        - SUCCESS
+        - FAILED
+      x-apidog-folder: ''
+    SettlementListItem:
+      type: object
+      required:
+        - id
+        - merchantId
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        merchantId:
+          type: string
+          format: uuid
+        merchantName:
+          type: string
+        status: *ref_1
+        periodStart:
+          type: string
+          format: date-time
+          description: Awal siklus (siklus sebelumnya / merchant aktif).
+        periodEnd:
+          type: string
+          format: date-time
+          description: Waktu proses (batas pembayaran yang dicakup).
+        transactionCount:
+          type: integer
+        grossAmount:
+          type: integer
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+          description: grossAmount − mdrAmount (STL-02).
+        accountNumberMasked:
+          type: string
+          examples:
+            - 1234**7890
+          nullable: true
+        accountHolderName:
+          type: string
+          nullable: true
+        failureReason:
+          type: string
+          description: Terisi bila FAILED (STL-03).
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Waktu settlement diproses.
+      x-apidog-orders:
+        - id
+        - merchantId
+        - merchantName
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - accountNumberMasked
+        - accountHolderName
+        - failureReason
+        - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaginatedEnvelope:
+      type: object
+      description: >-
+        Envelope daftar berpaginasi. `data` = array item (kosong → `[]` dengan
+        status 200, bukan 404/null). Endpoint menspesialisasi `data` dengan
+        `allOf: [PaginatedEnvelope, { properties: { data: { type: array, items:
+        <Schema> } } }]`.
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+      x-apidog-orders:
+        - data
+        - meta
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaginationMeta:
+      type: object
+      description: >-
+        Metadata paginasi offset (query `page` & `size`; `perPage` = `size`
+        efektif, maks 100).
+      required:
+        - page
+        - perPage
+        - total
+        - totalPages
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          examples:
+            - 1
+        perPage:
+          type: integer
+          minimum: 1
+          maximum: 100
+          examples:
+            - 20
+        total:
+          type: integer
+          minimum: 0
+          examples:
+            - 57
+        totalPages:
+          type: integer
+          minimum: 0
+          examples:
+            - 3
+      x-apidog-orders:
+        - page
+        - perPage
+        - total
+        - totalPages
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Jalankan settlement sekarang
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /backoffice/settlements/run:
+    post:
+      summary: Jalankan settlement sekarang
+      deprecated: false
+      description: >-
+        Settlement manual untuk demo (STL-05): memproses satu merchant atau
+        semua merchant ACTIVE saat itu juga tanpa menunggu jadwal berikutnya (5x
+        sehari). Aman dijalankan ganda — pembayaran yang sudah disettle tidak
+        dikredit ulang (BC-42). Laporan email & notifikasi dikirim setelah
+        commit (NOTIF-06). Hanya SUPER_ADMIN.
+      operationId: runSettlement
+      tags:
+        - Backoffice
+        - Backoffice
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettlementRunRequest'
+      responses:
+        '200':
+          description: Ringkasan hasil proses.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SettlementRunResult'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 5C2mH-XDBa0I0Nw-5KefT
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 5C2mH-XDBa0I0Nw-5KefT
+            scopes:
+              5C2mH-XDBa0I0Nw-5KefT:
+                bearerAuth: []
+      x-apidog-folder: Backoffice
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534880-run
+components:
+  schemas:
+    SettlementRunRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        merchantId:
+          type: string
+          format: uuid
+          description: Kosong = semua merchant ACTIVE.
+      x-apidog-orders:
+        - merchantId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SettlementRunResult:
+      type: object
+      required:
+        - merchantsChecked
+        - succeeded
+        - failed
+        - skipped
+      properties:
+        merchantsChecked:
+          type: integer
+        succeeded:
+          type: integer
+          description: Settlement SUCCESS yang dibuat.
+        failed:
+          type: integer
+          description: Settlement FAILED yang dicatat.
+        skipped:
+          type: integer
+          description: Merchant tanpa pembayaran baru / sedang diproses instance lain.
+        settlementIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      x-apidog-orders:
+        - merchantsChecked
+        - succeeded
+        - failed
+        - skipped
+        - settlementIds
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## QRIS statis merchant
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -14351,7 +20487,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: c8x3nuBCVOR4aqeFX1S8Z
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: c8x3nuBCVOR4aqeFX1S8Z
+            scopes:
+              c8x3nuBCVOR4aqeFX1S8Z:
+                bearerAuth: []
       x-apidog-folder: QRIS
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166715-run
@@ -14520,15 +20668,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -14570,6 +20720,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -14577,6 +20730,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -14636,17 +20791,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/unduh-qris-statis-pdf-siap-cetak-48166716e0.md -->
-# Unduh QRIS statis (PDF siap cetak)
+## Unduh QRIS statis (PDF siap cetak)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -14733,7 +20889,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: g98a0D1L5Xb4q84cD1dKM
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: g98a0D1L5Xb4q84cD1dKM
+            scopes:
+              g98a0D1L5Xb4q84cD1dKM:
+                bearerAuth: []
       x-apidog-folder: QRIS
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166716-run
@@ -14860,15 +21028,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -14910,6 +21080,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -14917,6 +21090,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -14976,17 +21151,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/terima-pembayaran-qris-dinamis-48166717e0.md -->
-# Terima Pembayaran (QRIS dinamis)
+## Terima Pembayaran (QRIS dinamis)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -15129,7 +21305,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: ECu5QNTHVGCveQJJc69wG
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: ECu5QNTHVGCveQJJc69wG
+            scopes:
+              ECu5QNTHVGCveQJJc69wG:
+                bearerAuth: []
       x-apidog-folder: QRIS
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166717-run
@@ -15336,15 +21524,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -15386,6 +21576,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -15393,6 +21586,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -15452,17 +21647,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/mutasi-pembayaran-48166718e0.md -->
-# Mutasi pembayaran
+## Mutasi pembayaran
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -15637,7 +21833,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: N3NLslngxG7TIv-ca7qKw
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: N3NLslngxG7TIv-ca7qKw
+            scopes:
+              N3NLslngxG7TIv-ca7qKw:
+                bearerAuth: []
       x-apidog-folder: Payments
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166718-run
@@ -15887,15 +22095,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -15937,6 +22147,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -15944,6 +22157,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -16003,17 +22218,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/detail-pembayaran-48166719e0.md -->
-# Detail pembayaran
+## Detail pembayaran
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -16117,7 +22333,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 6GbFmvxn7DIMKvcIrMpDN
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 6GbFmvxn7DIMKvcIrMpDN
+            scopes:
+              6GbFmvxn7DIMKvcIrMpDN:
+                bearerAuth: []
       x-apidog-folder: Payments
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166719-run
@@ -16171,6 +22399,13 @@ components:
           type: string
           format: date-time
           nullable: true
+        settlementId:
+          type: string
+          format: uuid
+          description: >-
+            Settlement yang mencakup pembayaran ini; null = belum dicairkan
+            (STL-02).
+          nullable: true
       x-apidog-orders:
         - id
         - source
@@ -16184,6 +22419,7 @@ components:
         - mdr
         - createdAt
         - completedAt
+        - settlementId
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     MdrEstimate:
@@ -16370,15 +22606,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -16420,6 +22658,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -16427,6 +22668,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -16486,17 +22729,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cek-pembayaran-manual-48166720e0.md -->
-# Cek pembayaran manual
+## Cek pembayaran manual
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -16630,7 +22874,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Gateway Timeout
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: mKiMSfVnoahVgX6GgZ6-D
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: mKiMSfVnoahVgX6GgZ6-D
+            scopes:
+              mKiMSfVnoahVgX6GgZ6-D:
+                bearerAuth: []
       x-apidog-folder: Payments
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166720-run
@@ -16806,15 +23062,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -16856,6 +23114,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -16863,6 +23124,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -16922,17 +23185,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/batalkan-pembayaran-pending-48166721e0.md -->
-# Batalkan pembayaran PENDING
+## Batalkan pembayaran PENDING
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -17053,7 +23317,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 2yHqBnpfXZFToA4J2U3zU
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 2yHqBnpfXZFToA4J2U3zU
+            scopes:
+              2yHqBnpfXZFToA4J2U3zU:
+                bearerAuth: []
       x-apidog-folder: Payments
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166721-run
@@ -17107,6 +23383,13 @@ components:
           type: string
           format: date-time
           nullable: true
+        settlementId:
+          type: string
+          format: uuid
+          description: >-
+            Settlement yang mencakup pembayaran ini; null = belum dicairkan
+            (STL-02).
+          nullable: true
       x-apidog-orders:
         - id
         - source
@@ -17120,6 +23403,7 @@ components:
         - mdr
         - createdAt
         - completedAt
+        - settlementId
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     MdrEstimate:
@@ -17306,15 +23590,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -17356,6 +23642,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -17363,6 +23652,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -17422,17 +23713,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/terbitkan-token-b2b-snap-48166722e0.md -->
-# Terbitkan token B2B (SNAP)
+## Terbitkan token B2B (SNAP)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -17479,12 +23771,22 @@ paths:
               schema:
                 type: string
           x-apidog-name: OK
+        '400':
+          description: Format/field wajib salah (4007301/4007302).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/SnapNotificationResponse'
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
         '401':
           description: Tanda tangan/klien tidak valid (SNAP).
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/SnapNotificationResponse'
+              schema: *ref_0
           headers:
             X-Request-Id:
               schema:
@@ -17494,14 +23796,14 @@ paths:
         - Combination: []
           x-apidog:
             schemeGroups:
-              - id: 4rokSYra9VeHzmCEdV5ZD
+              - id: eeKMcXuKdShJ1bwyF39GG
                 schemeIds:
                   - Combination
             required: true
             use:
-              id: 4rokSYra9VeHzmCEdV5ZD
+              id: eeKMcXuKdShJ1bwyF39GG
             scopes:
-              4rokSYra9VeHzmCEdV5ZD:
+              eeKMcXuKdShJ1bwyF39GG:
                 snapClientKey: []
                 snapTimestamp: []
                 snapSignature: []
@@ -17611,17 +23913,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/notifikasi-pembayaran-snap-48166723e0.md -->
-# Notifikasi pembayaran (SNAP)
+## Notifikasi pembayaran (SNAP)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -17831,17 +24134,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/status-modul-pos-48166724e0.md -->
-# Status modul POS
+## Status modul POS
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -17909,6 +24213,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -17926,7 +24247,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: e80nFoUNtjrxSgLn-Uz1n
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: e80nFoUNtjrxSgLn-Uz1n
+            scopes:
+              e80nFoUNtjrxSgLn-Uz1n:
+                bearerAuth: []
       x-apidog-folder: POS - Feature
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166724-run
@@ -18068,15 +24401,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -18118,6 +24453,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -18125,6 +24463,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -18184,17 +24524,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/aktifkan-modul-pos-48166725e0.md -->
-# Aktifkan modul POS
+## Aktifkan modul POS
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -18297,7 +24638,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: s9NbDTRMFPtWuNlVU4s8C
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: s9NbDTRMFPtWuNlVU4s8C
+            scopes:
+              s9NbDTRMFPtWuNlVU4s8C:
+                bearerAuth: []
       x-apidog-folder: POS - Feature
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166725-run
@@ -18439,15 +24792,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -18489,6 +24844,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -18496,6 +24854,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -18555,17 +24915,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/nonaktifkan-modul-pos-48166726e0.md -->
-# Nonaktifkan modul POS
+## Nonaktifkan modul POS
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -18685,7 +25046,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: ecufFdL2gHmmBIpNleRq_
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: ecufFdL2gHmmBIpNleRq_
+            scopes:
+              ecufFdL2gHmmBIpNleRq_:
+                bearerAuth: []
       x-apidog-folder: POS - Feature
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166726-run
@@ -18827,15 +25200,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -18877,6 +25252,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -18884,6 +25262,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -18943,17 +25323,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/daftar-kategori-48166727e0.md -->
-# Daftar kategori
+## Daftar kategori
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -19015,6 +25396,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -19032,7 +25430,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: YC9Ud20qnEaGIG7F4Kzt0
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: YC9Ud20qnEaGIG7F4Kzt0
+            scopes:
+              YC9Ud20qnEaGIG7F4Kzt0:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166727-run
@@ -19197,15 +25607,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -19247,6 +25659,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -19254,6 +25669,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -19313,17 +25730,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/buat-kategori-48166728e0.md -->
-# Buat kategori
+## Buat kategori
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -19406,6 +25824,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '409':
           description: >-
             409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
@@ -19422,7 +25857,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Parameter Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -19464,7 +25899,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: mF7XN5nre40LcsJ-r13iT
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: mF7XN5nre40LcsJ-r13iT
+            scopes:
+              mF7XN5nre40LcsJ-r13iT:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166728-run
@@ -19644,15 +26091,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -19694,6 +26143,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -19701,6 +26153,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -19760,17 +26214,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/ubah-kategori-48166729e0.md -->
-# Ubah kategori
+## Ubah kategori
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -19858,6 +26313,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -19891,7 +26363,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Parameter Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -19933,7 +26405,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 0mz5wj1oM3w5yp0dMTP9b
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 0mz5wj1oM3w5yp0dMTP9b
+            scopes:
+              0mz5wj1oM3w5yp0dMTP9b:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166729-run
@@ -20113,15 +26597,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -20163,6 +26649,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -20170,6 +26659,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -20229,17 +26720,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/hapus-kategori-48166730e0.md -->
-# Hapus kategori
+## Hapus kategori
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -20295,6 +26787,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -20328,7 +26837,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Server Error
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -20346,7 +26855,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: z2X17KQU4ET49gjmGLTvj
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: z2X17KQU4ET49gjmGLTvj
+            scopes:
+              z2X17KQU4ET49gjmGLTvj:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166730-run
@@ -20473,15 +26994,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -20523,6 +27046,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -20530,6 +27056,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -20589,17 +27117,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/daftar-produk-48166731e0.md -->
-# Daftar produk
+## Daftar produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -20697,6 +27226,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -20738,7 +27284,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: oQeJFJZ5Svzn3_JqpOCXs
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: oQeJFJZ5Svzn3_JqpOCXs
+            scopes:
+              oQeJFJZ5Svzn3_JqpOCXs:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166731-run
@@ -21028,15 +27586,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -21078,6 +27638,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -21085,6 +27648,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -21144,17 +27709,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/buat-produk-48166732e0.md -->
-# Buat produk
+## Buat produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -21237,6 +27803,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '409':
           description: >-
             409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
@@ -21253,7 +27836,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Parameter Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -21295,7 +27878,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: x2dG2ojqtYQgYbKwXrFX-
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: x2dG2ojqtYQgYbKwXrFX-
+            scopes:
+              x2dG2ojqtYQgYbKwXrFX-:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166732-run
@@ -21315,28 +27910,40 @@ components:
           format: uuid
         name:
           type: string
+          minLength: 1
+          maxLength: 150
+          pattern: \S
         sku:
           type: string
+          maxLength: 50
         sellPrice:
           type: integer
           minimum: 1
+          maximum: 999999999999
         costPrice:
           type: integer
           minimum: 0
+          maximum: 999999999999
         unit:
           type: string
+          minLength: 1
+          maxLength: 20
+          pattern: \S
         description:
           type: string
+          maxLength: 1000
         unlimitedStock:
           type: boolean
           default: false
         initialStock:
           type: integer
           minimum: 0
+          maximum: 9999999999
           description: Stok awal saat create (PRD-04).
         minStockThreshold:
           type: integer
           minimum: 0
+          maximum: 9999999999
       x-apidog-orders:
         - categoryId
         - name
@@ -21587,15 +28194,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -21637,6 +28246,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -21644,6 +28256,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -21703,17 +28317,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/impor-produk-via-csv-web-48166733e0.md -->
-# Impor produk via CSV (web)
+## Impor produk via CSV (web)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -21727,8 +28342,9 @@ paths:
       summary: Impor produk via CSV (web)
       deprecated: false
       description: >-
-        Template disediakan; baris gagal dilaporkan tanpa membatalkan yang valid
-        (PRD-09).
+        Kolom wajib CSV: categoryId, name, sellPrice, unit. Kolom opsional: sku,
+        costPrice, description, unlimitedStock, initialStock, minStockThreshold.
+        Baris gagal dilaporkan tanpa membatalkan baris valid (PRD-09).
       operationId: importProductsCsv
       tags:
         - POS - Catalog
@@ -21802,6 +28418,38 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '413':
+          description: 413 — Berkas melebihi batas ukuran (ONB-03 ≤5MB; foto produk ≤2MB).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FILE_TOO_LARGE
+                  message: Ukuran berkas maksimum 5MB.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
         '415':
           description: >-
             415 — Content-Type request atau tipe berkas tidak didukung (hanya
@@ -21818,7 +28466,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Server Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -21860,7 +28508,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: beJGAq4Uc5Trxj9GWbcfA
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: beJGAq4Uc5Trxj9GWbcfA
+            scopes:
+              beJGAq4Uc5Trxj9GWbcfA:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166733-run
@@ -22035,15 +28695,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -22085,6 +28747,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -22092,6 +28757,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -22151,17 +28818,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/detail-produk-48166734e0.md -->
-# Detail produk
+## Detail produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -22263,7 +28931,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 1s7ofwntFnRgp9wtoLhJE
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 1s7ofwntFnRgp9wtoLhJE
+            scopes:
+              1s7ofwntFnRgp9wtoLhJE:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166734-run
@@ -22506,15 +29186,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -22556,6 +29238,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -22563,6 +29248,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -22622,17 +29309,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/ubah-produk-48166735e0.md -->
-# Ubah produk
+## Ubah produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -22646,8 +29334,9 @@ paths:
       summary: Ubah produk
       deprecated: false
       description: >-
-        Ubah data produk. Perubahan tidak memengaruhi order, struk, atau riwayat
-        yang sudah ada (BC-24).
+        Ubah field yang dikirim saja; field lain tetap. initialStock hanya
+        berlaku saat create. Perubahan tidak memengaruhi order, struk, atau
+        riwayat yang sudah ada (BC-24).
       operationId: updateProduct
       tags:
         - POS - Catalog
@@ -22665,7 +29354,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProductRequest'
+              $ref: '#/components/schemas/ProductUpdateRequest'
       responses:
         '200':
           description: Produk diubah.
@@ -22722,6 +29411,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -22755,7 +29461,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Parameter Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -22797,19 +29503,27 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: jQwl7hEQCvHvopBRumc4c
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: jQwl7hEQCvHvopBRumc4c
+            scopes:
+              jQwl7hEQCvHvopBRumc4c:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166735-run
 components:
   schemas:
-    ProductRequest:
+    ProductUpdateRequest:
       type: object
-      required:
-        - categoryId
-        - name
-        - sellPrice
-        - unit
+      minProperties: 1
       additionalProperties: false
       properties:
         categoryId:
@@ -22817,28 +29531,38 @@ components:
           format: uuid
         name:
           type: string
+          minLength: 1
+          maxLength: 150
+          pattern: \S
         sku:
           type: string
+          maxLength: 50
+          nullable: true
         sellPrice:
           type: integer
           minimum: 1
+          maximum: 999999999999
         costPrice:
           type: integer
           minimum: 0
+          maximum: 999999999999
+          nullable: true
         unit:
           type: string
+          minLength: 1
+          maxLength: 20
+          pattern: \S
         description:
           type: string
+          maxLength: 1000
+          nullable: true
         unlimitedStock:
           type: boolean
-          default: false
-        initialStock:
-          type: integer
-          minimum: 0
-          description: Stok awal saat create (PRD-04).
         minStockThreshold:
           type: integer
           minimum: 0
+          maximum: 9999999999
+          nullable: true
       x-apidog-orders:
         - categoryId
         - name
@@ -22848,7 +29572,6 @@ components:
         - unit
         - description
         - unlimitedStock
-        - initialStock
         - minStockThreshold
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
@@ -23089,15 +29812,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -23139,6 +29864,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -23146,6 +29874,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -23205,17 +29935,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/hapus-produk-48166736e0.md -->
-# Hapus produk
+## Hapus produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -23271,6 +30002,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -23304,7 +30052,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Server Error
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -23322,7 +30070,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: MYdDTcHhawWXinS5dnKO_
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: MYdDTcHhawWXinS5dnKO_
+            scopes:
+              MYdDTcHhawWXinS5dnKO_:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166736-run
@@ -23449,15 +30209,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -23499,6 +30261,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -23506,6 +30271,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -23565,17 +30332,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/aktifnonaktifkan-produk-48166737e0.md -->
-# Aktif/nonaktifkan produk
+## Aktif/nonaktifkan produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -23663,6 +30431,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -23697,7 +30482,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: tbLkLl1JybE9M6fHWe9jX
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: tbLkLl1JybE9M6fHWe9jX
+            scopes:
+              tbLkLl1JybE9M6fHWe9jX:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166737-run
@@ -23952,15 +30749,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -24002,6 +30801,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -24009,6 +30811,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -24068,17 +30872,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/unggah-foto-produk-48166738e0.md -->
-# Unggah foto produk
+## Unggah foto produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -24178,6 +30983,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -24243,7 +31065,7 @@ paths:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: ''
+          x-apidog-name: Server Error
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -24261,7 +31083,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: YxltE54uHVk3FpXeOQotR
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: YxltE54uHVk3FpXeOQotR
+            scopes:
+              YxltE54uHVk3FpXeOQotR:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166738-run
@@ -24425,15 +31259,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -24475,6 +31311,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -24482,6 +31321,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -24541,17 +31382,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/hapus-foto-produk-48166739e0.md -->
-# Hapus foto produk
+## Hapus foto produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -24615,6 +31457,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -24649,7 +31508,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: NEIDCkWg1h0IzRNXxtpHX
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: NEIDCkWg1h0IzRNXxtpHX
+            scopes:
+              NEIDCkWg1h0IzRNXxtpHX:
+                bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166739-run
@@ -24776,15 +31647,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -24826,6 +31699,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -24833,6 +31709,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -24892,17 +31770,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/tambah-koreksi-stok-48166740e0.md -->
-# Tambah / koreksi stok
+## Tambah / koreksi stok
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -24916,7 +31795,8 @@ paths:
       summary: Tambah / koreksi stok
       deprecated: false
       description: >-
-        IN atau ADJUSTMENT dengan catatan; hasil tak boleh negatif (PRD-04).
+        IN atau ADJUSTMENT dengan catatan wajib untuk ADJUSTMENT; hasil tak
+        boleh negatif (PRD-04). Produk tanpa stok tidak dapat disesuaikan.
         Tercatat di riwayat stok.
       operationId: adjustStock
       tags:
@@ -24992,6 +31872,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -25009,6 +31906,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Record Not Found
+        '409':
+          description: >-
+            409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
+            transisi status tak sah, stok tidak cukup).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INVALID_STATUS_TRANSITION
+                  message: Transisi status tidak diizinkan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -25050,7 +31964,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 0n2fH8M1C1ujc0qVp0fSZ
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 0n2fH8M1C1ujc0qVp0fSZ
+            scopes:
+              0n2fH8M1C1ujc0qVp0fSZ:
+                bearerAuth: []
       x-apidog-folder: POS - Stock
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166740-run
@@ -25071,9 +31997,16 @@ components:
           description: IN=tambah stok; ADJUSTMENT=koreksi manual (PRD-04).
         quantity:
           type: integer
+          minimum: -9999999999
+          maximum: 9999999999
           description: Bilangan bulat; hasil stok tak boleh negatif (PRD-04, BC-23).
         note:
           type: string
+          maxLength: 500
+          description: Wajib dan tidak boleh kosong untuk ADJUSTMENT (PRD-04).
+      allOf:
+        - type: string
+        - type: string
       x-apidog-orders:
         - type
         - quantity
@@ -25317,15 +32250,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -25367,6 +32302,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -25374,6 +32312,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -25433,17 +32373,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/riwayat-stok-produk-48166741e0.md -->
-# Riwayat stok produk
+## Riwayat stok produk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -25532,6 +32473,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -25590,7 +32548,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 91KkWHdNmYhw0QhFdPBa9
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 91KkWHdNmYhw0QhFdPBa9
+            scopes:
+              91KkWHdNmYhw0QhFdPBa9:
+                bearerAuth: []
       x-apidog-folder: POS - Stock
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166741-run
@@ -25838,15 +32808,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -25888,6 +32860,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -25895,6 +32870,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -25954,17 +32931,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/produk-stok-menipis-48166742e0.md -->
-# Produk stok menipis
+## Produk stok menipis
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -26026,6 +33004,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -26043,7 +33038,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: AyKCB2lc2xf2IjrZzDgmM
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: AyKCB2lc2xf2IjrZzDgmM
+            scopes:
+              AyKCB2lc2xf2IjrZzDgmM:
+                bearerAuth: []
       x-apidog-folder: POS - Stock
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166742-run
@@ -26208,15 +33215,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -26258,6 +33267,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -26265,6 +33277,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -26324,17 +33338,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/daftar-kasir-48166743e0.md -->
-# Daftar kasir
+## Daftar kasir
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -26396,6 +33411,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -26413,7 +33445,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: ur4goWKoK0NwCP2z46P5k
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: ur4goWKoK0NwCP2z46P5k
+            scopes:
+              ur4goWKoK0NwCP2z46P5k:
+                bearerAuth: []
       x-apidog-folder: POS - Cashier
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166743-run
@@ -26589,15 +33633,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -26639,6 +33685,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -26646,6 +33695,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -26705,17 +33756,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/buat-akun-kasir-48166744e0.md -->
-# Buat akun kasir
+## Buat akun kasir
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -26858,7 +33910,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: Uy1TLdOVup-lYc9Zt7vXX
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: Uy1TLdOVup-lYc9Zt7vXX
+            scopes:
+              Uy1TLdOVup-lYc9Zt7vXX:
+                bearerAuth: []
       x-apidog-folder: POS - Cashier
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166744-run
@@ -27066,15 +34130,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -27116,6 +34182,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -27123,6 +34192,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -27182,17 +34253,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/detail-kasir-48166745e0.md -->
-# Detail kasir
+## Detail kasir
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -27262,6 +34334,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -27296,7 +34385,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: yjKEtadYruKB2G1OFHyUt
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: yjKEtadYruKB2G1OFHyUt
+            scopes:
+              yjKEtadYruKB2G1OFHyUt:
+                bearerAuth: []
       x-apidog-folder: POS - Cashier
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166745-run
@@ -27472,15 +34573,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -27522,6 +34625,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -27529,6 +34635,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -27588,17 +34696,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/ubah-nama-kasir-48166746e0.md -->
-# Ubah nama kasir
+## Ubah nama kasir
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -27686,6 +34795,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -27744,7 +34870,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: E7QoQdStTHQumVMwJuK2i
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: E7QoQdStTHQumVMwJuK2i
+            scopes:
+              E7QoQdStTHQumVMwJuK2i:
+                bearerAuth: []
       x-apidog-folder: POS - Cashier
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166746-run
@@ -27935,15 +35073,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -27985,6 +35125,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -27992,6 +35135,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -28051,17 +35196,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/reset-password-kasir-48166747e0.md -->
-# Reset password kasir
+## Reset password kasir
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -28137,6 +35283,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -28171,7 +35334,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: keZ4nogrnyoDrmGHTVAWk
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: keZ4nogrnyoDrmGHTVAWk
+            scopes:
+              keZ4nogrnyoDrmGHTVAWk:
+                bearerAuth: []
       x-apidog-folder: POS - Cashier
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166747-run
@@ -28313,15 +35488,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -28363,6 +35540,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -28370,6 +35550,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -28429,17 +35611,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/aktifnonaktifkan-kasir-48166748e0.md -->
-# Aktif/nonaktifkan kasir
+## Aktif/nonaktifkan kasir
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -28529,6 +35712,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -28563,7 +35763,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 7Gnx2pt-D3F7s06oDK3Ch
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 7Gnx2pt-D3F7s06oDK3Ch
+            scopes:
+              7Gnx2pt-D3F7s06oDK3Ch:
+                bearerAuth: []
       x-apidog-folder: POS - Cashier
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166748-run
@@ -28754,15 +35966,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -28804,6 +36018,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -28811,6 +36028,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -28870,17 +36089,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/riwayat-login-kasir-48166749e0.md -->
-# Riwayat login kasir
+## Riwayat login kasir
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -28967,6 +36187,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -29025,7 +36262,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: OQxacyI_NJbVv-2U6DNTb
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: OQxacyI_NJbVv-2U6DNTb
+            scopes:
+              OQxacyI_NJbVv-2U6DNTb:
+                bearerAuth: []
       x-apidog-folder: POS - Cashier
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166749-run
@@ -29230,15 +36479,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -29280,6 +36531,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -29287,6 +36541,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -29346,17 +36602,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/validasi-keranjang-48166750e0.md -->
-# Validasi keranjang
+## Validasi keranjang
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -29479,7 +36736,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: Wbb28yjjAX7OzyivHrNcG
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: Wbb28yjjAX7OzyivHrNcG
+            scopes:
+              Wbb28yjjAX7OzyivHrNcG:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166750-run
@@ -29705,15 +36974,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -29755,6 +37026,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -29762,6 +37036,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -29821,17 +37097,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/checkout-tunai-48166751e0.md -->
-# Checkout tunai
+## Checkout tunai
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -29974,7 +37251,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: ILKfOYLNYxIK0NwD9LCQQ
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: ILKfOYLNYxIK0NwD9LCQQ
+            scopes:
+              ILKfOYLNYxIK0NwD9LCQQ:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166751-run
@@ -30364,15 +37653,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -30414,6 +37705,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -30421,6 +37715,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -30480,17 +37776,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/checkout-qris-48166752e0.md -->
-# Checkout QRIS
+## Checkout QRIS
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -30631,7 +37928,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: inWhEcvmz5ovuj9FODnE2
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: inWhEcvmz5ovuj9FODnE2
+            scopes:
+              inWhEcvmz5ovuj9FODnE2:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166752-run
@@ -31015,15 +38324,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -31065,6 +38376,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -31072,6 +38386,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -31131,17 +38447,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/riwayat-transaksi-48166753e0.md -->
-# Riwayat transaksi
+## Riwayat transaksi
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -31304,7 +38621,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: qmYOsIm4n1L1td_THL5cV
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: qmYOsIm4n1L1td_THL5cV
+            scopes:
+              qmYOsIm4n1L1td_THL5cV:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166753-run
@@ -31546,15 +38875,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -31596,6 +38927,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -31603,6 +38937,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -31662,17 +38998,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/detail-order-48166754e0.md -->
-# Detail order
+## Detail order
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -31777,7 +39114,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: IVmob9SDrHpibFkEP8zNg
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: IVmob9SDrHpibFkEP8zNg
+            scopes:
+              IVmob9SDrHpibFkEP8zNg:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166754-run
@@ -32098,15 +39447,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -32148,6 +39499,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -32155,6 +39509,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -32214,17 +39570,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/batalkan-order-qris-pending-48166755e0.md -->
-# Batalkan order QRIS PENDING
+## Batalkan order QRIS PENDING
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -32345,7 +39702,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: Ry2ksBY_TxCUFfm1nj5Sj
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: Ry2ksBY_TxCUFfm1nj5Sj
+            scopes:
+              Ry2ksBY_TxCUFfm1nj5Sj:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166755-run
@@ -32666,15 +40035,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -32716,6 +40087,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -32723,6 +40097,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -32782,17 +40158,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/buka-kembali-order-qris-pending-48166756e0.md -->
-# Buka kembali order QRIS PENDING
+## Buka kembali order QRIS PENDING
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -32913,7 +40290,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 0qwwgX--NXzT9zx_y1a2O
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 0qwwgX--NXzT9zx_y1a2O
+            scopes:
+              0qwwgX--NXzT9zx_y1a2O:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166756-run
@@ -33234,15 +40623,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -33284,6 +40675,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -33291,6 +40685,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -33350,17 +40746,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/struk-digital-48166757e0.md -->
-# Struk digital
+## Struk digital
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -33464,7 +40861,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: Zrn7f4A3ioUjYn-elS8n1
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: Zrn7f4A3ioUjYn-elS8n1
+            scopes:
+              Zrn7f4A3ioUjYn-elS8n1:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166757-run
@@ -33785,15 +41194,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -33835,6 +41246,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -33842,6 +41256,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -33901,17 +41317,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/refund-order-owner-48166758e0.md -->
-# Refund order (OWNER)
+## Refund order (OWNER)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -34093,7 +41510,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: TugXUmnAF92OMzzhlCgvQ
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: TugXUmnAF92OMzzhlCgvQ
+            scopes:
+              TugXUmnAF92OMzzhlCgvQ:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166758-run
@@ -34428,15 +41857,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -34478,6 +41909,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -34485,6 +41919,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -34544,17 +41980,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/laporan-penjualan-48166759e0.md -->
-# Laporan penjualan
+## Laporan penjualan
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -34696,7 +42133,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 35NJZcTIVSbeSpLOPhdli
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 35NJZcTIVSbeSpLOPhdli
+            scopes:
+              35NJZcTIVSbeSpLOPhdli:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166759-run
@@ -34909,15 +42358,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -34959,6 +42410,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -34966,6 +42420,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -35025,17 +42481,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/penjualan-per-kasir-48166760e0.md -->
-# Penjualan per kasir
+## Penjualan per kasir
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -35179,7 +42636,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: ZJ8cC1NScChni6H6y8vba
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: ZJ8cC1NScChni6H6y8vba
+            scopes:
+              ZJ8cC1NScChni6H6y8vba:
+                bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166760-run
@@ -35344,15 +42813,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -35394,6 +42865,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -35401,6 +42875,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -35460,17 +42936,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/dashboard-pendapatan-48166761e0.md -->
-# Dashboard pendapatan
+## Dashboard pendapatan
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -35566,7 +43043,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 3N5wyJA2VUmOfT_K52d32
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 3N5wyJA2VUmOfT_K52d32
+            scopes:
+              3N5wyJA2VUmOfT_K52d32:
+                bearerAuth: []
       x-apidog-folder: Analytics
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166761-run
@@ -35577,12 +43066,19 @@ components:
       properties:
         todayTotal:
           type: integer
+        todayCount:
+          type: integer
+          description: Jumlah transaksi SUCCESS hari ini (WIB).
         last7DaysTotal:
           type: integer
+        last7DaysCount:
+          type: integer
+          description: Jumlah transaksi SUCCESS 7 hari.
         last30DaysTotal:
           type: integer
         transactionCount:
           type: integer
+          description: Jumlah transaksi SUCCESS 30 hari.
         avgAmount:
           type: integer
         daily:
@@ -35592,7 +43088,9 @@ components:
           description: Grafik harian (ANL-01/05).
       x-apidog-orders:
         - todayTotal
+        - todayCount
         - last7DaysTotal
+        - last7DaysCount
         - last30DaysTotal
         - transactionCount
         - avgAmount
@@ -35751,15 +43249,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -35801,6 +43301,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -35808,6 +43311,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -35867,17 +43372,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/jam-sibuk-48166762e0.md -->
-# Jam sibuk
+## Jam sibuk
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -35971,7 +43477,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: E2_4S2gGss3pP0Quc9HLF
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: E2_4S2gGss3pP0Quc9HLF
+            scopes:
+              E2_4S2gGss3pP0Quc9HLF:
+                bearerAuth: []
       x-apidog-folder: Analytics
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166762-run
@@ -36139,15 +43657,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -36189,6 +43709,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -36196,6 +43719,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -36255,17 +43780,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/rincian-per-sumber-48166763e0.md -->
-# Rincian per sumber
+## Rincian per sumber
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -36407,7 +43933,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: eTvzPdQIN0oRE0FU_t-n7
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: eTvzPdQIN0oRE0FU_t-n7
+            scopes:
+              eTvzPdQIN0oRE0FU_t-n7:
+                bearerAuth: []
       x-apidog-folder: Analytics
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166763-run
@@ -36575,15 +44113,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -36625,6 +44165,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -36632,6 +44175,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -36691,17 +44236,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/unduh-rekap-bulanan-48166764e0.md -->
-# Unduh rekap bulanan
+## Unduh rekap bulanan
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -36831,7 +44377,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: T85Qdo3FJiCkMAzdMm_1G
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: T85Qdo3FJiCkMAzdMm_1G
+            scopes:
+              T85Qdo3FJiCkMAzdMm_1G:
+                bearerAuth: []
       x-apidog-folder: Analytics
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166764-run
@@ -36958,15 +44516,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -37008,6 +44568,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -37015,6 +44578,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -37074,17 +44639,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/pusat-notifikasi-48166765e0.md -->
-# Pusat notifikasi
+## Pusat notifikasi
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -37211,7 +44777,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 55cX8ZGI1TWBnw0o3FZGd
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 55cX8ZGI1TWBnw0o3FZGd
+            scopes:
+              55cX8ZGI1TWBnw0o3FZGd:
+                bearerAuth: []
       x-apidog-folder: Notifications
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166765-run
@@ -37265,6 +44843,7 @@ components:
         - APPLICATION_REJECTED
         - PAYMENT_RECEIVED
         - LOW_STOCK
+        - SETTLEMENT_SUCCESS
       x-apidog-folder: ''
     PaginatedEnvelope:
       type: object
@@ -37449,15 +45028,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -37499,6 +45080,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -37506,6 +45090,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -37565,17 +45151,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/tandai-semua-dibaca-48166766e0.md -->
-# Tandai semua dibaca
+## Tandai semua dibaca
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -37658,7 +45245,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: xxuFfuVMUzNHocjcG2xKg
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: xxuFfuVMUzNHocjcG2xKg
+            scopes:
+              xxuFfuVMUzNHocjcG2xKg:
+                bearerAuth: []
       x-apidog-folder: Notifications
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166766-run
@@ -37800,15 +45399,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -37850,6 +45451,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -37857,6 +45461,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -37916,17 +45522,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/tandai-satu-notifikasi-dibaca-48166767e0.md -->
-# Tandai satu notifikasi dibaca
+## Tandai satu notifikasi dibaca
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -38028,7 +45635,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: iuOHJslx4vu6-CTkp_qeS
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: iuOHJslx4vu6-CTkp_qeS
+            scopes:
+              iuOHJslx4vu6-CTkp_qeS:
+                bearerAuth: []
       x-apidog-folder: Notifications
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166767-run
@@ -38082,6 +45701,7 @@ components:
         - APPLICATION_REJECTED
         - PAYMENT_RECEIVED
         - LOW_STOCK
+        - SETTLEMENT_SUCCESS
       x-apidog-folder: ''
     SuccessEnvelope:
       type: object
@@ -38219,15 +45839,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -38269,6 +45891,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -38276,6 +45901,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -38335,17 +45962,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/jenis-usaha-mcc-48166768e0.md -->
-# Jenis usaha (→ MCC)
+## Jenis usaha (→ MCC)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -38424,7 +46052,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: i0uYLc0__JR4j5lzDtyst
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: i0uYLc0__JR4j5lzDtyst
+            scopes:
+              i0uYLc0__JR4j5lzDtyst:
+                bearerAuth: []
       x-apidog-folder: Reference
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166768-run
@@ -38586,15 +46226,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -38636,6 +46278,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -38643,6 +46288,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -38702,17 +46349,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/tambah-jenis-usaha-super-admin-48166769e0.md -->
-# Tambah jenis usaha (SUPER_ADMIN)
+## Tambah jenis usaha (SUPER_ADMIN)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -38870,7 +46518,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: d3Q3uD7PdHsCT3B1vTwkD
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: d3Q3uD7PdHsCT3B1vTwkD
+            scopes:
+              d3Q3uD7PdHsCT3B1vTwkD:
+                bearerAuth: []
       x-apidog-folder: Reference
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166769-run
@@ -39052,15 +46712,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -39102,6 +46764,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -39109,6 +46774,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -39168,17 +46835,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/kotakabupaten-label-qris-48166770e0.md -->
-# Kota/kabupaten (→ label QRIS)
+## Kota/kabupaten (→ label QRIS)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -39259,7 +46927,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: IA3nkm5ofB8WnGizBGpd9
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: IA3nkm5ofB8WnGizBGpd9
+            scopes:
+              IA3nkm5ofB8WnGizBGpd9:
+                bearerAuth: []
       x-apidog-folder: Reference
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166770-run
@@ -39422,15 +47102,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -39472,6 +47154,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -39479,6 +47164,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -39538,17 +47225,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/tambah-kota-super-admin-48166771e0.md -->
-# Tambah kota (SUPER_ADMIN)
+## Tambah kota (SUPER_ADMIN)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -39706,7 +47394,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: S2K98O1H8j0nmVH_epPu4
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: S2K98O1H8j0nmVH_epPu4
+            scopes:
+              S2K98O1H8j0nmVH_epPu4:
+                bearerAuth: []
       x-apidog-folder: Reference
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166771-run
@@ -39890,15 +47590,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -39940,6 +47642,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -39947,6 +47652,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -40006,17 +47713,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/tarif-mdr-48166772e0.md -->
-# Tarif MDR
+## Tarif MDR
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -40097,7 +47805,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: f279DqD2zahQ65l1WZTu0
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: f279DqD2zahQ65l1WZTu0
+            scopes:
+              f279DqD2zahQ65l1WZTu0:
+                bearerAuth: []
       x-apidog-folder: Reference
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166772-run
@@ -40273,15 +47993,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -40323,6 +48045,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -40330,6 +48055,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -40389,17 +48116,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/tambah-tarif-mdr-super-admin-48166773e0.md -->
-# Tambah tarif MDR (SUPER_ADMIN)
+## Tambah tarif MDR (SUPER_ADMIN)
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -40559,7 +48287,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 3ar71AwqHAN-y_D3Iwsyy
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 3ar71AwqHAN-y_D3Iwsyy
+            scopes:
+              3ar71AwqHAN-y_D3Iwsyy:
+                bearerAuth: []
       x-apidog-folder: Reference
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166773-run
@@ -40768,15 +48508,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -40818,6 +48560,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -40825,6 +48570,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -40884,17 +48631,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/batas-nominal-transaksi-qris-48166774e0.md -->
-# Batas nominal transaksi QRIS
+## Batas nominal transaksi QRIS
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -40971,7 +48719,19 @@ paths:
               schema:
                 type: string
           x-apidog-name: Server Error
-      security: []
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: xV1ZRC6VMwkESoAH7RJNw
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: xV1ZRC6VMwkESoAH7RJNw
+            scopes:
+              xV1ZRC6VMwkESoAH7RJNw:
+                bearerAuth: []
       x-apidog-folder: Reference
       x-apidog-status: released
       x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166774-run
@@ -41129,15 +48889,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -41179,6 +48941,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -41186,6 +48951,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -41245,17 +49012,18 @@ components:
         - id: 655466
         - id: 655467
       type: combination
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/errorcode-19213321d0.md -->
-# ErrorCode
+## Riwayat pencairan dana
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -41263,9 +49031,428 @@ info:
   title: ''
   description: ''
   version: 1.0.0
-paths: {}
+paths:
+  /settlements:
+    get:
+      summary: Riwayat pencairan dana
+      deprecated: false
+      description: >-
+        Settlement milik merchant OWNER, terbaru dulu (STL-04). Rentang tanggal
+        maks 6 bulan (BC-39).
+      operationId: listSettlements
+      tags:
+        - Settlement
+        - Settlement
+      parameters:
+        - name: status
+          in: query
+          description: Filter status settlement.
+          required: false
+          schema: &ref_1
+            $ref: '#/components/schemas/SettlementStatus'
+        - name: dateFrom
+          in: query
+          description: >-
+            Batas awal (inklusif), ISO 8601 tanggal/waktu. Batas hari dihitung
+            WIB (BC-38).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-01'
+        - name: dateTo
+          in: query
+          description: >-
+            Batas akhir (inklusif), ISO 8601 tanggal/waktu. Rentang maksimum 6
+            bulan (BC-39).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-07'
+        - name: page
+          in: query
+          description: Nomor halaman (mulai 1).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          description: Jumlah item per halaman.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar berpaginasi.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SettlementListItem'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: _v_O_w6PqrLQFTy8qs8jO
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: _v_O_w6PqrLQFTy8qs8jO
+            scopes:
+              _v_O_w6PqrLQFTy8qs8jO:
+                bearerAuth: []
+      x-apidog-folder: Settlement
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534881-run
 components:
   schemas:
+    SettlementStatus:
+      type: string
+      description: >-
+        Status settlement simulasi (STL-02/03). SUCCESS = dana bersih
+        dikreditkan ke rekening simulasi; FAILED = rekening tidak ada/nonaktif,
+        pembayaran tetap belum disettle dan ikut siklus berikutnya.
+      enum:
+        - SUCCESS
+        - FAILED
+      x-apidog-folder: ''
+    SettlementListItem:
+      type: object
+      required:
+        - id
+        - merchantId
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        merchantId:
+          type: string
+          format: uuid
+        merchantName:
+          type: string
+        status: *ref_1
+        periodStart:
+          type: string
+          format: date-time
+          description: Awal siklus (siklus sebelumnya / merchant aktif).
+        periodEnd:
+          type: string
+          format: date-time
+          description: Waktu proses (batas pembayaran yang dicakup).
+        transactionCount:
+          type: integer
+        grossAmount:
+          type: integer
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+          description: grossAmount − mdrAmount (STL-02).
+        accountNumberMasked:
+          type: string
+          examples:
+            - 1234**7890
+          nullable: true
+        accountHolderName:
+          type: string
+          nullable: true
+        failureReason:
+          type: string
+          description: Terisi bila FAILED (STL-03).
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Waktu settlement diproses.
+      x-apidog-orders:
+        - id
+        - merchantId
+        - merchantName
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - accountNumberMasked
+        - accountHolderName
+        - failureReason
+        - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaginatedEnvelope:
+      type: object
+      description: >-
+        Envelope daftar berpaginasi. `data` = array item (kosong → `[]` dengan
+        status 200, bukan 404/null). Endpoint menspesialisasi `data` dengan
+        `allOf: [PaginatedEnvelope, { properties: { data: { type: array, items:
+        <Schema> } } }]`.
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+      x-apidog-orders:
+        - data
+        - meta
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaginationMeta:
+      type: object
+      description: >-
+        Metadata paginasi offset (query `page` & `size`; `perPage` = `size`
+        efektif, maks 100).
+      required:
+        - page
+        - perPage
+        - total
+        - totalPages
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          examples:
+            - 1
+        perPage:
+          type: integer
+          minimum: 1
+          maximum: 100
+          examples:
+            - 20
+        total:
+          type: integer
+          minimum: 0
+          examples:
+            - 57
+        totalPages:
+          type: integer
+          minimum: 0
+          examples:
+            - 3
+      x-apidog-orders:
+        - page
+        - perPage
+        - total
+        - totalPages
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
     ErrorCode:
       type: string
       description: >
@@ -41287,15 +49474,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -41337,6 +49526,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -41344,6 +49536,2224 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Dana belum dicairkan & jadwal berikutnya
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /settlements/upcoming:
+    get:
+      summary: Dana belum dicairkan & jadwal berikutnya
+      deprecated: false
+      description: >-
+        Jumlah dan nilai pembayaran QRIS SUCCESS yang belum disettle (BC-43),
+        estimasi dana bersih, waktu settlement berikutnya (5x sehari: 08.00,
+        11.00, 14.00, 17.00, 20.00 WIB, STL-01), dan rekening pencairan
+        termasking (STL-04). Hanya OWNER.
+      operationId: getUpcomingSettlement
+      tags:
+        - Settlement
+        - Settlement
+      parameters: []
+      responses:
+        '200':
+          description: Ringkasan settlement berikutnya.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SettlementUpcoming'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: jbQcz5wZRYjR4pW8AqEUl
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: jbQcz5wZRYjR4pW8AqEUl
+            scopes:
+              jbQcz5wZRYjR4pW8AqEUl:
+                bearerAuth: []
+      x-apidog-folder: Settlement
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534882-run
+components:
+  schemas:
+    SettlementUpcoming:
+      type: object
+      description: >-
+        Ringkasan dana yang belum dicairkan & jadwal siklus berikutnya
+        (STL-01/04).
+      required:
+        - pendingCount
+        - pendingGross
+        - pendingMdr
+        - pendingNet
+        - scheduleWib
+        - nextSettlementAt
+      properties:
+        pendingCount:
+          type: integer
+          description: Pembayaran QRIS SUCCESS yang belum disettle (BC-43).
+        pendingGross:
+          type: integer
+        pendingMdr:
+          type: integer
+        pendingNet:
+          type: integer
+          description: Estimasi dana bersih pada settlement berikutnya.
+        scheduleWib:
+          type: array
+          description: Jam settlement harian (WIB, STL-01).
+          items:
+            type: string
+            pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          examples:
+            - - '08:00'
+              - '11:00'
+              - '14:00'
+              - '17:00'
+              - '20:00'
+        nextSettlementAt:
+          type: string
+          format: date-time
+          description: >-
+            Jam jadwal berikutnya (+07:00). Bila jadwal terakhir sudah lewat
+            tapi belum diproses, berisi jadwal itu (diproses ≤ 1 menit).
+        lastSettlementRunAt:
+          type: string
+          format: date-time
+          nullable: true
+        account:
+          description: >-
+            Rekening pencairan simulasi wondr (termasking, BC-46); null bila
+            belum ditautkan.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required:
+                - accountNumberMasked
+                - holderName
+                - status
+              properties:
+                accountNumberMasked:
+                  type: string
+                  examples:
+                    - 1234**7890
+                holderName:
+                  type: string
+                status:
+                  $ref: '#/components/schemas/SimAccountStatus'
+              x-apidog-orders:
+                - accountNumberMasked
+                - holderName
+                - status
+              x-apidog-ignore-properties: []
+      x-apidog-orders:
+        - pendingCount
+        - pendingGross
+        - pendingMdr
+        - pendingNet
+        - scheduleWib
+        - nextSettlementAt
+        - lastSettlementRunAt
+        - account
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Rincian pencairan dana
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /settlements/{settlementId}:
+    get:
+      summary: Rincian pencairan dana
+      deprecated: false
+      description: >-
+        Rincian settlement beserta pembayaran yang dicakup (STL-04). Settlement
+        merchant lain → 404 (BC-31).
+      operationId: getSettlement
+      tags:
+        - Settlement
+        - Settlement
+      parameters:
+        - name: settlementId
+          in: path
+          description: ID settlement (UUID).
+          required: true
+          example: ''
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Rincian settlement.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Settlement'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: wZFyAo6McMiOQTpGFFTcV
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: wZFyAo6McMiOQTpGFFTcV
+            scopes:
+              wZFyAo6McMiOQTpGFFTcV:
+                bearerAuth: []
+      x-apidog-folder: Settlement
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534883-run
+components:
+  schemas:
+    Settlement:
+      allOf:
+        - $ref: '#/components/schemas/SettlementListItem'
+        - type: object
+          required:
+            - payments
+          properties:
+            payments:
+              type: array
+              description: Pembayaran yang dicakup (kosong untuk FAILED).
+              items:
+                $ref: '#/components/schemas/SettlementPaymentItem'
+          x-apidog-orders:
+            - payments
+          x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SettlementPaymentItem:
+      type: object
+      required:
+        - paymentId
+        - source
+        - amount
+        - mdrAmount
+        - netAmount
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/PaymentSource'
+        amount:
+          type: integer
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+        referenceNo:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+      x-apidog-orders:
+        - paymentId
+        - source
+        - amount
+        - mdrAmount
+        - netAmount
+        - referenceNo
+        - paidAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaymentSource:
+      type: string
+      description: >-
+        REKONSILIASI (baru): sumber pembayaran (BC-12/13). STATIC_QRIS &
+        TERIMA_PEMBAYARAN tidak pernah jadi order; POS menautkan pembayaran ke
+        order.
+      enum:
+        - STATIC_QRIS
+        - TERIMA_PEMBAYARAN
+        - POS
+      x-apidog-folder: ''
+    SettlementListItem:
+      type: object
+      required:
+        - id
+        - merchantId
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        merchantId:
+          type: string
+          format: uuid
+        merchantName:
+          type: string
+        status:
+          $ref: '#/components/schemas/SettlementStatus'
+        periodStart:
+          type: string
+          format: date-time
+          description: Awal siklus (siklus sebelumnya / merchant aktif).
+        periodEnd:
+          type: string
+          format: date-time
+          description: Waktu proses (batas pembayaran yang dicakup).
+        transactionCount:
+          type: integer
+        grossAmount:
+          type: integer
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+          description: grossAmount − mdrAmount (STL-02).
+        accountNumberMasked:
+          type: string
+          examples:
+            - 1234**7890
+          nullable: true
+        accountHolderName:
+          type: string
+          nullable: true
+        failureReason:
+          type: string
+          description: Terisi bila FAILED (STL-03).
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Waktu settlement diproses.
+      x-apidog-orders:
+        - id
+        - merchantId
+        - merchantName
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - accountNumberMasked
+        - accountHolderName
+        - failureReason
+        - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SettlementStatus:
+      type: string
+      description: >-
+        Status settlement simulasi (STL-02/03). SUCCESS = dana bersih
+        dikreditkan ke rekening simulasi; FAILED = rekening tidak ada/nonaktif,
+        pembayaran tetap belum disettle dan ikut siklus berikutnya.
+      enum:
+        - SUCCESS
+        - FAILED
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Rekening saya (nasabah)
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /wondr/account:
+    get:
+      summary: Rekening saya (nasabah)
+      deprecated: false
+      description: >-
+        Nomor rekening utuh, nama, saldo, dan status rekening simulasi milik
+        nasabah yang login (SIM-04). Hanya NASABAH.
+      operationId: getWondrAccount
+      tags:
+        - Wondr
+        - Wondr
+      parameters: []
+      responses:
+        '200':
+          description: Rekening nasabah.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SimAccount'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: VVtQrxtLvKrYdQUqqu3we
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: VVtQrxtLvKrYdQUqqu3we
+            scopes:
+              VVtQrxtLvKrYdQUqqu3we:
+                bearerAuth: []
+      x-apidog-folder: Wondr
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534884-run
+components:
+  schemas:
+    SimAccount:
+      type: object
+      description: >-
+        Rekening simulasi milik nasabah yang login (SIM-04). Nomor rekening utuh
+        (BC-46).
+      required:
+        - id
+        - accountNumber
+        - holderName
+        - balance
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        accountNumber:
+          type: string
+          examples:
+            - '1234567890'
+        holderName:
+          type: string
+        balance:
+          type: integer
+          description: Saldo rupiah bulat (BC-15).
+        status:
+          $ref: '#/components/schemas/SimAccountStatus'
+        createdAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - accountNumber
+        - holderName
+        - balance
+        - status
+        - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Mutasi rekening saya (nasabah)
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /wondr/account/mutations:
+    get:
+      summary: Mutasi rekening saya (nasabah)
+      deprecated: false
+      description: >-
+        Mutasi kredit rekening simulasi (saldo awal & settlement dari merchant),
+        terbaru dulu (SIM-04). Hanya NASABAH.
+      operationId: listWondrMutations
+      tags:
+        - Wondr
+        - Wondr
+      parameters:
+        - name: dateFrom
+          in: query
+          description: >-
+            Batas awal (inklusif), ISO 8601 tanggal/waktu. Batas hari dihitung
+            WIB (BC-38).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-01'
+        - name: dateTo
+          in: query
+          description: >-
+            Batas akhir (inklusif), ISO 8601 tanggal/waktu. Rentang maksimum 6
+            bulan (BC-39).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-07'
+        - name: page
+          in: query
+          description: Nomor halaman (mulai 1).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          description: Jumlah item per halaman.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Daftar berpaginasi.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SimAccountMutation'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: 3-pm1iuDn0AfpwRWI0xZn
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: 3-pm1iuDn0AfpwRWI0xZn
+            scopes:
+              3-pm1iuDn0AfpwRWI0xZn:
+                bearerAuth: []
+      x-apidog-folder: Wondr
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534885-run
+components:
+  schemas:
+    SimAccountMutation:
+      type: object
+      required:
+        - id
+        - type
+        - amount
+        - balanceAfter
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/SimMutationType'
+        amount:
+          type: integer
+          description: Nominal kredit (selalu positif).
+        balanceAfter:
+          type: integer
+        description:
+          type: string
+          nullable: true
+        settlementId:
+          type: string
+          format: uuid
+          nullable: true
+        merchantName:
+          type: string
+          description: Merchant asal dana (mutasi SETTLEMENT).
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - type
+        - amount
+        - balanceAfter
+        - description
+        - settlementId
+        - merchantName
+        - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimMutationType:
+      type: string
+      description: >-
+        Jenis mutasi rekening simulasi (BC-45). Keduanya kredit (menambah
+        saldo).
+      enum:
+        - OPENING_BALANCE
+        - SETTLEMENT
+      x-apidog-folder: ''
+    PaginatedEnvelope:
+      type: object
+      description: >-
+        Envelope daftar berpaginasi. `data` = array item (kosong → `[]` dengan
+        status 200, bukan 404/null). Endpoint menspesialisasi `data` dengan
+        `allOf: [PaginatedEnvelope, { properties: { data: { type: array, items:
+        <Schema> } } }]`.
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            type: string
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+      x-apidog-orders:
+        - data
+        - meta
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    PaginationMeta:
+      type: object
+      description: >-
+        Metadata paginasi offset (query `page` & `size`; `perPage` = `size`
+        efektif, maks 100).
+      required:
+        - page
+        - perPage
+        - total
+        - totalPages
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          examples:
+            - 1
+        perPage:
+          type: integer
+          minimum: 1
+          maximum: 100
+          examples:
+            - 20
+        total:
+          type: integer
+          minimum: 0
+          examples:
+            - 57
+        totalPages:
+          type: integer
+          minimum: 0
+          examples:
+            - 3
+      x-apidog-orders:
+        - page
+        - perPage
+        - total
+        - totalPages
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+# Schemas
+
+## ErrorCode
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
+
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal)
+
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -41353,17 +51763,18 @@ components:
         - UPSTREAM_TIMEOUT
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/fielderrorcode-19213322d0.md -->
-# FieldErrorCode
+## FieldErrorCode
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -41391,17 +51802,18 @@ components:
         - NOT_ALLOWED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/fielderror-19213323d0.md -->
-# FieldError
+## FieldError
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -41458,17 +51870,18 @@ components:
         - NOT_ALLOWED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/errorbody-19213324d0.md -->
-# ErrorBody
+## ErrorBody
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -41583,15 +51996,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -41633,6 +52048,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -41640,6 +52058,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -41649,17 +52069,18 @@ components:
         - UPSTREAM_TIMEOUT
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/errorenvelope-19213325d0.md -->
-# ErrorEnvelope
+## ErrorEnvelope
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -41788,15 +52209,17 @@ components:
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
-               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
         UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
 
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
-        CASH_INSUFFICIENT
-
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -41838,6 +52261,9 @@ components:
         - INSUFFICIENT_STOCK
         - PRODUCT_INACTIVE
         - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
         - UNSUPPORTED_FILE_TYPE
@@ -41845,6 +52271,8 @@ components:
         - OTP_INVALID
         - OTP_EXPIRED
         - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
         - RATE_LIMITED
         - OTP_RESEND_LIMIT
         - ACCOUNT_LOCKED
@@ -41854,17 +52282,18 @@ components:
         - UPSTREAM_TIMEOUT
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/registerrequest-19213326d0.md -->
-# RegisterRequest
+## RegisterRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -41914,17 +52343,18 @@ components:
         - password
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/successenvelope-19213327d0.md -->
-# SuccessEnvelope
+## SuccessEnvelope
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -41950,17 +52380,18 @@ components:
         - data
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/registerresult-19213328d0.md -->
-# RegisterResult
+## RegisterResult
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -41989,17 +52420,18 @@ components:
         - otpRequired
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/otppurpose-19213329d0.md -->
-# OtpPurpose
+## OtpPurpose
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42018,17 +52450,18 @@ components:
         - PASSWORD_RESET
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/otpverifyrequest-19213330d0.md -->
-# OtpVerifyRequest
+## OtpVerifyRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42070,17 +52503,18 @@ components:
         - PASSWORD_RESET
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/otpresendrequest-19213331d0.md -->
-# OtpResendRequest
+## OtpResendRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42115,17 +52549,18 @@ components:
         - PASSWORD_RESET
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/loginrequest-19213332d0.md -->
-# LoginRequest
+## LoginRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42157,17 +52592,18 @@ components:
         - password
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/role-19213333d0.md -->
-# Role
+## Role
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42182,25 +52618,28 @@ components:
       type: string
       description: >-
         Peran pengguna. MERCHANT=[OWNER,CASHIER];
-        BACKOFFICE=[VERIFIER,SUPER_ADMIN].
+        BACKOFFICE=[VERIFIER,SUPER_ADMIN]; NASABAH = pemilik rekening simulasi
+        wondr (SIM-01/04), hanya untuk endpoint `/wondr/*`.
       enum:
         - OWNER
         - CASHIER
         - VERIFIER
         - SUPER_ADMIN
+        - NASABAH
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/userprofile-19213334d0.md -->
-# UserProfile
+## UserProfile
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42241,7 +52680,7 @@ components:
           nullable: true
         username:
           type: string
-          description: Diisi untuk CASHIER.
+          description: Diisi untuk CASHIER dan NASABAH.
           nullable: true
         isVerified:
           type: boolean
@@ -42271,25 +52710,28 @@ components:
       type: string
       description: >-
         Peran pengguna. MERCHANT=[OWNER,CASHIER];
-        BACKOFFICE=[VERIFIER,SUPER_ADMIN].
+        BACKOFFICE=[VERIFIER,SUPER_ADMIN]; NASABAH = pemilik rekening simulasi
+        wondr (SIM-01/04), hanya untuk endpoint `/wondr/*`.
       enum:
         - OWNER
         - CASHIER
         - VERIFIER
         - SUPER_ADMIN
+        - NASABAH
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/tokenpair-19213335d0.md -->
-# TokenPair
+## TokenPair
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42330,17 +52772,18 @@ components:
         - expiresIn
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/authsession-19213336d0.md -->
-# AuthSession
+## AuthSession
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42424,7 +52867,7 @@ components:
           nullable: true
         username:
           type: string
-          description: Diisi untuk CASHIER.
+          description: Diisi untuk CASHIER dan NASABAH.
           nullable: true
         isVerified:
           type: boolean
@@ -42454,25 +52897,28 @@ components:
       type: string
       description: >-
         Peran pengguna. MERCHANT=[OWNER,CASHIER];
-        BACKOFFICE=[VERIFIER,SUPER_ADMIN].
+        BACKOFFICE=[VERIFIER,SUPER_ADMIN]; NASABAH = pemilik rekening simulasi
+        wondr (SIM-01/04), hanya untuk endpoint `/wondr/*`.
       enum:
         - OWNER
         - CASHIER
         - VERIFIER
         - SUPER_ADMIN
+        - NASABAH
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cashierloginrequest-19213337d0.md -->
-# CashierLoginRequest
+## CashierLoginRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42502,17 +52948,18 @@ components:
         - password
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/refreshrequest-19213338d0.md -->
-# RefreshRequest
+## RefreshRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42535,17 +52982,59 @@ components:
         - refreshToken
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/logoutrequest-19213339d0.md -->
-# LogoutRequest
+## NasabahLoginRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    NasabahLoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          maxLength: 50
+          description: Username nasabah simulasi (SIM-04).
+        password:
+          type: string
+          maxLength: 128
+      x-apidog-orders:
+        - username
+        - password
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## LogoutRequest
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42568,17 +53057,18 @@ components:
         - refreshToken
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/forgotpasswordrequest-19213340d0.md -->
-# ForgotPasswordRequest
+## ForgotPasswordRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42602,17 +53092,18 @@ components:
         - email
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/resetpasswordrequest-19213341d0.md -->
-# ResetPasswordRequest
+## ResetPasswordRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42646,17 +53137,18 @@ components:
         - newPassword
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/changepasswordrequest-19213342d0.md -->
-# ChangePasswordRequest
+## ChangePasswordRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42684,17 +53176,18 @@ components:
         - newPassword
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationstatus-19213343d0.md -->
-# ApplicationStatus
+## ApplicationStatus
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42720,17 +53213,18 @@ components:
         - REJECTED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationownerdata-19213344d0.md -->
-# ApplicationOwnerData
+## ApplicationOwnerData
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42762,17 +53256,18 @@ components:
         - address
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/geopoint-19213345d0.md -->
-# GeoPoint
+## GeoPoint
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42802,17 +53297,18 @@ components:
         - lng
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationbusinessdata-19213346d0.md -->
-# ApplicationBusinessData
+## ApplicationBusinessData
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42846,7 +53342,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -42885,17 +53390,18 @@ components:
         - lng
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationbankaccount-19213347d0.md -->
-# ApplicationBankAccount
+## ApplicationBankAccount
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42924,17 +53430,18 @@ components:
         - accountHolderName
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/documenttype-19213348d0.md -->
-# DocumentType
+## DocumentType
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42957,17 +53464,18 @@ components:
         - PRODUCT_PHOTO
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/documentreviewstatus-19213349d0.md -->
-# DocumentReviewStatus
+## DocumentReviewStatus
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -42987,17 +53495,18 @@ components:
         - INVALID
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationdocument-19213350d0.md -->
-# ApplicationDocument
+## ApplicationDocument
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43067,17 +53576,18 @@ components:
         - PRODUCT_PHOTO
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/consentrecord-19213351d0.md -->
-# ConsentRecord
+## ConsentRecord
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43116,17 +53626,18 @@ components:
         - agreedAt
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationstatusevent-19213352d0.md -->
-# ApplicationStatusEvent
+## ApplicationStatusEvent
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43177,17 +53688,18 @@ components:
         - REJECTED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/application-19213353d0.md -->
-# Application
+## RevisionField
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43198,6 +53710,85 @@ info:
 paths: {}
 components:
   schemas:
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Application
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
+      x-apidog-folder: ''
     Application:
       type: object
       required:
@@ -43234,7 +53825,7 @@ components:
         revisionFields:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/RevisionField'
           description: Field/berkas yang harus direvisi saat NEED_REVISION (ONB-06).
         revisionDeadline:
           type: string
@@ -43427,7 +54018,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -43500,17 +54100,18 @@ components:
         - REJECTED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/upsertapplicationrequest-19213354d0.md -->
-# UpsertApplicationRequest
+## UpsertApplicationRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43577,7 +54178,16 @@ components:
           $ref: '#/components/schemas/GeoPoint'
         monthlyTurnover:
           type: string
-          description: 'Bracket omzet/bulan (ASUMSI: nilai bracket dari master; QR-08).'
+          enum:
+            - UP_TO_5JT
+            - 5JT_TO_50JT
+            - 50JT_TO_167JT
+            - 167JT_TO_1250JT
+            - 1250JT_TO_4170JT
+          description: >-
+            Bracket omzet/bulan → skala usaha untuk tarif MDR (QR-08). ASUMSI
+            batas PP 7/2021 dibagi 12: UP_TO_5JT, 5JT_TO_50JT, 50JT_TO_167JT =
+            MIKRO; 167JT_TO_1250JT = KECIL; 1250JT_TO_4170JT = MENENGAH.
         npwp:
           type: string
           description: Opsional, 15–16 digit bila diisi (ONB-02).
@@ -43636,17 +54246,18 @@ components:
         - address
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationsummaryitem-19213355d0.md -->
-# ApplicationSummaryItem
+## ApplicationSummaryItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43678,17 +54289,18 @@ components:
         - message
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationsummary-19213356d0.md -->
-# ApplicationSummary
+## ApplicationSummary
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43736,17 +54348,18 @@ components:
         - message
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/submitapplicationrequest-19213357d0.md -->
-# SubmitApplicationRequest
+## SubmitApplicationRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43781,17 +54394,60 @@ components:
         - privacyVersion
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/signedurlresult-19213358d0.md -->
-# SignedUrlResult
+## BankAccountCheckRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    BankAccountCheckRequest:
+      type: object
+      required:
+        - accountNumber
+        - phone
+      additionalProperties: false
+      properties:
+        accountNumber:
+          type: string
+          pattern: ^[0-9]{6,20}$
+          description: Nomor rekening wondr yang akan dipakai sebagai rekening pencairan.
+        phone:
+          type: string
+          pattern: ^08[0-9]{8,13}$
+          description: Nomor HP calon merchant (format 08…).
+      x-apidog-orders:
+        - accountNumber
+        - phone
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SignedUrlResult
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43820,17 +54476,53 @@ components:
         - expiresAt
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/merchantstatus-19213359d0.md -->
-# MerchantStatus
+## BankAccountCheckStatus
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    BankAccountCheckStatus:
+      type: string
+      description: >-
+        Hasil cek rekening sebelum registrasi (ONB-13). VALID = rekening
+        simulasi wondr terdaftar, aktif, dan belum dipakai merchant; NOT_FOUND =
+        tidak terdaftar atau nonaktif; ALREADY_LINKED = sudah dipakai merchant
+        lain.
+      enum:
+        - VALID
+        - NOT_FOUND
+        - ALREADY_LINKED
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## MerchantStatus
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43851,17 +54543,84 @@ components:
         - SUSPENDED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/merchant-19213360d0.md -->
-# Merchant
+## BankAccountCheckResult
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    BankAccountCheckResult:
+      type: object
+      description: >-
+        Hasil cek rekening + nomor HP sebelum registrasi (ONB-13). Sengaja
+        minimal agar tidak bisa dipakai menebak data: nama pemegang hanya
+        dikirim (termasking) bila status VALID dan nomor HP cocok.
+      required:
+        - status
+        - phoneMatches
+        - holderNameMasked
+      properties:
+        status:
+          $ref: '#/components/schemas/BankAccountCheckStatus'
+        phoneMatches:
+          type: boolean
+          description: >-
+            Hanya untuk VALID. true/false = cocok/tidak dengan HP terdaftar;
+            null = rekening belum punya data HP (lewati pengecekan HP). Selain
+            VALID selalu null.
+          nullable: true
+        holderNameMasked:
+          type: string
+          description: Hanya bila VALID dan phoneMatches bukan false.
+          examples:
+            - RI*** LE*****
+          nullable: true
+      x-apidog-orders:
+        - status
+        - phoneMatches
+        - holderNameMasked
+      x-apidog-folder: ''
+    BankAccountCheckStatus:
+      type: string
+      description: >-
+        Hasil cek rekening sebelum registrasi (ONB-13). VALID = rekening
+        simulasi wondr terdaftar, aktif, dan belum dipakai merchant; NOT_FOUND =
+        tidak terdaftar atau nonaktif; ALREADY_LINKED = sudah dipakai merchant
+        lain.
+      enum:
+        - VALID
+        - NOT_FOUND
+        - ALREADY_LINKED
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Merchant
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -43946,17 +54705,18 @@ components:
         - SUSPENDED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/paginationmeta-19213361d0.md -->
-# PaginationMeta
+## PaginationMeta
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44007,17 +54767,18 @@ components:
         - totalPages
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/paginatedenvelope-19213362d0.md -->
-# PaginatedEnvelope
+## PaginatedEnvelope
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44089,17 +54850,18 @@ components:
         - totalPages
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/applicationlistitem-19213363d0.md -->
-# ApplicationListItem
+## ApplicationListItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44165,17 +54927,18 @@ components:
         - REJECTED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/documentreviewrequest-19213364d0.md -->
-# DocumentReviewRequest
+## DocumentReviewRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44205,17 +54968,18 @@ components:
         - note
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/verifierdecisionrequest-19213365d0.md -->
-# VerifierDecisionRequest
+## VerifierDecisionRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44226,6 +54990,34 @@ info:
 paths: {}
 components:
   schemas:
+    RevisionField:
+      type: string
+      description: >-
+        Path field/berkas yang ditandai verifikator untuk direvisi (ONB-06,
+        BC-07). Saat NEED_REVISION hanya path ini yang boleh diubah lewat PUT
+        /onboarding/application dan unggah/hapus berkas.
+      enum:
+        - owner.name
+        - owner.nik
+        - owner.address
+        - business.businessName
+        - business.displayNameQris
+        - business.businessType
+        - business.city
+        - business.address
+        - business.location
+        - business.monthlyTurnover
+        - business.npwp
+        - business.nib
+        - bankAccount.accountNumber
+        - bankAccount.accountHolderName
+        - documents.KTP
+        - documents.SELFIE_KTP
+        - documents.NPWP
+        - documents.NIB
+        - documents.STORE_FRONT
+        - documents.PRODUCT_PHOTO
+      x-apidog-folder: ''
     VerifierDecisionRequest:
       type: object
       required:
@@ -44247,7 +55039,7 @@ components:
         revisionFields:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/RevisionField'
           description: Wajib bila REQUEST_REVISION (ONB-06).
         revisionDeadlineDays:
           type: integer
@@ -44261,17 +55053,18 @@ components:
         - revisionDeadlineDays
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/merchantlistitem-19213366d0.md -->
-# MerchantListItem
+## MerchantListItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44320,17 +55113,18 @@ components:
         - SUSPENDED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/merchantstatusrequest-19213367d0.md -->
-# MerchantStatusRequest
+## MerchantStatusRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44366,17 +55160,18 @@ components:
         - SUSPENDED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/qrisstatic-19213368d0.md -->
-# QrisStatic
+## QrisStatic
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44414,17 +55209,18 @@ components:
         - city
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/createdynamicqrisrequest-19213369d0.md -->
-# CreateDynamicQrisRequest
+## CreateDynamicQrisRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44453,17 +55249,18 @@ components:
         - note
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/paymentstatus-19213370d0.md -->
-# PaymentStatus
+## PaymentStatus
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44488,17 +55285,18 @@ components:
         - NEEDS_REVIEW
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/dynamicqris-19213371d0.md -->
-# DynamicQris
+## DynamicQris
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44556,17 +55354,18 @@ components:
         - NEEDS_REVIEW
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/paymentsource-19213372d0.md -->
-# PaymentSource
+## PaymentSource
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44589,17 +55388,18 @@ components:
         - POS
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/paymentmethod-19213373d0.md -->
-# PaymentMethod
+## PaymentMethod
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44618,17 +55418,50 @@ components:
         - QRIS
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/paymentlistitem-19213374d0.md -->
-# PaymentListItem
+## SimAccountStatus
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## PaymentListItem
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44702,17 +55535,18 @@ components:
         - NEEDS_REVIEW
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/mdrestimate-19213375d0.md -->
-# MdrEstimate
+## SimAccountListItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44723,106 +55557,84 @@ info:
 paths: {}
 components:
   schemas:
-    MdrEstimate:
-      type: object
-      properties:
-        tariffPercent:
-          type: number
-          description: Tarif MDR berlaku pada tanggal transaksi (QR-08).
-        mdrAmount:
-          type: integer
-        netAmount:
-          type: integer
-          description: Nominal dikurangi MDR.
-      x-apidog-orders:
-        - tariffPercent
-        - mdrAmount
-        - netAmount
-      x-apidog-folder: ''
-  securitySchemes: {}
-servers: []
-security: []
-
-```
-
----
-
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/payment-19213376d0.md -->
-# Payment
-
-## OpenAPI Specification
-
-```yaml
-openapi: 3.0.1
-info:
-  title: ''
-  description: ''
-  version: 1.0.0
-paths: {}
-components:
-  schemas:
-    Payment:
+    SimAccountListItem:
       type: object
       required:
         - id
-        - source
-        - method
-        - amount
+        - accountNumber
+        - holderName
+        - username
+        - balance
         - status
         - createdAt
       properties:
         id:
           type: string
           format: uuid
-        source:
-          $ref: '#/components/schemas/PaymentSource'
-        method:
-          $ref: '#/components/schemas/PaymentMethod'
-        amount:
+        accountNumber:
+          type: string
+        holderName:
+          type: string
+        username:
+          type: string
+        phone:
+          type: string
+          description: Nomor HP terdaftar di rekening (ONB-13).
+          nullable: true
+        balance:
           type: integer
-          description: Rupiah bulat (BC-15).
         status:
-          $ref: '#/components/schemas/PaymentStatus'
-        orderId:
+          $ref: '#/components/schemas/SimAccountStatus'
+        merchantName:
           type: string
-          format: uuid
-          description: Terisi bila source=POS.
+          description: Nama usaha merchant yang memakai rekening ini.
           nullable: true
-        referenceNo:
-          type: string
-          description: Dari penyedia (BC-36).
-          nullable: true
-        partnerReferenceNo:
-          type: string
-          description: QRIS dinamis, tag 62 (BC-36).
-          nullable: true
-        validityPeriod:
-          type: string
-          format: date-time
-          nullable: true
-        mdr:
-          $ref: '#/components/schemas/MdrEstimate'
         createdAt:
           type: string
           format: date-time
-        completedAt:
-          type: string
-          format: date-time
-          nullable: true
       x-apidog-orders:
         - id
-        - source
-        - method
-        - amount
+        - accountNumber
+        - holderName
+        - username
+        - phone
+        - balance
         - status
-        - orderId
-        - referenceNo
-        - partnerReferenceNo
-        - validityPeriod
-        - mdr
+        - merchantName
         - createdAt
-        - completedAt
       x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## MdrEstimate
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
     MdrEstimate:
       type: object
       properties:
@@ -44839,49 +55651,145 @@ components:
         - mdrAmount
         - netAmount
       x-apidog-folder: ''
-    PaymentMethod:
-      type: string
-      description: Metode bayar. CASH hanya pada order POS; QRIS pada semua sumber.
-      enum:
-        - CASH
-        - QRIS
-      x-apidog-folder: ''
-    PaymentSource:
-      type: string
-      description: >-
-        REKONSILIASI (baru): sumber pembayaran (BC-12/13). STATIC_QRIS &
-        TERIMA_PEMBAYARAN tidak pernah jadi order; POS menautkan pembayaran ke
-        order.
-      enum:
-        - STATIC_QRIS
-        - TERIMA_PEMBAYARAN
-        - POS
-      x-apidog-folder: ''
-    PaymentStatus:
-      type: string
-      description: >-
-        REKONSILIASI: boilerplate `{PENDING,SUCCESS,FAILED,EXPIRED}` → PRD
-        (BC-40). `FAILED` dibuang (callback gagal QR-15 = log-only, bukan
-        status). Hanya SUCCESS dihitung di dashboard/analitik/mutasi default.
-      enum:
-        - PENDING
-        - SUCCESS
-        - EXPIRED
-        - CANCELLED
-        - NEEDS_REVIEW
-      x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/inquiryresult-19213377d0.md -->
-# InquiryResult
+## SimAccountCreateRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimAccountCreateRequest:
+      type: object
+      required:
+        - name
+        - username
+        - password
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Nama nasabah sekaligus nama pemegang rekening (BC-03).
+        username:
+          type: string
+          pattern: ^[a-z0-9._]{4,50}$
+          description: >-
+            Unik global (dibandingkan dengan username kasir juga). Huruf kecil,
+            angka, titik, garis bawah.
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: Password awal; huruf + angka. Wajib diganti saat login pertama.
+        accountNumber:
+          type: string
+          pattern: ^[0-9]{10}$
+          description: Opsional; 10 digit. Kosong = dibuat otomatis.
+        phone:
+          type: string
+          pattern: ^08[0-9]{8,13}$
+          description: >-
+            Nomor HP yang terdaftar di rekening (format 08…), dicocokkan saat
+            cek rekening sebelum registrasi (ONB-13). Disarankan diisi.
+        initialBalance:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+          default: 0
+          description: Saldo awal (dicatat sebagai mutasi OPENING_BALANCE).
+      x-apidog-orders:
+        - name
+        - username
+        - password
+        - accountNumber
+        - phone
+        - initialBalance
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SimAccountMerchantRef
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimAccountMerchantRef:
+      type: object
+      description: Merchant yang memakai rekening ini sebagai rekening pencairan (BC-45).
+      required:
+        - id
+        - businessName
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessName:
+          type: string
+        merchantCode:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/MerchantStatus'
+      x-apidog-orders:
+        - id
+        - businessName
+        - merchantCode
+        - status
+      x-apidog-folder: ''
+    MerchantStatus:
+      type: string
+      description: >-
+        Status operasional merchant setelah APPROVED (BC-04). SUSPENDED hanya
+        dari backoffice.
+      enum:
+        - ACTIVE
+        - SUSPENDED
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## InquiryResult
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44926,17 +55834,148 @@ components:
         - NEEDS_REVIEW
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/snaptokenresponse-19213378d0.md -->
-# SnapTokenResponse
+## SimAccountAdmin
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimAccountAdmin:
+      type: object
+      description: Detail rekening simulasi untuk SUPER_ADMIN (SIM-02).
+      required:
+        - id
+        - userId
+        - accountNumber
+        - holderName
+        - username
+        - balance
+        - status
+        - mustChangePassword
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+          description: Akun NASABAH pemilik rekening.
+        accountNumber:
+          type: string
+        holderName:
+          type: string
+        username:
+          type: string
+        phone:
+          type: string
+          description: Nomor HP terdaftar di rekening (ONB-13).
+          nullable: true
+        balance:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SimAccountStatus'
+        mustChangePassword:
+          type: boolean
+        merchant:
+          oneOf:
+            - $ref: '#/components/schemas/SimAccountMerchantRef'
+            - type: 'null'
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - userId
+        - accountNumber
+        - holderName
+        - username
+        - phone
+        - balance
+        - status
+        - mustChangePassword
+        - merchant
+        - lastLoginAt
+        - createdAt
+        - updatedAt
+      x-apidog-folder: ''
+    SimAccountMerchantRef:
+      type: object
+      description: Merchant yang memakai rekening ini sebagai rekening pencairan (BC-45).
+      required:
+        - id
+        - businessName
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessName:
+          type: string
+        merchantCode:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/MerchantStatus'
+      x-apidog-orders:
+        - id
+        - businessName
+        - merchantCode
+        - status
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+    MerchantStatus:
+      type: string
+      description: >-
+        Status operasional merchant setelah APPROVED (BC-04). SUSPENDED hanya
+        dari backoffice.
+      enum:
+        - ACTIVE
+        - SUSPENDED
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SnapTokenResponse
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -44979,17 +56018,71 @@ components:
         - expiresIn
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/snapnotificationresponse-19213379d0.md -->
-# SnapNotificationResponse
+## SimAccountUpdateRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimAccountUpdateRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Hanya bila rekening belum dipakai merchant (SIM-03).
+        phone:
+          type: string
+          pattern: ^08[0-9]{8,13}$
+          description: Ubah nomor HP terdaftar (ONB-13).
+        status:
+          $ref: '#/components/schemas/SimAccountStatus'
+      x-apidog-orders:
+        - name
+        - phone
+        - status
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SnapNotificationResponse
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45018,17 +56111,55 @@ components:
         - responseMessage
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/snapamount-19213380d0.md -->
-# SnapAmount
+## SimAccountResetPasswordRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimAccountResetPasswordRequest:
+      type: object
+      required:
+        - newPassword
+      additionalProperties: false
+      properties:
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: Wajib diganti nasabah saat login berikutnya.
+      x-apidog-orders:
+        - newPassword
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SnapAmount
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45055,17 +56186,50 @@ components:
         - currency
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/snappaymentnotification-19213381d0.md -->
-# SnapPaymentNotification
+## SimMutationType
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimMutationType:
+      type: string
+      description: >-
+        Jenis mutasi rekening simulasi (BC-45). Keduanya kredit (menambah
+        saldo).
+      enum:
+        - OPENING_BALANCE
+        - SETTLEMENT
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SnapPaymentNotification
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45133,17 +56297,93 @@ components:
         - currency
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/category-19213382d0.md -->
-# Category
+## SimAccountMutation
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimAccountMutation:
+      type: object
+      required:
+        - id
+        - type
+        - amount
+        - balanceAfter
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/SimMutationType'
+        amount:
+          type: integer
+          description: Nominal kredit (selalu positif).
+        balanceAfter:
+          type: integer
+        description:
+          type: string
+          nullable: true
+        settlementId:
+          type: string
+          format: uuid
+          nullable: true
+        merchantName:
+          type: string
+          description: Merchant asal dana (mutasi SETTLEMENT).
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - type
+        - amount
+        - balanceAfter
+        - description
+        - settlementId
+        - merchantName
+        - createdAt
+      x-apidog-folder: ''
+    SimMutationType:
+      type: string
+      description: >-
+        Jenis mutasi rekening simulasi (BC-45). Keduanya kredit (menambah
+        saldo).
+      enum:
+        - OPENING_BALANCE
+        - SETTLEMENT
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Category
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45177,17 +56417,51 @@ components:
         - createdAt
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/categoryrequest-19213383d0.md -->
-# CategoryRequest
+## SettlementStatus
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SettlementStatus:
+      type: string
+      description: >-
+        Status settlement simulasi (STL-02/03). SUCCESS = dana bersih
+        dikreditkan ke rekening simulasi; FAILED = rekening tidak ada/nonaktif,
+        pembayaran tetap belum disettle dan ikut siklus berikutnya.
+      enum:
+        - SUCCESS
+        - FAILED
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## CategoryRequest
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45213,17 +56487,124 @@ components:
         - name
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/productimage-19213384d0.md -->
-# ProductImage
+## SettlementListItem
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SettlementListItem:
+      type: object
+      required:
+        - id
+        - merchantId
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        merchantId:
+          type: string
+          format: uuid
+        merchantName:
+          type: string
+        status:
+          $ref: '#/components/schemas/SettlementStatus'
+        periodStart:
+          type: string
+          format: date-time
+          description: Awal siklus (siklus sebelumnya / merchant aktif).
+        periodEnd:
+          type: string
+          format: date-time
+          description: Waktu proses (batas pembayaran yang dicakup).
+        transactionCount:
+          type: integer
+        grossAmount:
+          type: integer
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+          description: grossAmount − mdrAmount (STL-02).
+        accountNumberMasked:
+          type: string
+          examples:
+            - 1234**7890
+          nullable: true
+        accountHolderName:
+          type: string
+          nullable: true
+        failureReason:
+          type: string
+          description: Terisi bila FAILED (STL-03).
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Waktu settlement diproses.
+      x-apidog-orders:
+        - id
+        - merchantId
+        - merchantName
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - accountNumberMasked
+        - accountHolderName
+        - failureReason
+        - createdAt
+      x-apidog-folder: ''
+    SettlementStatus:
+      type: string
+      description: >-
+        Status settlement simulasi (STL-02/03). SUCCESS = dana bersih
+        dikreditkan ke rekening simulasi; FAILED = rekening tidak ada/nonaktif,
+        pembayaran tetap belum disettle dan ikut siklus berikutnya.
+      enum:
+        - SUCCESS
+        - FAILED
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## ProductImage
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45256,17 +56637,52 @@ components:
         - position
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/product-19213385d0.md -->
-# Product
+## SettlementRunRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SettlementRunRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        merchantId:
+          type: string
+          format: uuid
+          description: Kosong = semua merchant ACTIVE.
+      x-apidog-orders:
+        - merchantId
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Product
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45377,17 +56793,18 @@ components:
         - position
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/productrequest-19213386d0.md -->
-# ProductRequest
+## SettlementRunResult
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45398,66 +56815,50 @@ info:
 paths: {}
 components:
   schemas:
-    ProductRequest:
+    SettlementRunResult:
       type: object
       required:
-        - categoryId
-        - name
-        - sellPrice
-        - unit
-      additionalProperties: false
+        - merchantsChecked
+        - succeeded
+        - failed
+        - skipped
       properties:
-        categoryId:
-          type: string
-          format: uuid
-        name:
-          type: string
-        sku:
-          type: string
-        sellPrice:
+        merchantsChecked:
           type: integer
-          minimum: 1
-        costPrice:
+        succeeded:
           type: integer
-          minimum: 0
-        unit:
-          type: string
-        description:
-          type: string
-        unlimitedStock:
-          type: boolean
-          default: false
-        initialStock:
+          description: Settlement SUCCESS yang dibuat.
+        failed:
           type: integer
-          minimum: 0
-          description: Stok awal saat create (PRD-04).
-        minStockThreshold:
+          description: Settlement FAILED yang dicatat.
+        skipped:
           type: integer
-          minimum: 0
+          description: Merchant tanpa pembayaran baru / sedang diproses instance lain.
+        settlementIds:
+          type: array
+          items:
+            type: string
+            format: uuid
       x-apidog-orders:
-        - categoryId
-        - name
-        - sku
-        - sellPrice
-        - costPrice
-        - unit
-        - description
-        - unlimitedStock
-        - initialStock
-        - minStockThreshold
+        - merchantsChecked
+        - succeeded
+        - failed
+        - skipped
+        - settlementIds
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/csvimporterror-19213387d0.md -->
-# CsvImportError
+## CsvImportError
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45480,17 +56881,18 @@ components:
         - message
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/csvimportresult-19213388d0.md -->
-# CsvImportResult
+## CsvImportResult
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45533,17 +56935,18 @@ components:
         - message
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/productstatusrequest-19213389d0.md -->
-# ProductStatusRequest
+## ProductStatusRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45566,62 +56969,18 @@ components:
         - active
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/stockadjustrequest-19213390d0.md -->
-# StockAdjustRequest
+## StockMovementType
 
-## OpenAPI Specification
-
-```yaml
-openapi: 3.0.1
-info:
-  title: ''
-  description: ''
-  version: 1.0.0
-paths: {}
-components:
-  schemas:
-    StockAdjustRequest:
-      type: object
-      required:
-        - type
-        - quantity
-      additionalProperties: false
-      properties:
-        type:
-          type: string
-          enum:
-            - IN
-            - ADJUSTMENT
-          description: IN=tambah stok; ADJUSTMENT=koreksi manual (PRD-04).
-        quantity:
-          type: integer
-          description: Bilangan bulat; hasil stok tak boleh negatif (PRD-04, BC-23).
-        note:
-          type: string
-      x-apidog-orders:
-        - type
-        - quantity
-        - note
-      x-apidog-folder: ''
-  securitySchemes: {}
-servers: []
-security: []
-
-```
-
----
-
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/stockmovementtype-19213391d0.md -->
-# StockMovementType
-
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45646,17 +57005,18 @@ components:
         - REFUND
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/stockhistoryitem-19213392d0.md -->
-# StockHistoryItem
+## StockHistoryItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45726,17 +57086,18 @@ components:
         - REFUND
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/lowstockitem-19213393d0.md -->
-# LowStockItem
+## LowStockItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45770,17 +57131,158 @@ components:
         - minStockThreshold
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cashier-19213394d0.md -->
-# Cashier
+## Payment
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Payment:
+      type: object
+      required:
+        - id
+        - source
+        - method
+        - amount
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/PaymentSource'
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        amount:
+          type: integer
+          description: Rupiah bulat (BC-15).
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        orderId:
+          type: string
+          format: uuid
+          description: Terisi bila source=POS.
+          nullable: true
+        referenceNo:
+          type: string
+          description: Dari penyedia (BC-36).
+          nullable: true
+        partnerReferenceNo:
+          type: string
+          description: QRIS dinamis, tag 62 (BC-36).
+          nullable: true
+        validityPeriod:
+          type: string
+          format: date-time
+          nullable: true
+        mdr:
+          $ref: '#/components/schemas/MdrEstimate'
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        settlementId:
+          type: string
+          format: uuid
+          description: >-
+            Settlement yang mencakup pembayaran ini; null = belum dicairkan
+            (STL-02).
+          nullable: true
+      x-apidog-orders:
+        - id
+        - source
+        - method
+        - amount
+        - status
+        - orderId
+        - referenceNo
+        - partnerReferenceNo
+        - validityPeriod
+        - mdr
+        - createdAt
+        - completedAt
+        - settlementId
+      x-apidog-folder: ''
+    MdrEstimate:
+      type: object
+      properties:
+        tariffPercent:
+          type: number
+          description: Tarif MDR berlaku pada tanggal transaksi (QR-08).
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+          description: Nominal dikurangi MDR.
+      x-apidog-orders:
+        - tariffPercent
+        - mdrAmount
+        - netAmount
+      x-apidog-folder: ''
+    PaymentMethod:
+      type: string
+      description: Metode bayar. CASH hanya pada order POS; QRIS pada semua sumber.
+      enum:
+        - CASH
+        - QRIS
+      x-apidog-folder: ''
+    PaymentSource:
+      type: string
+      description: >-
+        REKONSILIASI (baru): sumber pembayaran (BC-12/13). STATIC_QRIS &
+        TERIMA_PEMBAYARAN tidak pernah jadi order; POS menautkan pembayaran ke
+        order.
+      enum:
+        - STATIC_QRIS
+        - TERIMA_PEMBAYARAN
+        - POS
+      x-apidog-folder: ''
+    PaymentStatus:
+      type: string
+      description: >-
+        REKONSILIASI: boilerplate `{PENDING,SUCCESS,FAILED,EXPIRED}` → PRD
+        (BC-40). `FAILED` dibuang (callback gagal QR-15 = log-only, bukan
+        status). Hanya SUCCESS dihitung di dashboard/analitik/mutasi default.
+      enum:
+        - PENDING
+        - SUCCESS
+        - EXPIRED
+        - CANCELLED
+        - NEEDS_REVIEW
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Cashier
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45825,17 +57327,18 @@ components:
         - createdAt
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cashiercreaterequest-19213395d0.md -->
-# CashierCreateRequest
+## CashierCreateRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45860,17 +57363,18 @@ components:
         - name
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cashiercreateresult-19213396d0.md -->
-# CashierCreateResult
+## CashierCreateResult
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45932,17 +57436,18 @@ components:
         - createdAt
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cashierupdaterequest-19213397d0.md -->
-# CashierUpdateRequest
+## CashierUpdateRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -45968,17 +57473,18 @@ components:
         - name
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cashierstatusrequest-19213398d0.md -->
-# CashierStatusRequest
+## CashierStatusRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46004,17 +57510,18 @@ components:
         - active
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cashierloginhistoryitem-19213399d0.md -->
-# CashierLoginHistoryItem
+## CashierLoginHistoryItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46041,17 +57548,18 @@ components:
         - ip
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cartiteminput-19213400d0.md -->
-# CartItemInput
+## CartItemInput
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46083,17 +57591,18 @@ components:
         - note
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cartvalidaterequest-19213401d0.md -->
-# CartValidateRequest
+## CartValidateRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46139,17 +57648,18 @@ components:
         - note
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cartlinecheck-19213402d0.md -->
-# CartLineCheck
+## CartLineCheck
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46191,17 +57701,18 @@ components:
         - reason
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cartvalidateresult-19213403d0.md -->
-# CartValidateResult
+## CartValidateResult
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46259,17 +57770,101 @@ components:
         - reason
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/discountinput-19213404d0.md -->
-# DiscountInput
+## ProductRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    ProductRequest:
+      type: object
+      required:
+        - categoryId
+        - name
+        - sellPrice
+        - unit
+      additionalProperties: false
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: \S
+        sku:
+          type: string
+          maxLength: 50
+        sellPrice:
+          type: integer
+          minimum: 1
+          maximum: 999999999999
+        costPrice:
+          type: integer
+          minimum: 0
+          maximum: 999999999999
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: \S
+        description:
+          type: string
+          maxLength: 1000
+        unlimitedStock:
+          type: boolean
+          default: false
+        initialStock:
+          type: integer
+          minimum: 0
+          maximum: 9999999999
+          description: Stok awal saat create (PRD-04).
+        minStockThreshold:
+          type: integer
+          minimum: 0
+          maximum: 9999999999
+      x-apidog-orders:
+        - categoryId
+        - name
+        - sku
+        - sellPrice
+        - costPrice
+        - unit
+        - description
+        - unlimitedStock
+        - initialStock
+        - minStockThreshold
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## DiscountInput
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46301,17 +57896,18 @@ components:
         - value
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/checkoutcashrequest-19213405d0.md -->
-# CheckoutCashRequest
+## CheckoutCashRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46389,17 +57985,18 @@ components:
         - note
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/orderstatus-19213406d0.md -->
-# OrderStatus
+## OrderStatus
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46423,17 +58020,18 @@ components:
         - REFUNDED
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/orderitem-19213407d0.md -->
-# OrderItem
+## OrderItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46482,17 +58080,94 @@ components:
         - total
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/orderpayment-19213408d0.md -->
-# OrderPayment
+## ProductUpdateRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    ProductUpdateRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: \S
+        sku:
+          type: string
+          maxLength: 50
+          nullable: true
+        sellPrice:
+          type: integer
+          minimum: 1
+          maximum: 999999999999
+        costPrice:
+          type: integer
+          minimum: 0
+          maximum: 999999999999
+          nullable: true
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: \S
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+        unlimitedStock:
+          type: boolean
+        minStockThreshold:
+          type: integer
+          minimum: 0
+          maximum: 9999999999
+          nullable: true
+      x-apidog-orders:
+        - categoryId
+        - name
+        - sku
+        - sellPrice
+        - costPrice
+        - unit
+        - description
+        - unlimitedStock
+        - minStockThreshold
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## OrderPayment
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46540,17 +58215,71 @@ components:
         - NEEDS_REVIEW
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/order-19213409d0.md -->
-# Order
+## StockAdjustRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    StockAdjustRequest:
+      type: object
+      required:
+        - type
+        - quantity
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - IN
+            - ADJUSTMENT
+          description: IN=tambah stok; ADJUSTMENT=koreksi manual (PRD-04).
+        quantity:
+          type: integer
+          minimum: -9999999999
+          maximum: 9999999999
+          description: Bilangan bulat; hasil stok tak boleh negatif (PRD-04, BC-23).
+        note:
+          type: string
+          maxLength: 500
+          description: Wajib dan tidak boleh kosong untuk ADJUSTMENT (PRD-04).
+      allOf:
+        - type: string
+        - type: string
+      x-apidog-orders:
+        - type
+        - quantity
+        - note
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Order
+
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46738,17 +58467,18 @@ components:
         - NEEDS_REVIEW
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/checkoutqrisrequest-19213410d0.md -->
-# CheckoutQrisRequest
+## CheckoutQrisRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46820,17 +58550,18 @@ components:
         - note
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/orderlistitem-19213411d0.md -->
-# OrderListItem
+## OrderListItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46896,17 +58627,18 @@ components:
         - QRIS
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/refundrequest-19213412d0.md -->
-# RefundRequest
+## RefundRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46931,17 +58663,18 @@ components:
         - reason
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/topproduct-19213413d0.md -->
-# TopProduct
+## TopProduct
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -46971,17 +58704,18 @@ components:
         - total
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/salesreport-19213414d0.md -->
-# SalesReport
+## SalesReport
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47062,17 +58796,18 @@ components:
         - total
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cashiersalesreportitem-19213415d0.md -->
-# CashierSalesReportItem
+## CashierSalesReportItem
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47106,17 +58841,18 @@ components:
         - cashTotal
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/dailypoint-19213416d0.md -->
-# DailyPoint
+## DailyPoint
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47143,80 +58879,18 @@ components:
         - count
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/revenuesummary-19213417d0.md -->
-# RevenueSummary
+## HourBucket
 
-## OpenAPI Specification
-
-```yaml
-openapi: 3.0.1
-info:
-  title: ''
-  description: ''
-  version: 1.0.0
-paths: {}
-components:
-  schemas:
-    RevenueSummary:
-      type: object
-      properties:
-        todayTotal:
-          type: integer
-        last7DaysTotal:
-          type: integer
-        last30DaysTotal:
-          type: integer
-        transactionCount:
-          type: integer
-        avgAmount:
-          type: integer
-        daily:
-          type: array
-          items:
-            $ref: '#/components/schemas/DailyPoint'
-          description: Grafik harian (ANL-01/05).
-      x-apidog-orders:
-        - todayTotal
-        - last7DaysTotal
-        - last30DaysTotal
-        - transactionCount
-        - avgAmount
-        - daily
-      x-apidog-folder: ''
-    DailyPoint:
-      type: object
-      properties:
-        date:
-          type: string
-          format: date
-        total:
-          type: integer
-        count:
-          type: integer
-      x-apidog-orders:
-        - date
-        - total
-        - count
-      x-apidog-folder: ''
-  securitySchemes: {}
-servers: []
-security: []
-
-```
-
----
-
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/hourbucket-19213418d0.md -->
-# HourBucket
-
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47241,17 +58915,18 @@ components:
         - count
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/busyhours-19213419d0.md -->
-# BusyHours
+## BusyHours
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47287,17 +58962,18 @@ components:
         - count
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/sourceamount-19213420d0.md -->
-# SourceAmount
+## SourceAmount
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47320,17 +58996,18 @@ components:
         - count
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/sourcebreakdown-19213421d0.md -->
-# SourceBreakdown
+## SourceBreakdown
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47366,51 +59043,18 @@ components:
         - count
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/notificationtype-19213422d0.md -->
-# NotificationType
+## NotificationItem
 
-## OpenAPI Specification
-
-```yaml
-openapi: 3.0.1
-info:
-  title: ''
-  description: ''
-  version: 1.0.0
-paths: {}
-components:
-  schemas:
-    NotificationType:
-      type: string
-      description: Jenis notifikasi (NOTIF-01/03, PRD-06).
-      enum:
-        - APPLICATION_SUBMITTED
-        - APPLICATION_IN_REVIEW
-        - APPLICATION_NEED_REVISION
-        - APPLICATION_APPROVED
-        - APPLICATION_REJECTED
-        - PAYMENT_RECEIVED
-        - LOW_STOCK
-      x-apidog-folder: ''
-  securitySchemes: {}
-servers: []
-security: []
-
-```
-
----
-
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/notificationitem-19213423d0.md -->
-# NotificationItem
-
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47468,19 +59112,21 @@ components:
         - APPLICATION_REJECTED
         - PAYMENT_RECEIVED
         - LOW_STOCK
+        - SETTLEMENT_SUCCESS
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/businesstype-19213424d0.md -->
-# BusinessType
+## BusinessType
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47511,17 +59157,18 @@ components:
         - mcc
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/businesstyperequest-19213425d0.md -->
-# BusinessTypeRequest
+## BusinessTypeRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47552,17 +59199,18 @@ components:
         - mcc
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/city-19213426d0.md -->
-# City
+## City
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47594,17 +59242,18 @@ components:
         - qrisLabel
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/cityrequest-19213427d0.md -->
-# CityRequest
+## CityRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47636,17 +59285,18 @@ components:
         - qrisLabel
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/mdrtariff-19213428d0.md -->
-# MdrTariff
+## MdrTariff
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47691,17 +59341,18 @@ components:
         - effectiveFrom
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/mdrtariffrequest-19213429d0.md -->
-# MdrTariffRequest
+## MdrTariffRequest
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47745,17 +59396,18 @@ components:
         - effectiveFrom
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
 ---
 
-<!-- SOURCE: https://mn3ubhb30i.apidog.io/nominallimit-19213430d0.md -->
-# NominalLimit
+## NominalLimit
 
-## OpenAPI Specification
+### OpenAPI Specification
 
 ```yaml
 openapi: 3.0.1
@@ -47782,8 +59434,539 @@ components:
         - max
       x-apidog-folder: ''
   securitySchemes: {}
-servers: []
+servers:
+  - url: ''
+    description: Testing Local
 security: []
 
 ```
 
+---
+
+## RevenueSummary
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    RevenueSummary:
+      type: object
+      properties:
+        todayTotal:
+          type: integer
+        todayCount:
+          type: integer
+          description: Jumlah transaksi SUCCESS hari ini (WIB).
+        last7DaysTotal:
+          type: integer
+        last7DaysCount:
+          type: integer
+          description: Jumlah transaksi SUCCESS 7 hari.
+        last30DaysTotal:
+          type: integer
+        transactionCount:
+          type: integer
+          description: Jumlah transaksi SUCCESS 30 hari.
+        avgAmount:
+          type: integer
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyPoint'
+          description: Grafik harian (ANL-01/05).
+      x-apidog-orders:
+        - todayTotal
+        - todayCount
+        - last7DaysTotal
+        - last7DaysCount
+        - last30DaysTotal
+        - transactionCount
+        - avgAmount
+        - daily
+      x-apidog-folder: ''
+    DailyPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        total:
+          type: integer
+        count:
+          type: integer
+      x-apidog-orders:
+        - date
+        - total
+        - count
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## NotificationType
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    NotificationType:
+      type: string
+      description: Jenis notifikasi (NOTIF-01/03, PRD-06).
+      enum:
+        - APPLICATION_SUBMITTED
+        - APPLICATION_IN_REVIEW
+        - APPLICATION_NEED_REVISION
+        - APPLICATION_APPROVED
+        - APPLICATION_REJECTED
+        - PAYMENT_RECEIVED
+        - LOW_STOCK
+        - SETTLEMENT_SUCCESS
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SettlementUpcoming
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SettlementUpcoming:
+      type: object
+      description: >-
+        Ringkasan dana yang belum dicairkan & jadwal siklus berikutnya
+        (STL-01/04).
+      required:
+        - pendingCount
+        - pendingGross
+        - pendingMdr
+        - pendingNet
+        - scheduleWib
+        - nextSettlementAt
+      properties:
+        pendingCount:
+          type: integer
+          description: Pembayaran QRIS SUCCESS yang belum disettle (BC-43).
+        pendingGross:
+          type: integer
+        pendingMdr:
+          type: integer
+        pendingNet:
+          type: integer
+          description: Estimasi dana bersih pada settlement berikutnya.
+        scheduleWib:
+          type: array
+          description: Jam settlement harian (WIB, STL-01).
+          items:
+            type: string
+            pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          examples:
+            - - '08:00'
+              - '11:00'
+              - '14:00'
+              - '17:00'
+              - '20:00'
+        nextSettlementAt:
+          type: string
+          format: date-time
+          description: >-
+            Jam jadwal berikutnya (+07:00). Bila jadwal terakhir sudah lewat
+            tapi belum diproses, berisi jadwal itu (diproses ≤ 1 menit).
+        lastSettlementRunAt:
+          type: string
+          format: date-time
+          nullable: true
+        account:
+          description: >-
+            Rekening pencairan simulasi wondr (termasking, BC-46); null bila
+            belum ditautkan.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required:
+                - accountNumberMasked
+                - holderName
+                - status
+              properties:
+                accountNumberMasked:
+                  type: string
+                  examples:
+                    - 1234**7890
+                holderName:
+                  type: string
+                status:
+                  $ref: '#/components/schemas/SimAccountStatus'
+              x-apidog-orders:
+                - accountNumberMasked
+                - holderName
+                - status
+      x-apidog-orders:
+        - pendingCount
+        - pendingGross
+        - pendingMdr
+        - pendingNet
+        - scheduleWib
+        - nextSettlementAt
+        - lastSettlementRunAt
+        - account
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SettlementPaymentItem
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SettlementPaymentItem:
+      type: object
+      required:
+        - paymentId
+        - source
+        - amount
+        - mdrAmount
+        - netAmount
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/PaymentSource'
+        amount:
+          type: integer
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+        referenceNo:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+      x-apidog-orders:
+        - paymentId
+        - source
+        - amount
+        - mdrAmount
+        - netAmount
+        - referenceNo
+        - paidAt
+      x-apidog-folder: ''
+    PaymentSource:
+      type: string
+      description: >-
+        REKONSILIASI (baru): sumber pembayaran (BC-12/13). STATIC_QRIS &
+        TERIMA_PEMBAYARAN tidak pernah jadi order; POS menautkan pembayaran ke
+        order.
+      enum:
+        - STATIC_QRIS
+        - TERIMA_PEMBAYARAN
+        - POS
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## Settlement
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Settlement:
+      allOf:
+        - $ref: '#/components/schemas/SettlementListItem'
+        - type: object
+          required:
+            - payments
+          properties:
+            payments:
+              type: array
+              description: Pembayaran yang dicakup (kosong untuk FAILED).
+              items:
+                $ref: '#/components/schemas/SettlementPaymentItem'
+          x-apidog-orders:
+            - payments
+      x-apidog-folder: ''
+    SettlementPaymentItem:
+      type: object
+      required:
+        - paymentId
+        - source
+        - amount
+        - mdrAmount
+        - netAmount
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/PaymentSource'
+        amount:
+          type: integer
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+        referenceNo:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+      x-apidog-orders:
+        - paymentId
+        - source
+        - amount
+        - mdrAmount
+        - netAmount
+        - referenceNo
+        - paidAt
+      x-apidog-folder: ''
+    SettlementListItem:
+      type: object
+      required:
+        - id
+        - merchantId
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        merchantId:
+          type: string
+          format: uuid
+        merchantName:
+          type: string
+        status:
+          $ref: '#/components/schemas/SettlementStatus'
+        periodStart:
+          type: string
+          format: date-time
+          description: Awal siklus (siklus sebelumnya / merchant aktif).
+        periodEnd:
+          type: string
+          format: date-time
+          description: Waktu proses (batas pembayaran yang dicakup).
+        transactionCount:
+          type: integer
+        grossAmount:
+          type: integer
+        mdrAmount:
+          type: integer
+        netAmount:
+          type: integer
+          description: grossAmount − mdrAmount (STL-02).
+        accountNumberMasked:
+          type: string
+          examples:
+            - 1234**7890
+          nullable: true
+        accountHolderName:
+          type: string
+          nullable: true
+        failureReason:
+          type: string
+          description: Terisi bila FAILED (STL-03).
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Waktu settlement diproses.
+      x-apidog-orders:
+        - id
+        - merchantId
+        - merchantName
+        - status
+        - periodStart
+        - periodEnd
+        - transactionCount
+        - grossAmount
+        - mdrAmount
+        - netAmount
+        - accountNumberMasked
+        - accountHolderName
+        - failureReason
+        - createdAt
+      x-apidog-folder: ''
+    SettlementStatus:
+      type: string
+      description: >-
+        Status settlement simulasi (STL-02/03). SUCCESS = dana bersih
+        dikreditkan ke rekening simulasi; FAILED = rekening tidak ada/nonaktif,
+        pembayaran tetap belum disettle dan ikut siklus berikutnya.
+      enum:
+        - SUCCESS
+        - FAILED
+      x-apidog-folder: ''
+    PaymentSource:
+      type: string
+      description: >-
+        REKONSILIASI (baru): sumber pembayaran (BC-12/13). STATIC_QRIS &
+        TERIMA_PEMBAYARAN tidak pernah jadi order; POS menautkan pembayaran ke
+        order.
+      enum:
+        - STATIC_QRIS
+        - TERIMA_PEMBAYARAN
+        - POS
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---
+
+## SimAccount
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SimAccount:
+      type: object
+      description: >-
+        Rekening simulasi milik nasabah yang login (SIM-04). Nomor rekening utuh
+        (BC-46).
+      required:
+        - id
+        - accountNumber
+        - holderName
+        - balance
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        accountNumber:
+          type: string
+          examples:
+            - '1234567890'
+        holderName:
+          type: string
+        balance:
+          type: integer
+          description: Saldo rupiah bulat (BC-15).
+        status:
+          $ref: '#/components/schemas/SimAccountStatus'
+        createdAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - accountNumber
+        - holderName
+        - balance
+        - status
+        - createdAt
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+security: []
+
+```
+
+---

@@ -1,6 +1,6 @@
 # Kebutuhan dari Backend dan PM
 
-Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Disusun dari penanda `TODO(BE)` dan `TODO(PM)` di kode serta [catatan fase 2](phase-2-mobile-api.md). Kontrak acuan ada di [OpenAPI](wondr_merchant_api_full.md).
+Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Disusun dari penanda `TODO(BE)` dan `TODO(PM)` di kode serta [catatan fase 2](phase-2-mobile-api.md). Kontrak acuan ada di [OpenAPI](apidog/wondr-merchant-api.md).
 
 ## 1. Endpoint atau data yang belum ada di kontrak
 

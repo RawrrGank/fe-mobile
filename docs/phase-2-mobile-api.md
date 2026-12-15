@@ -34,4 +34,4 @@ Untuk memakai backend, isi `EXPO_PUBLIC_API_BASE_URL` dengan URL lengkap termasu
 - **Riwayat dan laporan POS.** `GET /pos/orders` belum punya filter untuk order yang dibuat OWNER di mode Kasir. `/merchant` dipakai untuk nama merchant di struk; jika CASHIER tidak diizinkan, struk tampil tanpa nama merchant. Laporan menampilkan `grossProfit` apa adanya; mock menghitungnya sebelum diskon dan refund sampai aturan dikonfirmasi.
 - **Bantuan.** Tautan pusat bantuan dan kontak Merchant Care belum ditetapkan PM.
 
-Referensi kontrak selengkapnya ada di [OpenAPI Wondr Merchant](wondr_merchant_api_full.md).
+Referensi kontrak selengkapnya ada di [OpenAPI Wondr Merchant](apidog/wondr-merchant-api.md).

@@ -4,6 +4,10 @@
 > (`../be-wondr-merchant/docs/IMPLEMENTATION_PLAN.md`), dan kontrak OpenAPI-nya **belum dirilis**. Nama endpoint dan field di
 > bawah adalah rencana dari implementation plan backend. Setelah kontrak terbit, `../be-wondr-merchant/docs/openapi.yaml` yang
 > menjadi sumber kebenaran. Pekerjaan mobile: milestone **M10** di [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
+>
+> Ekspor [`apidog/`](apidog/README.md) adalah salinan kontrak yang **berlaku sekarang** (path-nya identik dengan
+> `openapi.yaml` backend per 15 Des 2026) dan belum memuat endpoint di bawah. Jangan diedit manual: scrape ulang setelah kontrak
+> M9 dipublikasikan ke Apidog.
 
 ## Ringkasan perubahan produk
 

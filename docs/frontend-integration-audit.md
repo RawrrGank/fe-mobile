@@ -1,5 +1,48 @@
 # Audit Integrasi Frontend: Home, Onboarding, dan Register
 
+## Pembaruan 15 Desember 2026 — integrasi M9
+
+### Acuan
+
+- Checkout awal ada di `34d4b34`, lima commit di belakang `origin/main` (`21d81ce`). Diff dari HEAD ke tip remote berisi dokumen. Perubahan lokal sudah memuat sebagian Register, Onboarding dan multipart, sehingga implementasi itu diperiksa sebelum melanjutkan.
+- PRD v2.1 dan rencana M9 berasal dari `7746207`, sudah di-merge lewat PR #1 (`21d81ce`). Catatan persetujuan di PRD §5 menetapkan settlement lima kali sehari, akun pencairan simulasi, dan cek rekening serta nomor HP. [PRD](<PRD - wondr Merchant.md>) · [Rencana implementasi](IMPLEMENTATION_PLAN.md) · [Handoff](settlement-handoff.md)
+- `docs/wondr_merchant_api_full.md` tersedia di riwayat `428c47e` dan dihapus di `34d4b34`, saat ekspor Apidog 15 Desember 2026 menggantikannya. Ekspor tersebut menandai endpoint Register, Login, cek rekening, draft, settlement dan notifikasi sebagai `released`. YAML repo backend yang dirujuk handoff tidak ada di checkout ini. [Kontrak API](apidog/wondr-merchant-api.md)
+- PRD menetapkan hasil produk, Apidog menetapkan payload dan otorisasi, dan rencana menetapkan urutan M0–M9. Temuan UX 12 Desember dijadikan bahan regresi. [Konteks proyek](project-context.md) · [Catatan UX](mobile-ux-review.md)
+
+### Pemetaan requirement dan hasil
+
+| Requirement | Layar, service dan kontrak | Status awal → hasil |
+| --- | --- | --- |
+| AUTH-01/02 dan ONB-13 | Register, Login, `auth` dan `onboarding`; `POST /onboarding/bank-account/check`, `/auth/register`, `/auth/otp/verify`, `/auth/otp/resend` | **Perlu dikerjakan → Sudah sesuai** pada path dan bentuk request. Pemulihan registrasi berangkat dari `ACCOUNT_NOT_VERIFIED`. **Perlu klarifikasi** PM untuk mengesahkan urutan layar mode API, serta backend untuk pengiriman OTP dan kuota. |
+| AUTH-03/04/06–11 | Login dan reset, perubahan password, guard OWNER/CASHIER, session store; `/auth/login`, `/auth/cashier/login`, `/auth/refresh`, `/auth/logout(-all)`, `/auth/password/{forgot,reset}`, `PATCH /auth/me/password` | **Sudah sesuai** untuk alur inti. **Perlu dikerjakan → Sudah sesuai** untuk mengakhiri sesi saat token refresh ditolak, guard sebelum merchant aktif dan validasi password. E2E lockout, cabut sesi kasir dan reset email **Menunggu backend**. |
+| ONB-01/02/03 dan ONB-12 | Pemilik/rekening, info usaha, alamat, KYC/KYB; `GET/PUT /onboarding/application`, upload/hapus dokumen, referensi kota dan kategori | **Perlu dikerjakan → Sudah sesuai** untuk draft per langkah, pemulihan, validasi yang tercantum, KTP/selfie serta JPG/PNG/PDF. **Perlu klarifikasi** untuk pilihan UX peta, data wilayah tambahan dan field prototipe tanpa mapping. |
+| ONB-04/05/06/07/09/11 | Ringkasan, status, revisi; `GET …/summary`, `POST …/submit`, `GET …/documents/{id}/signed-url` | **Perlu dikerjakan → Sudah sesuai** untuk tautan kelengkapan, dua persetujuan, linimasa, pratinjau, pesan rekening dan revisi berdasarkan kontrak. **Perlu klarifikasi** versi teks legal. Tenggat, transisi otomatis dan NIK duplikat diverifikasi backend. |
+| ONB-08/10 | e-KYC dan status penolakan | **Sudah sesuai** untuk simulasi e-KYC dan tampilan alasan penolakan. **Menunggu backend** untuk memulai pengajuan baru setelah masa tunggu dan sumber data tanggal buka ulang. |
+| HOME-01–03 dan ANL-05 | Home, `home` dan `account`; `GET /merchant`, `/payments`, `/notifications`, `/pos/status`, `/analytics/revenue` | **Sudah sesuai** untuk ringkasan, lima transaksi, grafik dan akses POS. **Perlu dikerjakan → Sudah sesuai** untuk menampilkan nama usaha dan menyembunyikan pemilih outlet di mode API. **Perlu klarifikasi** konsep CTA, kebijakan waktu transaksi lintas hari dan urutan global. |
+| STL-04 dan NOTIF-06 mobile | Tab Settlement, riwayat, detail, pembayaran dan pusat notifikasi; `GET /settlements`, `/settlements/upcoming`, `/settlements/{id}`, `/payments/{id}`, `/notifications` | **Perlu dikerjakan → Sudah sesuai** untuk adapter OWNER, paginasi, jadwal WIB, status gagal, transaksi terkait dan tautan notifikasi. Menjalankan pencairan dan memeriksa email **Menunggu backend**. |
+| QR-02/03/08/09/10/11, BC-37 | QRIS dan mutasi; `/qris/{static,dynamic}`, `/payments`, operasi cancel/inquiry, dan `/reference/nominal-limits` | **Sudah sesuai** untuk QR, status dan detail. **Perlu dikerjakan → Sudah sesuai** untuk filter status, periode WIB, tautan balik settlement, dan batas nominal dari referensi. |
+| NOTIF-01–05 | Pusat notifikasi, status pengajuan, pembayaran, FCM | **Sudah sesuai** untuk pusat notifikasi dan polling status. **Menunggu backend** untuk kontrak token FCM, pengiriman retry dan pengukuran waktu dari callback. |
+| FEAT-01–04, PRD-01–07, CSH-01–03, POS-01–17 | POS, Kasir, katalog, stok, akun kasir, order dan laporan; adapter `pos`, `cashiers`, `orders`, `reports` | **Sudah sesuai** pada alur dasar yang sudah tersedia. **Menunggu backend** untuk QR nominal CASHIER, agregat, struk gambar/PDF dan uji staging. **Perlu klarifikasi** aturan stok, username dan laporan. |
+| Alur sistem, web, dan simulator | Callback SNAP, backoffice, SIM-01–04, STL-01–03/05, impor CSV, analitik web dan PDF QRIS siap cetak | Berada pada layanan atau aplikasi lain sesuai rencana. Mobile menguji hasilnya melalui layar yang mengonsumsi data. |
+
+Kontrak Register menetapkan password sebelum OTP email, sedangkan prototipe memakai OTP dahulu. Mode API memakai urutan kontrak dan mock mempertahankan urutan prototipe. PRD mensyaratkan titik peta dan API menerima lintang/bujur; input koordinat tersedia dan desain pemilih peta masih terbuka. URL contoh handoff menyebut `/api` untuk lokal tim; deployment yang dikonfigurasi di workspace merespons pada `/api/v1`. Rincian pemilik keputusan ada di [kebutuhan Backend dan PM](backend-gaps.md).
+
+### Verifikasi pengerjaan ini
+
+| Lapisan | Hasil |
+| --- | --- |
+| Pemeriksaan statis | `npm run lint`, `npm run typecheck`, dan `git diff --check`. |
+| Service mock | Register dan Login, OTP demo, galat kelengkapan/persetujuan, pratinjau, revisi, paginasi Settlement, jadwal 12.30 → 14.00 dan setelah 20.00 → 08.00 WIB, filter mutasi, serta tautan notifikasi. POS mencakup aktivasi, pembatasan login kasir, validasi keranjang, buka/cancel QR pending, tunai dan kembalian, struk, refund, serta stok kembali. |
+| Adapter API dengan HTTP stub | Memeriksa method, bearer, body, envelope, multipart PDF, URL pratinjau, kode ONB-12, 5 respons ONB-13 dan 429, deadline Retry-After, settlement, batas nominal, filter mutasi, rotasi refresh dan pencabutan sesi. |
+| Web mock (Chrome, viewport ponsel) | Login dan validasi, Home, jadwal/riwayat/detail settlement → transaksi, nomor HP berbeda → koreksi, email/OTP/password, onboarding, validasi dokumen, unggah PDF, dua persetujuan, status, revisi, dan persetujuan simulasi → Home. |
+| Web mode API dengan intercept HTTP | Cek rekening gagal/terpakai/HP berbeda/tanpa HP dan 429, urutan akun → OTP → login, simpan draft, perbaikan galat rekening, empat upload PDF, ringkasan, pengiriman, linimasa, settlement berhasil/gagal dan tautan notifikasi. |
+| Android Expo Go (Pixel 4, API 35) | Validasi Login kosong, login OWNER, Home, settlement, dan jalur Register/OTP sampai Onboarding sebelumnya lulus di mode mock. Pada pengulangan 16 Desember, emulator mengalami System UI ANR. Unggah/revisi penuh belum diverifikasi di perangkat. |
+| Backend sungguhan (16 Desember 2026) | **Terverifikasi sebagian.** Login demo dengan `POST /auth/login` menghasilkan OWNER; `GET /auth/me`, `/merchant`, `/settlements/upcoming`, dan `/onboarding/application` terautentikasi memberi 200. Akun memiliki merchant ACTIVE dan pengajuan APPROVED. Login UI web mencapai Home tanpa error JS. E2E Register, upload/perubahan draft KYC/KYB dan keputusan backend belum diuji karena akun tidak berada pada tahap draft; emulator Android mengalami System UI ANR sebelum alur bisa dijalankan. |
+
+---
+
+## Arsip audit 11 Desember 2026
+
 Tanggal audit: 11 Des 2026 · Cakupan: aplikasi mobile Wondr Merchant (Expo SDK 58, React Native 0.88, Expo Router, TypeScript)
 
 Audit ini hanya membaca kode dan menjalankan pengujian. Kode aplikasi, desain, dan alur tidak diubah. Skrip uji sementara disimpan di luar repo.

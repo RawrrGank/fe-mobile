@@ -28,7 +28,7 @@ export function usePaymentVoiceFeed(ready: boolean) {
   const enabled = usePaymentVoice((preferences) => preferences.enabled || preferences.banner);
 
   useEffect(() => {
-    if (!ready || useMock || !user || !enabled || user.mustChangePassword) return;
+    if (!ready || useMock || !user || !enabled || user.mustChangePassword || user.merchantAccess === false) return;
 
     let generation = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;

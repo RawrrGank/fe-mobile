@@ -54,7 +54,7 @@ export default function Account() {
           {merchant.value.merchantCode ? <InfoRow label="Kode merchant" value={merchant.value.merchantCode} /> : null}
           {merchant.value.nmid ? <InfoRow label="NMID" value={merchant.value.nmid} /> : null}
           {merchant.value.bankAccountMasked ? (
-            <InfoRow label="Rekening settlement" value={`BNI ${merchant.value.bankAccountMasked}`} />
+            <InfoRow label="Rekening settlement" value={`BNI wondr (simulasi) ${merchant.value.bankAccountMasked}`} />
           ) : null}
           <InfoRow label="Kota" value={merchant.value.city ?? "—"} last />
         </Card>

@@ -55,7 +55,7 @@ const realHome: HomeService = {
     }
     payments.sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
 
-    // TODO(BE): daftar/filter outlet, identitas pembayar dan settlement belum tersedia di kontrak mutasi.
+    // TODO(BE): daftar/filter outlet, identitas pembayar belum tersedia di kontrak mutasi.
     return { payments, outlets: [], unread: notifications.meta.total, posActive: pos.posActive };
   },
 };

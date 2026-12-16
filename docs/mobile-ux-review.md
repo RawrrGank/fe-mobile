@@ -316,6 +316,7 @@ Semua poin di bawah perlu dicek langsung di perangkat Android dan iOS:
 1. **Urutan OTP dan register:** kontrak meminta register dengan password sebelum OTP, sementara alur sekarang meminta OTP dulu. Mana yang dipakai? Jawaban ini menentukan desain R-1 dan R-5.
 2. **Draft per langkah (ONB-01):** apakah endpoint `onboarding.save` bisa dipanggil per langkah sebelum semua field lengkap? Apakah data rekening dan HP disimpan di draft yang sama?
 3. **Outlet:** PRD BC-01 menetapkan satu outlet, tetapi Home dan mock punya pemilih outlet ("Kopi Senja – Tebet/Kemang"). Apakah pemilih outlet dihapus?
+   **Dijawab 15 Des 2026 (PRD v2.2):** tidak dihapus. Multi-outlet masuk cakupan dan pemilih outlet dipakai di mode real (OUT-09, M10). Usulan "label outlet tampil dua kali" tetap berlaku: cukup satu pemilih di atas.
 4. **Settlement di Home:** data settlement masih mock-only. Apakah tab Settlement tetap ada, atau cukup kartu ringkas sampai API tersedia?
 5. **Jenis usaha dan besaran:** apakah "Badan usaha (CV/PT)" dihapus sesuai BC-02? Apakah besaran usaha diubah ke omzet per bulan sesuai ONB-01/QR-08, dan apakah UBE (usaha besar) masih relevan?
 6. **Ganti email setelah akun dibuat:** dikunci, atau dibuat alur ganti email dengan OTP?

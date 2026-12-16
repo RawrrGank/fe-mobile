@@ -17,4 +17,6 @@ Status per 16 Desember 2026. Kontrak acuan ada di [OpenAPI Apidog](apidog/wondr-
 | Perlu klarifikasi | POS, laporan dan struk | Backend perlu mengonfirmasi perhitungan `grossProfit`/refund, akses CASHIER ke nama merchant, serta media type dan respons biner struk lewat `Accept` (deskripsi menjanjikan gambar/PDF, respons mendokumentasikan JSON). Mobile sudah dapat berbagi struk teks. |
 | Perlu klarifikasi | Dukungan pemilik | PM perlu memberi tautan pusat bantuan dan kontak Merchant Care yang disetujui. |
 
+Atribusi outlet di `PaymentListItem` dan agregat kasir per outlet direncanakan untuk M9 backend. Lihat [handoff multi-outlet](multi-outlet-handoff.md). Verifikasi pengiriman OTP pemulihan password OWNER (AUTH-04) masih perlu dilakukan di staging.
+
 `TODO(BE)` di sumber menandai integrasi yang masih bergantung pada salah satu keputusan atau konfirmasi backend tersebut.

@@ -1,10 +1,8 @@
-import { Platform } from "react-native";
-
 import { mockPos } from "@/mocks/pos";
 import { withSession } from "@/store/session-store";
 import type { Photo } from "@/types";
 import { data, http, useMock } from "./http";
-import { MAX_PRODUCT_IMAGE_BYTES, productImageMime } from "./upload";
+import { appendUploadFile, MAX_PRODUCT_IMAGE_BYTES, productImageMime } from "./upload";
 
 export { MAX_PRODUCT_IMAGE_BYTES };
 
@@ -93,16 +91,9 @@ export type PosService = {
 const productPath = (id: string) => `/pos/products/${encodeURIComponent(id)}`;
 
 async function photoForm(photo: Photo) {
-  const mime = productImageMime(photo);
+  productImageMime(photo);
   const form = new FormData();
-  if (Platform.OS === "web") {
-    const response = await fetch(photo.uri);
-    if (!response.ok) throw new Error("Foto yang dipilih tidak dapat dibaca.");
-    form.append("file", await response.blob(), photo.fileName);
-  } else {
-    // React Native FormData accepts a native URI descriptor.
-    form.append("file", { uri: photo.uri, name: photo.fileName, type: mime } as unknown as Blob);
-  }
+  await appendUploadFile(form, photo);
   return form;
 }
 

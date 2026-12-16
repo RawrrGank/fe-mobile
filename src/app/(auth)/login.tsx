@@ -62,12 +62,24 @@ export default function Login() {
         return;
       }
       const { user, tokens } = await auth.login({ identifier: email.trim(), password });
-      resetOnboarding();
-      useOnboarding.getState().set({ email: user.email ?? email.trim() });
-      login({ id: user.id, fullName: user.name, email: user.email ?? email.trim(), role: "OWNER" }, tokens);
+      const registered = useOnboarding.getState();
+      const signedInEmail = user.email ?? email.trim();
+      const resumeRegistration = !useMock && !user.merchantId && registered.registrationVerified &&
+        registered.email === signedInEmail.toLowerCase();
+      if (!resumeRegistration) resetOnboarding();
+      useOnboarding.getState().set({
+        email: signedInEmail,
+        phone: !useMock ? user.phone?.replace(/^(?:\+62|62|0)/, "") ?? (resumeRegistration ? registered.phone : "") : "",
+      });
+      login({ id: user.id, fullName: user.name, email: user.email ?? email.trim(), role: "OWNER", merchantAccess: useMock || !!user.merchantId }, tokens);
       router.replace(useMock || user.merchantId ? "/home" : "/onboarding/status");
     } catch (error) {
-      if (error instanceof ApiError && error.code === "ACCOUNT_LOCKED") {
+      if (!useMock && tab === "owner" && error instanceof ApiError && error.code === "ACCOUNT_NOT_VERIFIED") {
+        const address = email.trim().toLowerCase();
+        if (useOnboarding.getState().email !== address) resetOnboarding();
+        useOnboarding.getState().set({ email: address, passwordSet: true, registrationVerified: false });
+        router.push({ pathname: "/register/otp", params: { resume: "1" } });
+      } else if (error instanceof ApiError && error.code === "ACCOUNT_LOCKED") {
         const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 900) / 60));
         const help = tab === "cashier" ? " Kamu juga bisa meminta bantuan pemilik usaha." : "";
         Alert.alert("Akun terkunci sementara", `Coba lagi dalam ${minutes} menit.${help}`);

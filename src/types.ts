@@ -3,9 +3,11 @@
  */
 
 export type BusinessScale = "UMI" | "UKE" | "UME" | "UBE";
+export type MonthlyTurnover = "UP_TO_5JT" | "5JT_TO_50JT" | "50JT_TO_167JT" | "167JT_TO_1250JT" | "1250JT_TO_4170JT";
 export type BusinessType = "INDIVIDUAL" | "LEGAL_ENTITY";
 export type SubmissionType = "QRIS" | "EDC";
-export type DocumentType = "STOREFRONT" | "PRODUCT_ACTIVITY" | "SUPPORTING_DOC";
+export type BusinessDocumentType = "NPWP" | "NIB";
+export type DocumentType = "KTP" | "SELFIE_KTP" | "STOREFRONT" | "PRODUCT_ACTIVITY" | BusinessDocumentType;
 
 /** A photo picked on the phone. */
 export type Photo = { uri: string; fileName: string; sizeBytes: number; mimeType?: string };
@@ -18,10 +20,13 @@ export type Address = {
   district: string;
   village: string;
   postalCode: string;
+  location?: { lat: number; lng: number };
 };
 
 export type BusinessInfo = {
   businessName: string;
+  displayNameQris?: string;
+  monthlyTurnover?: MonthlyTurnover;
   yearEstablished: string;
   businessType: BusinessType;
   categoryMcc: string;
@@ -54,9 +59,13 @@ export type Payment = {
 
 export type Settlement = {
   id: string;
-  settledAt: string;
-  periodFrom: string;
-  periodTo: string;
+  status: "SUCCESS" | "FAILED";
+  createdAt: string;
+  periodStart: string;
+  periodEnd: string;
+  accountNumberMasked: string | null;
+  accountHolderName: string | null;
+  failureReason: string | null;
   transactionCount: number;
   grossAmount: number;
   mdrAmount: number;

@@ -1,7 +1,21 @@
 import { ApiError } from "@/services/http";
 import type { AppNotification, NotificationService } from "@/services/notifications";
+import type { Application } from "@/services/onboarding";
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const approvedAt = minutesAgo(60 * 24 * 6);
+
+export const mockApprovedApplication: Application = {
+  id: "demo-approved-application",
+  applicationNumber: "REG-DEMO-0001",
+  status: "APPROVED",
+  decidedAt: approvedAt,
+  statusHistory: [
+    { status: "SUBMITTED", at: minutesAgo(60 * 24 * 8) },
+    { status: "IN_REVIEW", at: minutesAgo(60 * 24 * 7) },
+    { status: "APPROVED", at: approvedAt },
+  ],
+};
 
 const items: AppNotification[] = [
   {
@@ -29,7 +43,7 @@ const items: AppNotification[] = [
     body: "Selamat! QRIS kamu sudah aktif dan siap menerima pembayaran.",
     read: true,
     link: null,
-    createdAt: minutesAgo(60 * 24 * 6),
+    createdAt: approvedAt,
   },
 ];
 let sequence = items.length;

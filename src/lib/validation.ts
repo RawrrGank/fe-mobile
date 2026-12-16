@@ -7,10 +7,9 @@ import { z } from "zod";
 
 export const passwordRules = (p: string) =>
   [
-    { ok: p.length >= 8 && p.length <= 12, label: "8 - 12 karakter" },
+    { ok: p.length >= 8, label: "Minimal 8 karakter" },
     { ok: /\d/.test(p), label: "Angka" },
-    { ok: /[a-z]/.test(p) && /[A-Z]/.test(p), label: "Huruf besar dan kecil" },
-    { ok: /[^A-Za-z0-9]/.test(p), label: "Karakter spesial (termasuk ! # $ % & * / = ? ^ _ { | } ~ .)" },
+    { ok: /[a-z]/i.test(p), label: "Huruf" },
   ] as const;
 
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -28,6 +27,26 @@ export const ktpSchema = z.object({
   name: z.string().trim().min(3, "Isi nama sesuai KTP"),
 });
 export type KtpForm = z.infer<typeof ktpSchema>;
+
+export const ownerDetailsSchema = ktpSchema.pick({ nik: true }).extend({
+  address: z.string().trim().min(1, "Isi alamat pemilik sesuai KTP"),
+});
+
+export const qrisDisplayNameSchema = z.string().trim().min(1, "Isi nama tampilan QRIS").max(25)
+  .regex(/^[\p{L}0-9 .,\-]+$/u, "Gunakan huruf, angka, spasi, titik, koma, atau tanda hubung");
+
+export type GeoPoint = { lat: number; lng: number };
+
+/** Six decimals (about 10 cm), in the format `parseBusinessLocation` reads. */
+export const formatBusinessLocation = ({ lat, lng }: GeoPoint) => `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+
+export function parseBusinessLocation(value: string): GeoPoint | undefined {
+  const match = value.trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+  if (!match) return;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
+}
 
 /** Step 7 — informasi usaha */
 export const businessInfoSchema = z.object({

@@ -35,6 +35,7 @@ Treat route files as the source of truth for the current UX. Do not assume a flo
 - Android FCM token registration and notification-tap routing are wired behind configuration. Device testing requires Firebase, a backend token registration endpoint and matching push payload, and a new APK. With the current in-memory session, a tap from a cold start opens the destination after the recipient signs in. Payment status screens poll every 3 seconds while open. See [EAS testing](eas-testing.md) for setup.
 - Application notifications open the status screen and keep it visible after approval. The status screen still opens Home automatically when approval is detected during onboarding.
 - Settlement uses the paginated OWNER API and its upcoming schedule in real mode, with a demo adapter in mock mode. Both modes use the same service shape. The settlement history screen shows the next scheduled time in WIB, pending net funds, and the masked destination account. The prototype outlet filter remains demo-only. Voice preferences last until app reload.
+- PRD v2.2 adds per-outlet QRIS, settlement accounts and cashier placement, plus email OTP for outlet changes. Mobile implementation is planned for M10 and depends on the backend contract. See [multi-outlet handoff](multi-outlet-handoff.md).
 - Never put credentials, tokens, real merchant records, or other sensitive data in this document or fixtures.
 
 ## Development

@@ -9,7 +9,7 @@ Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Dis
 | 1 | Register | OCR KTP, liveness/face match. Cek rekening + kecocokan HP **sudah tersedia** (`POST /onboarding/bank-account/check`, ONB-13) tapi belum disambungkan (M9) | Register sungguhan belum bisa selesai; UI jalan dengan mock |
 | 2 | Push notification (NOTIF-02) | Endpoint registrasi dan pencabutan asosiasi token FCM saat sesi berakhir | Integrasi Android siap dikonfigurasi setelah kontrak disepakati. Status Lunas dicek ulang tiap 3 detik selama layar terbuka |
 | 3 | Settlement | ~~Daftar/detail settlement dan jadwalnya~~ — **sudah tersedia di backend** (`GET /settlements`, `/settlements/upcoming`, `/settlements/{id}`, PRD v2.1 §3.14); adapter real belum disambungkan (M9, lihat [handoff](settlement-handoff.md)) | Riwayat, detail, dan jadwal hanya tersedia di mode mock sampai M9 |
-| 4 | Mutasi dan beranda | Outlet, nama pembayar, dan aplikasi pembayar di `PaymentListItem` | Mode real menampilkan data pembayar generik |
+| 4 | Mutasi dan beranda | Nama pembayar dan aplikasi pembayar di `PaymentListItem`. ~~Outlet~~ — **sudah ada di kontrak M9** (`outlet { id, code, name }`, 16 Des 2026; implementasi backend menyusul) | Mode real menampilkan data pembayar generik |
 | 5 | Onboarding, alamat | Master provinsi, kecamatan, kelurahan (backend hanya punya kota) dan alamat KTP terverifikasi | Wilayah memakai daftar lokal; isi otomatis alamat KTP hanya di demo |
 | 6 | Onboarding, dokumen | Tipe dokumen pendukung di `DocumentType` | Dokumen pendukung belum bisa diunggah |
 | 7 | Onboarding, draft | Penyimpanan per langkah dan pemulihan draft | Data baru disimpan saat ringkasan dikirim |

@@ -1,13 +1,11 @@
 # Handoff — Multi-outlet, OTP outlet, kasir per outlet (PRD v2.2 §3.15)
 
-> Ditulis 15 Des 2026. **Status: rencana.** Backend merencanakan fitur ini sebagai **M9 backend**
-> (`../be-wondr-merchant/docs/IMPLEMENTATION_PLAN.md`), dan kontrak OpenAPI-nya **belum dirilis**. Nama endpoint dan field di
-> bawah adalah rencana dari implementation plan backend. Setelah kontrak terbit, `../be-wondr-merchant/docs/openapi.yaml` yang
-> menjadi sumber kebenaran. Pekerjaan mobile: milestone **M10** di [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
+> Ditulis 15 Des 2026, diperbarui 16 Des 2026. **Status: kontrak API terbit, implementasi backend belum.** Kontrak M9 sudah
+> ada di `../be-wondr-merchant/docs/openapi.yaml` dan itulah sumber kebenaran; bagian "Kontrak final" di bawah merangkum
+> selisihnya dari rencana awal. Pekerjaan mobile: milestone **M10** di [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
 >
-> Ekspor [`apidog/`](apidog/README.md) adalah salinan kontrak yang **berlaku sekarang** (path-nya identik dengan
-> `openapi.yaml` backend per 15 Des 2026) dan belum memuat endpoint di bawah. Jangan diedit manual: scrape ulang setelah kontrak
-> M9 dipublikasikan ke Apidog.
+> Ekspor [`apidog/`](apidog/README.md) masih salinan kontrak **sebelum M9** (per 15 Des 2026) dan belum memuat endpoint di
+> bawah. Jangan diedit manual: scrape ulang setelah `openapi.bundled.yaml` backend diimpor ulang ke Apidog.
 
 ## Ringkasan perubahan produk
 
@@ -25,15 +23,44 @@
 - **Settlement per outlet** ke rekening outlet itu. Notifikasi `SETTLEMENT_SUCCESS` dan email menjadi satu ringkasan per jadwal
   berisi rincian per outlet.
 
+## Kontrak final (16 Des 2026) — selisih dari rencana
+
+Kontrak M9 sudah terbit di `../be-wondr-merchant/docs/openapi.yaml` (+ `components/schemas.yaml`, bagian **B6**). Tabel endpoint di bawah tetap
+berlaku; yang berbeda atau baru ditetapkan saat kontrak ditulis:
+
+| Topik | Kontrak final |
+|---|---|
+| Lokasi outlet | `location: { lat, lng }` (skema `GeoPoint`, sama dengan onboarding), **bukan** `latitude`/`longitude` datar. Kota = `cityCode` (kode dari `/reference/cities`) |
+| `POST /outlets/changes` | Body `oneOf` per `type`. `outletId` **wajib** untuk `UPDATE`, `CHANGE_ACCOUNT`, `DEACTIVATE`, `ACTIVATE`; tidak dipakai untuk `CREATE`. Field asing ditolak 422 |
+| Respons perubahan | `202 { changeId, type, outletId (null untuk CREATE), expiresAt, emailMasked, summary }` (`OutletChangePending`). `resend-otp` juga 202 dengan bentuk sama dan `expiresAt` baru |
+| `confirm` | `CREATE` → **201** + header `Location`; jenis lain → **200**. Body keduanya `Outlet` (detail lengkap) |
+| `GET /outlets` | Array tanpa paginasi (maks 10), item `OutletListItem`: `id, code, name, displayNameQris, address, cityCode, cityName, nmid, status, isPrimary, settlementAccount { id, accountNumberMasked, holderName, status } \| null, cashierCount, createdAt` |
+| `GET /outlets/{id}` | `OutletListItem` + `location, cityQrisLabel, qrString, cashiers[], version, updatedAt` |
+| `GET /outlets/{id}/history` | **Berpaginasi** (`page`, `size`). Item: `changeType, before, after` (objek field yang berubah, rekening termasking), `actorName, otpVerifiedAt, createdAt` |
+| `GET /outlets/eligible-accounts` | `[{ id, accountNumberMasked, holderName, usedByOutlets: [{ id, code, name }] }]`; `id` dipakai sebagai `settlementAccountId` |
+| Login kasir | `outletCode` **required** di skema (pola `^[a-z0-9]{4}-[0-9]{2}$`, mis. `k7q2-01`). Respons `user.outletId` + `user.outlet { id, code, name }` untuk header mode Kasir |
+| Filter `outletId` | Kosong = semua outlet, **kecuali** `GET /qris/static` & `/qris/static/pdf`: kosong = outlet utama. Outlet merchant lain → 404 `OUTLET_NOT_FOUND` |
+| `GET /merchant` | `outlets[]` (`id, code, name, nmid, status, isPrimary, settlementAccount`). `nmid` & `bankAccountMasked` level merchant **deprecated** (= outlet utama) |
+| `GET /settlements/upcoming` | + `byOutlet[] { outlet, pendingCount, pendingGross, pendingMdr, pendingNet, account }`. `account` di akar = outlet terfilter (tanpa filter: outlet utama, deprecated) |
+| `GET /pos/reports/sales` | + `outlet` (null = semua) dan `byOutlet[] { outlet, netSales, transactionCount }` (hanya tanpa `outletId`, selain itu null) |
+| `GET /pos/reports/cashiers` | Satu baris per **kasir per outlet** (+ `outlet`); kasir yang dipindah bisa muncul dua kali |
+| `GET /analytics/by-outlet` | `[{ outlet, status, total, count }]`, query `dateFrom`/`dateTo`, terbesar dulu |
+| Item dengan `outlet { id, code, name }` | `PaymentListItem`, `Payment`, `DynamicQris`, `QrisStatic`, `OrderListItem`, `Order`, `SettlementListItem`, `Cashier` (+ `outlet.status`), `CashierSalesReportItem` |
+| `OUTLET_INACTIVE` | 403 di login kasir; 409 di QR dinamis, checkout, cart/validate, serta saat menempatkan/memindah kasir ke outlet nonaktif |
+| Notifikasi | `NotificationType` + `OUTLET_CHANGED` |
+
+Mock: `npm run mock:api` di repo backend (Prism, port 4010). Prism melayani path **tanpa** prefix `/api/v1`
+(mis. `http://localhost:4010/outlets`).
+
 ## Alur OTP perubahan outlet (OUT-07)
 
 ```
-Form outlet ──POST /outlets/changes──► 202 { changeId, expiresAt, emailMasked, summary }
+Form outlet ──POST /outlets/changes──► 202 { changeId, type, outletId, expiresAt, emailMasked, summary }
    │                                        │ (data BELUM berubah; OTP dikirim ke email OWNER)
    ▼                                        ▼
 Layar OTP (6 digit, hitung mundur s.d. expiresAt, "Kirim ulang")
-   ├─ POST /outlets/changes/{changeId}/resend-otp   → 202 (maks. 3 kali / 15 menit)
-   ├─ POST /outlets/changes/{changeId}/confirm {otp} → 200/201 Outlet  → toast + kembali ke detail outlet
+   ├─ POST /outlets/changes/{changeId}/resend-otp   → 202 + expiresAt baru (maks. 3 kali / 15 menit)
+   ├─ POST /outlets/changes/{changeId}/confirm {otp} → 201 (CREATE) / 200 Outlet  → toast + kembali ke detail outlet
    └─ DELETE /outlets/changes/{changeId}             → 204 (tombol Batal)
 ```
 
@@ -45,7 +72,7 @@ Layar OTP (6 digit, hitung mundur s.d. expiresAt, "Kirim ulang")
 - Sebelum meminta OTP untuk ubah **nama tampilan QRIS** atau **kota**, tampilkan peringatan: QR yang sudah tercetak tetap bisa
   dibayar (NMID sama), tetapi nama atau kota lama yang tampil di aplikasi pembayar, jadi sebaiknya dicetak ulang.
 
-## Endpoint (rencana M9 backend)
+## Endpoint (kontrak M9)
 
 | Endpoint | Dipakai di |
 |---|---|
@@ -65,13 +92,13 @@ Contoh `data` untuk `CREATE`:
 
 ```jsonc
 { "name": "Kopi Senja Kemang", "displayNameQris": "KOPI SENJA KEMANG", "address": "Jl. Kemang Raya 10",
-  "cityCode": "3174", "latitude": -6.26, "longitude": 106.81, "settlementAccountId": "uuid" }
+  "cityCode": "3174", "location": { "lat": -6.26, "lng": 106.81 }, "settlementAccountId": "uuid" }
 ```
 
 `UPDATE` mengirim field yang diubah saja (tanpa `settlementAccountId`), `CHANGE_ACCOUNT` hanya `{ "settlementAccountId" }`,
-`DEACTIVATE`/`ACTIVATE` tanpa `data`.
+`DEACTIVATE`/`ACTIVATE` tanpa `data`. Selain `CREATE`, `outletId` wajib.
 
-## Galat baru (rencana)
+## Galat baru
 
 | Kode | Arti | Tampilan |
 |---|---|---|
@@ -84,7 +111,8 @@ Contoh `data` untuk `CREATE`:
 | `OTP_INVALID`, `OTP_EXPIRED`, `OTP_RESEND_LIMIT` | Sama dengan OTP registrasi | Layar OTP |
 | `OUTLET_CHANGE_NOT_FOUND` (404) | Permintaan kedaluwarsa/dibatalkan/diganti | Kembali ke form, minta OTP lagi |
 | `OUTLET_CHANGE_CONFLICT` (409) | Data outlet berubah sejak permintaan | Muat ulang form |
-| `OUTLET_INACTIVE` (403 login / 409 transaksi) | Outlet nonaktif | Login kasir: "Outlet tidak aktif"; Terima Pembayaran/checkout: pesan + pilih outlet lain |
+| `OUTLET_NOT_FOUND` (404) | Outlet tidak ada / milik merchant lain | Muat ulang daftar outlet |
+| `OUTLET_INACTIVE` (403 login / 409 transaksi & penempatan kasir) | Outlet nonaktif | Login kasir: "Outlet tidak aktif"; Terima Pembayaran/checkout: pesan + pilih outlet lain |
 
 Login kasir dengan kode outlet yang salah dibalas `401 INVALID_CREDENTIALS` umum ("Kode outlet, username, atau password salah")
 dan ikut dihitung untuk penguncian 5 kali gagal.

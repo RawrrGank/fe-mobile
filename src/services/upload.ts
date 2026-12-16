@@ -1,6 +1,23 @@
+import { File } from "expo-file-system";
+import { Platform } from "react-native";
+
 import { MAX_UPLOAD_BYTES } from "@/constants/onboarding";
 import type { Photo } from "@/types";
 import { ApiError } from "./http";
+
+export async function appendUploadFile(form: FormData, photo: Photo) {
+  const unreadable = "Berkas yang dipilih tidak dapat dibaca. Pilih ulang berkasnya.";
+  if (Platform.OS === "web") {
+    const response = await fetch(photo.uri);
+    if (!response.ok) throw new Error(unreadable);
+    form.append("file", await response.blob(), photo.fileName);
+    return;
+  }
+
+  const file = new File(photo.uri);
+  if (!file.exists) throw new Error(unreadable);
+  form.append("file", file);
+}
 
 export function documentMime(photo: Photo) {
   if (photo.sizeBytes > MAX_UPLOAD_BYTES) {

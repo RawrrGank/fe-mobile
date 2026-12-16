@@ -96,10 +96,10 @@ export default function ForgotPassword() {
           <TextField label="Kode OTP" value={otp} onChangeText={(value) => setOtp(value.replace(/\D/g, ""))}
             error={errors.otp} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" editable={!busy} />
           <TextField label="Password baru" value={password} onChangeText={setPassword}
-            error={errors.newPassword} password autoComplete="new-password" maxLength={12} editable={!busy} />
+            error={errors.newPassword} password autoComplete="new-password" editable={!busy} />
           <PasswordRules value={password} />
           <TextField label="Konfirmasi password baru" value={confirm} onChangeText={setConfirm}
-            error={errors.confirm} password autoComplete="new-password" maxLength={12} editable={!busy} />
+            error={errors.confirm} password autoComplete="new-password" editable={!busy} />
           <Button title="Kirim ulang kode" variant="link" disabled={busy} onPress={() => void submit("send")} />
         </>
       ) : (

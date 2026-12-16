@@ -1,9 +1,11 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable } from "react-native";
 
 import { Button, Icon, Screen, ScreenTitle, TextField } from "@/components/ui";
 import { useStepNav } from "@/hooks/use-step-nav";
 import { isEmail } from "@/lib/validation";
+import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors } from "@/theme";
 
@@ -17,8 +19,17 @@ export default function EmailStep() {
 
   const submit = () => {
     if (!isEmail(email)) return setError("Format email belum benar");
-    // TODO(BE): kontrak saat ini membutuhkan password sebelum pengiriman OTP.
-    set({ email: email.trim().toLowerCase() });
+    const normalized = email.trim().toLowerCase();
+    if (!useMock && !fromReview) {
+      if (normalized === stored && useOnboarding.getState().passwordSet) {
+        router.push("/register/otp");
+      } else {
+        set({ email: normalized, passwordSet: false, registrationVerified: false });
+        router.push("/register/password");
+      }
+      return;
+    }
+    set({ email: normalized });
     next(3);
   };
 

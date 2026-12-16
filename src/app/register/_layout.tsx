@@ -1,15 +1,35 @@
-import { Redirect, Stack, usePathname } from "expo-router";
+import { Stack } from "expo-router";
 
 import { useMock } from "@/services/http";
+import { useOnboarding } from "@/store/onboarding-store";
 
 /**
- * Registration steps 1–4 (prototype onb-rek → onb-email → onb-otp → onb-pass),
- * plus the "No. HP beda dengan data rekening" path (onb-hp → onb-hpktp → onb-live).
- * No token yet.
+ * The live API requires a password before sending OTP.
+ * The demo keeps the prototype order and simulated phone-update screens.
  */
 export default function RegisterLayout() {
-  const pathname = usePathname();
-  // TODO(BE): buka alur real setelah PM menentukan urutan password dan OTP email.
-  if (!useMock && pathname !== "/register/account") return <Redirect href="/register/account" />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const accountNumber = useOnboarding((s) => s.accountNumber);
+  const bankAccountChecked = useOnboarding((s) => s.bankAccountChecked);
+  const email = useOnboarding((s) => s.email);
+  const phone = useOnboarding((s) => s.phone);
+  const passwordSet = useOnboarding((s) => s.passwordSet);
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="account" />
+      <Stack.Protected guard={useMock || bankAccountChecked}>
+        <Stack.Screen name="email" />
+      </Stack.Protected>
+      <Stack.Protected guard={useMock || (bankAccountChecked && !!email)}>
+        <Stack.Screen name="password" />
+      </Stack.Protected>
+      <Stack.Protected guard={useMock || (!!email && passwordSet)}>
+        <Stack.Screen name="otp" />
+      </Stack.Protected>
+      <Stack.Protected guard={useMock || (!!accountNumber && !!phone)}>
+        <Stack.Screen name="phone-mismatch" />
+        <Stack.Screen name="phone-ktp" />
+        <Stack.Screen name="phone-liveness" />
+      </Stack.Protected>
+    </Stack>
+  );
 }

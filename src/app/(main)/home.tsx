@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PaymentRow, RevenueChart, SettlementGroups } from "@/components/home";
@@ -34,6 +34,7 @@ export default function Home() {
   const load = useCallback(() => {
     const id = ++requestId.current;
     const now = new Date();
+    setToday(now);
     account.revenue().then((value) => {
       if (id === requestId.current) setRevenue({ value });
     }).catch((error: unknown) => {
@@ -43,7 +44,6 @@ export default function Home() {
     return result.then((data) => {
       if (id === requestId.current) {
         setSnapshot(data);
-        setToday(now);
         setPosActive(data.posActive);
       }
     }).catch((error: Error) => {
@@ -62,16 +62,39 @@ export default function Home() {
     () => snapshot?.payments.filter((p) => outletId === "all" || p.outletId === outletId) ?? [],
     [snapshot, outletId],
   );
-  const loadSettlements = useCallback(() => settlements.list(outletId, today), [outletId, today]);
-  const history = usePaymentRequest(loadSettlements).value;
-  const todayOk = payments.filter((p) => p.status === "SUCCESS" && (
-    useMock ? new Date(p.createdAt).toDateString() === today.toDateString() : wibDay(new Date(p.createdAt)) === wibDay(today)
-  ));
+  const loadSettlements = useCallback(async () => {
+    if (tab !== "set") return;
+    const [recent, successful, upcoming] = await Promise.all([
+      settlements.list({ outletId, size: 6, now: today }),
+      settlements.list({ outletId, size: 1, status: "SUCCESS", now: today }),
+      settlements.upcoming(outletId, today),
+    ]);
+    return { items: recent.data, last: successful.data[0], upcoming };
+  }, [tab, outletId, today]);
+  const { value: history, error: settlementError, retry: retrySettlements } = usePaymentRequest(loadSettlements);
+  const todayOk = payments.filter((p) => p.status === "SUCCESS" && wibDay(new Date(p.paidAt ?? p.createdAt)) === wibDay(today));
   const todayTotal = todayOk.reduce((sum, p) => sum + p.amount, 0);
-  const last = history?.items[0];
-  const next = history ? `${wibDay(new Date(history.next)) === wibDay(today) ? "" : "Besok "}${timeWib(new Date(history.next).toISOString())}` : "";
-
-  const outletName = outletId === "all" ? "Semua outlet" : (snapshot?.outlets.find((x) => x.id === outletId)?.name ?? "");
+  const last = history?.last;
+  const upcoming = history?.upcoming;
+  const nextTime = upcoming ? timeWib(upcoming.nextSettlementAt) : "";
+  const nextDay = upcoming ? wibDay(new Date(upcoming.nextSettlementAt)) : "";
+  const todayWib = wibDay(today);
+  const currentTime = timeWib(today.toISOString());
+  const next = upcoming && nextDay !== todayWib
+    ? `${dateLong(upcoming.nextSettlementAt, "Asia/Jakarta")} · ${nextTime}`
+    : nextTime;
+  const [merchantName, setMerchantName] = useState("");
+  useFocusEffect(useCallback(() => {
+    if (useMock) return;
+    let active = true;
+    void account.merchant().then((merchant) => {
+      if (active) setMerchantName(merchant.businessName);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []));
+  const outletName = useMock
+    ? (outletId === "all" ? "Semua outlet" : snapshot?.outlets.find((x) => x.id === outletId)?.name ?? "")
+    : merchantName;
   const unread = snapshot?.unread ?? 0;
   const posOff = snapshot?.posActive === false;
 
@@ -86,13 +109,13 @@ export default function Home() {
       {/* .mtop */}
       <View style={styles.top}>
         <Logo />
-        <Pressable style={styles.pill} onPress={() => setSheet("outlet")} accessibilityRole="button" accessibilityLabel={`Outlet: ${outletName}`} testID="btn-outlet">
+        {useMock ? <Pressable style={styles.pill} onPress={() => setSheet("outlet")} accessibilityRole="button" accessibilityLabel={`Outlet: ${outletName}`} testID="btn-outlet">
           <Icon name="store" size={16} />
           <AppText variant="small" weight="semibold" numberOfLines={1} style={{ maxWidth: 140 }}>
             {outletName}
           </AppText>
           <Icon name="down" size={16} />
-        </Pressable>
+        </Pressable> : null}
       </View>
       {/* .greet */}
       <View style={styles.greet}>
@@ -156,7 +179,7 @@ export default function Home() {
               </View>
               <View style={styles.hcBot}>
                 <AppText variant="caption" color={colors.muted}>
-                  {useMock || snapshot ? `Ada ${todayOk.length} transaksi berhasil di tanggal ${dateLong(today, useMock ? undefined : "Asia/Jakarta")}` : "Data transaksi belum tersedia"}
+                  {useMock || snapshot ? `Ada ${todayOk.length} transaksi berhasil di tanggal ${dateLong(today, "Asia/Jakarta")}` : "Data transaksi belum tersedia"}
                 </AppText>
                 <Button title="Lihat Semua Transaksi" variant="outline" size="sm" onPress={() => router.push("/transactions")} />
               </View>
@@ -216,12 +239,12 @@ export default function Home() {
             {/* .stc */}
             <View style={styles.stc}>
               <View style={styles.stcCircle} pointerEvents="none" />
-              <Pressable style={styles.stcOutlet} onPress={() => setSheet("outlet")} accessibilityRole="button">
+              {useMock ? <Pressable style={styles.stcOutlet} onPress={() => setSheet("outlet")} accessibilityRole="button">
                 <AppText style={{ fontFamily: fonts.bold, fontSize: 17 }} numberOfLines={1}>
                   {outletName}
                 </AppText>
                 <Icon name="down" size={20} />
-              </Pressable>
+              </Pressable> : null}
               {useMock ? <AppText variant="caption" weight="bold">Demo settlement</AppText> : null}
               <AppText variant="caption">Total settlement terakhir</AppText>
               <View style={styles.amtRow}>
@@ -233,17 +256,19 @@ export default function Home() {
                   {last ? (
                     <>
                       Dari <AppText style={styles.b12}>{last.transactionCount} transaksi</AppText> di tanggal{" "}
-                      <AppText style={styles.b12}>{dateLong(last.settledAt, "Asia/Jakarta")}</AppText>
+                      <AppText style={styles.b12}>{dateLong(last.createdAt, "Asia/Jakarta")}</AppText>
                     </>
                   ) : (
-                    history ? "Belum ada settlement untuk outlet ini" : "Data settlement belum tersedia"
+                    history ? "Belum ada settlement berhasil" : settlementError ? "Gagal memuat settlement" : "Memuat settlement…"
                   )}
                 </AppText>
-                {useMock ? <Button title="Lihat Semua Settlement" variant="outline" size="sm"
-                  onPress={() => router.push({ pathname: "/settlements", params: { outletId } })} /> : null}
+                <Button title="Lihat Semua Settlement" variant="outline" size="sm"
+                  onPress={() => router.push({ pathname: "/settlements", params: { outletId } })} />
               </View>
             </View>
 
+            {settlementError ? <EmptyState title={settlementError} action={<Button title="Coba lagi" onPress={retrySettlements} />} />
+              : !history ? <ActivityIndicator /> : null}
             {history ? <View style={styles.sth}>
               <AppText variant="h2">Settlement terakhir</AppText>
               <Pressable disabled={!history} onPress={() => setSheet("setinfo")} style={styles.iconBtnSm} accessibilityRole="button" accessibilityLabel="Info jadwal settlement">
@@ -283,15 +308,16 @@ export default function Home() {
       </BottomSheet>
 
       {/* settlement schedule sheet */}
-      {history ? <BottomSheet visible={sheet === "setinfo"} onClose={() => setSheet(null)} title="Jadwal settlement">
+      {upcoming ? <BottomSheet visible={sheet === "setinfo"} onClose={() => setSheet(null)} title="Jadwal settlement">
         <Notice tone="info" icon="info">
-          Simulasi pengiriman ke rekening BNI {history.accountMasked} sebanyak {history.hours.length} kali sehari.
+          {upcoming.account
+            ? `Rekening pencairan BNI wondr (simulasi) ${upcoming.account.accountNumberMasked} · ${upcoming.account.status === "ACTIVE" ? "Aktif" : "Nonaktif"}`
+            : "Rekening pencairan belum terhubung."}
         </Notice>
         <View style={styles.slots}>
-          {history.hours.map((h) => {
-            const w = `${String(h).padStart(2, "0")}:00`;
-            const isNext = next === w;
-            const past = w <= timeWib(today.toISOString());
+          {upcoming.scheduleWib.map((w) => {
+            const isNext = nextTime === w;
+            const past = !isNext && w <= currentTime;
             return (
               <View key={w} style={[styles.slot, isNext && { backgroundColor: colors.lime }]}>
                 {past ? <Icon name="check" size={12} color={colors.success} /> : null}
@@ -303,9 +329,9 @@ export default function Home() {
           })}
         </View>
         <View style={styles.kvs}>
-          <KV k="Menunggu settlement" v={`${rupiah(history.pendingAmount)} · ${history.pendingCount} trx`} />
+          <KV k="Menunggu settlement" v={`${rupiah(upcoming.pendingNet)} · ${upcoming.pendingCount} trx`} />
           <KV k="Settlement berikutnya" v={`${next} WIB`} />
-          <KV k="Biaya MDR" v="Rp0 untuk transaksi ≤ Rp500.000" last />
+          <KV k="Estimasi MDR" v={rupiah(upcoming.pendingMdr)} last />
         </View>
         <Button title="Mengerti" onPress={() => setSheet(null)} />
       </BottomSheet> : null}

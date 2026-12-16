@@ -45,7 +45,7 @@ Status 15 Des 2026: M8 menambahkan lupa password OWNER, pesan akun terkunci, set
 
 Status 15 Des 2026 (backend): API settlement, validasi rekening pencairan (ONB-12), dan cek rekening + HP pendaftaran (ONB-13) sudah tersedia (PRD v2.1). Adapter real settlement, notifikasi `SETTLEMENT_SUCCESS`, galat ONB-12, dan ONB-13 belum dikerjakan di mobile (M9).
 
-Status 15 Des 2026 (PRD v2.2): multi-outlet masuk cakupan. Backend merencanakannya sebagai M9 backend (kontrak belum dirilis), dan mobile mengerjakannya di M10. Rincian layar dan kontrak rencana ada di [handoff multi-outlet](multi-outlet-handoff.md).
+Status 15 Des 2026 (PRD v2.2): multi-outlet masuk cakupan. Backend mengerjakannya sebagai M9 backend; **kontrak OpenAPI sudah terbit 16 Des 2026** (implementasi backend menyusul), dan mobile mengerjakannya di M10. Rincian layar dan kontrak rencana ada di [handoff multi-outlet](multi-outlet-handoff.md).
 
 ### M0 — Fondasi integrasi mobile `[Bersama]`
 
@@ -121,7 +121,7 @@ Status 15 Des 2026 (PRD v2.2): multi-outlet masuk cakupan. Backend merencanakann
 
 - **Tujuan** OWNER mengelola beberapa outlet dengan verifikasi OTP email, melihat angka per outlet, dan kasir bertransaksi hanya di outlet tempatnya ditempatkan (PRD v2.2).
 - **Komponen** Menu **Outlet** di Akun/profil: daftar dan detail outlet (QR statis outlet, kasir, rekening termasking, riwayat perubahan), form tambah/ubah outlet dengan pemilih kota dan titik peta yang sama dengan onboarding, pemilih rekening dari `GET /outlets/eligible-accounts`, nonaktif/aktifkan outlet, dan **layar OTP perubahan outlet** (6 digit, hitung mundur 5 menit, kirim ulang, pesan konflik). Peringatan cetak ulang saat nama tampilan QRIS atau kota diubah. Pemilih outlet ("Semua outlet" + tiap outlet) di Home, mutasi, grafik 7 hari, transaksi dan laporan POS, serta Settlement, memakai `outletId`; pilihan disimpan di Zustand. QRIS statis dan Terima Pembayaran memilih outlet. Mode Kasir OWNER memilih outlet sebelum checkout. Form kasir menambah outlet penempatan dan aksi **Pindah outlet**. Tab Kasir di layar login menambah field **Kode outlet** yang diingat perangkat (OUT-01–09, CSH-04, AUTH-08, WEB-03, NOTIF-07, STL-04). Rincian layar, endpoint, dan galat ada di [handoff multi-outlet](multi-outlet-handoff.md).
-- **Dependensi** Kontrak M9 backend (dirilis lewat `docs/openapi.yaml` backend; sebelum itu Prism mock), M9 mobile (settlement real), M5–M6 (kasir dan checkout).
+- **Dependensi** Kontrak M9 backend (sudah terbit 16 Des 2026 di `docs/openapi.yaml` backend; kerjakan terhadap Prism mock sampai implementasi backend dirilis), M9 mobile (settlement real), M5–M6 (kasir dan checkout).
 - **Definisi selesai** Uji OTP benar, salah, kedaluwarsa, kirim ulang melebihi batas, dan konflik 409; rekening bukan milik OWNER ditolak; angka "Semua outlet" sama dengan jumlah per outlet; kasir dengan kode outlet salah ditolak dengan pesan umum; kasir yang dipindah outlet keluar otomatis; outlet nonaktif tidak bisa membuat QR dinamis tetapi riwayatnya tetap tampil. Mode mock memuat dua outlet dengan rekening berbeda.
 
 ## 6. Pembagian tim dan pekerjaan paralel

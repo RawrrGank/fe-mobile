@@ -113,5 +113,5 @@ export const mockOnboarding: OnboardingService = {
     application = { ...application, documents: application.documents.filter((doc) => doc.id !== id) };
   },
   categories: async () => CATEGORIES.map((category) => ({ ...category, code: category.mcc })),
-  cities: async () => REGIONS.city.map((name) => ({ code: name, name, qrisLabel: name })),
+  cities: async () => REGIONS.city.map((name) => ({ code: name === "Jakarta Selatan" ? "3174" : name, name, qrisLabel: name })),
 };

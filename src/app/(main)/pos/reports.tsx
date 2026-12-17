@@ -2,6 +2,8 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { OutletFilter } from "@/components/outlets";
+import { useOutletStore } from "@/store/outlet-store";
 import { AppText, Card, ChipRow, ErrorView, InfoRow, LoadingView, Screen, Stat } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { RANGE_OPTIONS, rangeLabel, wibRange, type RangeKey } from "@/lib/date-range";
@@ -13,17 +15,19 @@ const money = (value?: number | null) => (value == null ? "—" : rupiah(value))
 
 /** Laporan penjualan POS (POS-08/11/12). Refund dicatat pada tanggal refund. */
 export default function Reports() {
+  const outletId = useOutletStore((state) => state.selectedOutletId);
   const [range, setRange] = useState<RangeKey>("today");
   const dates = wibRange(range);
   const load = useCallback(() => {
     const { dateFrom, dateTo } = wibRange(range);
-    return Promise.all([reports.sales(dateFrom, dateTo), reports.cashiers(dateFrom, dateTo)]);
-  }, [range]);
+    return Promise.all([reports.sales(dateFrom, dateTo, outletId), reports.cashiers(dateFrom, dateTo, outletId)]);
+  }, [range, outletId]);
   const { value, error, retry } = usePaymentRequest(load);
   const [sales, perCashier] = value ?? [];
 
   return (
     <Screen title="Laporan Penjualan" back={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}>
+      <OutletFilter />
       <ChipRow value={range} onChange={setRange} options={RANGE_OPTIONS} />
       <AppText variant="caption" color={colors.muted}>{rangeLabel(dates)} · WIB</AppText>
 
@@ -61,12 +65,21 @@ export default function Reports() {
             )) : <AppText variant="caption" color={colors.muted}>Belum ada produk terjual.</AppText>}
           </View>
 
+          {sales.byOutlet?.length ? <Card>
+            <AppText variant="h2">Per outlet</AppText>
+            {sales.byOutlet.map((row) => (
+              <InfoRow key={row.outlet?.id ?? "unknown"} label={row.outlet?.name ?? "—"}
+                value={`${money(row.netSales)} · ${row.transactionCount} transaksi`} />
+            ))}
+          </Card> : null}
+
           <View style={{ gap: 4 }}>
             <AppText variant="h2">Per kasir</AppText>
             <AppText variant="caption" color={colors.muted}>Acuan pencocokan kas. Refund tampil di baris pemilik.</AppText>
             {perCashier.length ? perCashier.map((row) => (
-              <Card key={row.cashierId ?? "owner"} style={{ marginTop: 6 }}>
+              <Card key={`${row.cashierId ?? "owner"}:${row.outlet?.id ?? "unknown"}`} style={{ marginTop: 6 }}>
                 <AppText variant="bodyStrong" style={{ paddingTop: 8 }}>{row.cashierName ?? "Pemilik"}{row.cashierId ? "" : " (pemilik)"}</AppText>
+                <InfoRow label="Outlet" value={row.outlet?.name ?? "—"} />
                 <InfoRow label="Penjualan bersih" value={money(row.netSales)} />
                 <InfoRow label="Transaksi" value={String(row.transactionCount ?? 0)} />
                 <InfoRow label="Total tunai" value={money(row.cashTotal)} last />

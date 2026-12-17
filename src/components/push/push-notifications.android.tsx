@@ -7,6 +7,7 @@ import { AppState } from "react-native";
 
 import { notificationTarget, notifications, notificationTypes } from "@/services/notifications";
 import { http, useMock } from "@/services/http";
+import { useOutletStore } from "@/store/outlet-store";
 import { isCashier, useSession, withSession } from "@/store/session-store";
 
 const CHANNEL = "merchant";
@@ -92,9 +93,16 @@ function AndroidPush({ registrationPath }: { registrationPath: string }) {
     const state = AppState.addEventListener("change", (next) => {
       if (next === "active") void sync();
     });
+    const received = Notifications.addNotificationReceivedListener((notification) => {
+      const { recipientUserId, type } = notification.request.content.data ?? {};
+      if (type === "OUTLET_CHANGED" && recipientUserId === ownerId && useSession.getState().user?.id === ownerId) {
+        useOutletStore.getState().invalidate();
+      }
+    });
     void sync();
     return () => {
       cancelled = true;
+      received.remove();
       token.remove();
       state.remove();
     };

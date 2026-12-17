@@ -44,6 +44,7 @@ function statusView(application: Application | null | undefined, noDraft: boolea
           ? `Kirim perbaikan paling lambat ${dateLong(application.revisionDeadline, "Asia/Jakarta")} · ${timeWib(application.revisionDeadline)} WIB. Lewat dari itu, pengajuan otomatis ditolak.`
           : "Periksa catatan di bawah, lalu kirim perbaikanmu." };
     case "REJECTED": {
+      // TODO(BE): hubungkan pengajuan ulang setelah 30 hari saat transisi REJECTED tersedia.
       const decidedAt = application.decidedAt ?? application.statusHistory?.findLast((event) => event.status === "REJECTED")?.at;
       return { tone: "rejected", sign: "Tutup", title: "Pengajuanmu belum bisa disetujui",
         text: decidedAt

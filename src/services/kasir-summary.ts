@@ -4,12 +4,13 @@ import { wibDay } from "@/lib/format";
 import { useMock } from "./http";
 import { orders } from "./orders";
 
-export async function kasirSummary(cashier: boolean) {
+export async function kasirSummary(cashier: boolean, outletId?: string) {
   const date = wibDay(new Date());
   const today = { count: 0, amount: 0 };
   const mine = cashier || useMock ? { count: 0, amount: 0 } : undefined;
 
-  const filters = { status: "PAID", dateFrom: date, dateTo: date } as const;
+  // TODO(BE): gunakan agregat Hari ini per outlet saat endpoint CASHIER tersedia.
+  const filters = { outletId, status: "PAID", dateFrom: date, dateTo: date } as const;
   for (let page = 1; ; page += 1) {
     const result = await orders.list({ ...filters, page });
     for (const order of result.data) {
@@ -24,7 +25,7 @@ export async function kasirSummary(cashier: boolean) {
   }
 
   if (useMock && mine) {
-    for (const payment of mockManualPaymentsToday(date)) {
+    for (const payment of mockManualPaymentsToday(date, outletId)) {
       today.count += 1;
       today.amount += payment.amount;
       mine.count += 1;

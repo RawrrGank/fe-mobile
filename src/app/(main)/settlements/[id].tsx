@@ -9,22 +9,18 @@ import { useMock } from "@/services/http";
 import { settlements } from "@/services/settlements";
 
 export default function SettlementDetail() {
-  const { id, outletId } = useLocalSearchParams<{ id: string; outletId?: string }>();
-  const outlet = typeof outletId === "string" ? outletId : "all";
-  const load = useCallback(() => settlements.detail(id, outlet), [id, outlet]);
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const load = useCallback(() => settlements.detail(id), [id]);
   const { value: item, error, retry } = usePaymentRequest(load);
-  const outletName = settlements.outlets.find((entry) => entry.id === outlet)?.name;
 
   return (
-    <Screen title="Detail Settlement" back={() => router.canGoBack() ? router.back() : router.replace({
-      pathname: "/settlements", params: { outletId: outlet },
-    })}>
+    <Screen title="Detail Settlement" back={() => router.canGoBack() ? router.back() : router.replace("/settlements")}>
       {error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} />
         : item === undefined ? <ActivityIndicator />
         : <>
           {useMock ? <Notice tone="info" icon="info">Demo settlement QRIS</Notice> : null}
           <Card>
-            {useMock ? <AppText variant="caption">{outletName ?? "Semua outlet"}</AppText> : null}
+            <AppText variant="caption">{item.outlet?.name ?? "—"} {item.outlet?.code}</AppText>
             <AppText variant="title">{rupiah(item.netAmount)}</AppText>
             <Badge label={item.status === "SUCCESS" ? "Berhasil" : "Gagal"} tone={item.status === "SUCCESS" ? "ok" : "err"} />
           </Card>
@@ -41,11 +37,14 @@ export default function SettlementDetail() {
             <InfoRow label="Biaya MDR" value={rupiah(item.mdrAmount)} last />
           </Card>
           <AppText variant="h2">Transaksi</AppText>
+          {!item.payments.length ? <AppText>Belum ada rincian pembayaran.</AppText> : null}
           {item.payments.map((payment) => (
             <Pressable key={payment.paymentId} accessibilityRole="button"
               onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: payment.paymentId } })}>
               <Card>
                 <InfoRow label={payment.referenceNo ?? "Pembayaran QRIS"} value={rupiah(payment.amount)} />
+                <InfoRow label="Biaya MDR" value={rupiah(payment.mdrAmount)} />
+                {payment.paidAt ? <InfoRow label="Waktu pembayaran" value={`${dateLong(payment.paidAt, "Asia/Jakarta")} · ${timeWib(payment.paidAt)} WIB`} /> : null}
                 <InfoRow label="Dana bersih" value={rupiah(payment.netAmount)} last />
               </Card>
             </Pressable>

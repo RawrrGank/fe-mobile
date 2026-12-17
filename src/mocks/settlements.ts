@@ -1,65 +1,90 @@
 import { wibDay } from "@/lib/format";
 import { ApiError } from "@/services/http";
 import type { SettlementDetail, SettlementService } from "@/services/settlements";
-import { OUTLETS, SETTLEMENT_ACCOUNT, SETTLEMENT_WINDOWS } from "./fixtures";
-import { mockHomePayments } from "./payments";
+import type { Payment } from "@/types";
+
+import { SETTLEMENT_WINDOWS } from "./fixtures";
+import { getMockOutlet, mockOutletList, mockSettlementAccountAt, outletRef } from "./outlet-state";
+import { mockHomePayments, mockPaymentRefundedAt } from "./payments";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 const getMdr = (amount: number) => amount <= 500_000 ? 0 : Math.round(amount * 0.003);
 const sources = { STATIC_QR: "STATIC_QRIS", DYNAMIC_MANUAL: "TERIMA_PEMBAYARAN", POS: "POS" } as const;
 
-function snapshot(outletId: string, date: Date) {
+function totals(items: Payment[]) {
+  const pendingGross = items.reduce((sum, item) => sum + item.amount, 0);
+  const pendingMdr = items.reduce((sum, item) => sum + getMdr(item.amount), 0);
+  return { pendingGross, pendingMdr, pendingNet: pendingGross - pendingMdr, pendingCount: items.length };
+}
+
+function snapshot(outletId: string | null | undefined, date: Date) {
   const now = date.getTime();
   const midnight = Date.parse(wibDay(date) + "T00:00:00+07:00");
-  const payments = mockHomePayments()
-    .filter((payment) => payment.status === "SUCCESS" && (outletId === "all" || payment.outletId === outletId))
-    .map((payment) => ({ payment, paidAt: Date.parse(payment.paidAt ?? payment.createdAt) }))
-    .sort((a, b) => b.paidAt - a.paidAt);
-
-  const windows = Array.from({ length: 8 }, (_, day) =>
-    SETTLEMENT_WINDOWS.map((hour) => midnight + (day - 6) * DAY + hour * HOUR)
+  const payments = mockHomePayments().filter((payment) => payment.status === "SUCCESS" && Date.parse(payment.paidAt ?? payment.createdAt) <= now);
+  const windows = Array.from({ length: 9 }, (_, day) =>
+    SETTLEMENT_WINDOWS.map((hour) => midnight + (day - 7) * DAY + hour * HOUR)
   ).flat();
-  const next = windows.findIndex((window) => window > now);
+  const nextIndex = windows.findIndex((window) => window > now);
   const items: SettlementDetail[] = [];
-  for (let index = next - 1; index >= 0; index -= 1) {
-    const end = windows[index];
-    const start = windows[index - 1] ?? end - 12 * HOUR;
-    const matched = payments.filter(({ paidAt }) => paidAt > start && paidAt <= end);
-    if (!matched.length) continue;
-    const grossAmount = matched.reduce((sum, { payment }) => sum + payment.amount, 0);
-    const mdrAmount = matched.reduce((sum, { payment }) => sum + getMdr(payment.amount), 0);
-    items.push({
-      id: `STL${end}`,
-      status: "SUCCESS",
-      createdAt: new Date(end).toISOString(),
-      periodStart: new Date(start).toISOString(),
-      periodEnd: new Date(end).toISOString(),
-      accountNumberMasked: SETTLEMENT_ACCOUNT,
-      accountHolderName: null,
-      failureReason: null,
-      transactionCount: matched.length,
-      grossAmount,
-      mdrAmount,
-      netAmount: grossAmount - mdrAmount,
-      payments: matched.map(({ payment, paidAt }) => ({
-        paymentId: payment.id,
-        source: sources[payment.source],
-        amount: payment.amount,
-        mdrAmount: getMdr(payment.amount),
-        netAmount: payment.amount - getMdr(payment.amount),
-        paidAt: new Date(paidAt).toISOString(),
-        referenceNo: null,
-      })),
+  const selected = outletId && outletId !== "all" ? [getMockOutlet(outletId)] : mockOutletList();
+  const pending: Payment[] = [];
+  const byOutlet = selected.map((entry) => {
+    const outlet = outletRef(entry);
+    const queue = payments.filter((payment) => payment.outletId === outlet.id)
+      .sort((a, b) => Date.parse(a.paidAt ?? a.createdAt) - Date.parse(b.paidAt ?? b.createdAt));
+    let cursor = 0;
+    let start = 0;
+    for (let index = 1; index < nextIndex; index += 1) {
+      const end = windows[index];
+      while (cursor < queue.length && Date.parse(queue[cursor].paidAt ?? queue[cursor].createdAt) <= end) cursor += 1;
+      if (cursor === start) continue;
+      const batch = queue.slice(start, cursor).filter((payment) => {
+        const refundedAt = mockPaymentRefundedAt(payment.id);
+        return !refundedAt || Date.parse(refundedAt) > end;
+      });
+      if (!batch.length) { start = cursor; continue; }
+      const amount = totals(batch);
+      const account = mockSettlementAccountAt(outlet.id, end);
+      const success = account?.status === "ACTIVE";
+      items.push({
+        id: `STL-${outlet.id}-${end}`,
+        outlet,
+        status: success ? "SUCCESS" : "FAILED",
+        createdAt: new Date(end).toISOString(),
+        periodStart: new Date(windows[index - 1]).toISOString(),
+        periodEnd: new Date(end).toISOString(),
+        accountNumberMasked: account?.accountNumberMasked ?? null,
+        accountHolderName: account?.holderName ?? null,
+        failureReason: success ? null : account ? "Rekening pencairan nonaktif." : "Rekening pencairan belum terhubung.",
+        transactionCount: amount.pendingCount,
+        grossAmount: amount.pendingGross,
+        mdrAmount: amount.pendingMdr,
+        netAmount: amount.pendingNet,
+        payments: batch.map((payment) => ({
+          paymentId: payment.id,
+          source: sources[payment.source],
+          amount: payment.amount,
+          mdrAmount: getMdr(payment.amount),
+          netAmount: payment.amount - getMdr(payment.amount),
+          paidAt: payment.paidAt ?? payment.createdAt,
+          referenceNo: null,
+        })),
+      });
+      if (success) start = cursor;
+    }
+    const waiting = queue.slice(start).filter((payment) => {
+      const refundedAt = mockPaymentRefundedAt(payment.id);
+      return !refundedAt || Date.parse(refundedAt) > now;
     });
-  }
-
-  const pending = payments.filter(({ paidAt }) => paidAt > windows[next - 1] && paidAt <= now);
-  return { items, pending, next: windows[next] };
+    pending.push(...waiting);
+    return { outlet, ...totals(waiting), account: entry.settlementAccount };
+  });
+  items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { items, pending, byOutlet, next: windows[nextIndex], last: windows[nextIndex - 1] };
 }
 
 export const mockSettlements: SettlementService = {
-  outlets: OUTLETS,
   async list({ outletId, page = 1, size = 20, status, now = new Date() }) {
     const { items } = snapshot(outletId, now);
     const filtered = items.filter((item) => !status || item.status === status);
@@ -69,22 +94,18 @@ export const mockSettlements: SettlementService = {
     };
   },
   async upcoming(outletId, now = new Date()) {
-    const { items, pending, next } = snapshot(outletId, now);
-    const pendingGross = pending.reduce((sum, { payment }) => sum + payment.amount, 0);
-    const pendingMdr = pending.reduce((sum, { payment }) => sum + getMdr(payment.amount), 0);
+    const { pending, byOutlet, next, last } = snapshot(outletId, now);
     return {
-      pendingCount: pending.length,
-      pendingGross,
-      pendingMdr,
-      pendingNet: pendingGross - pendingMdr,
+      ...totals(pending),
+      byOutlet,
       scheduleWib: SETTLEMENT_WINDOWS.map((hour) => `${String(hour).padStart(2, "0")}:00`),
       nextSettlementAt: new Date(next).toISOString(),
-      lastSettlementRunAt: items[0]?.createdAt ?? null,
-      account: { accountNumberMasked: SETTLEMENT_ACCOUNT, holderName: "", status: "ACTIVE" },
+      lastSettlementRunAt: new Date(last).toISOString(),
+      account: outletId && outletId !== "all" ? byOutlet[0]?.account ?? null : getMockOutlet().settlementAccount,
     };
   },
-  async detail(id, outletId) {
-    const item = snapshot(outletId, new Date()).items.find((entry) => entry.id === id);
+  async detail(id) {
+    const item = snapshot(null, new Date()).items.find((entry) => entry.id === id);
     if (!item) throw new ApiError(404, "Settlement tidak ditemukan.");
     return item;
   },

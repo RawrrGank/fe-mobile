@@ -41,7 +41,26 @@ export type RevisionNote = { type: DocumentType; title: string; note: string };
 
 export type MerchantCategory = { mcc: string; name: string };
 
-export type Outlet = { id: string; name: string; nmid: string };
+export type OutletRef = { id: string; code: string; name: string };
+export type OutletStatus = "ACTIVE" | "INACTIVE";
+export type SettlementAccount = {
+  id: string;
+  accountNumberMasked: string;
+  holderName: string;
+  status: OutletStatus;
+};
+export type Outlet = OutletRef & {
+  displayNameQris: string;
+  address: string;
+  cityCode: string;
+  cityName: string;
+  nmid: string;
+  status: OutletStatus;
+  isPrimary: boolean;
+  settlementAccount: SettlementAccount | null;
+  cashierCount: number;
+  createdAt: string;
+};
 
 export type PaymentSource = "STATIC_QR" | "DYNAMIC_MANUAL" | "POS";
 export type PaymentStatus = "SUCCESS" | "EXPIRED" | "CANCELLED";
@@ -49,6 +68,7 @@ export type PaymentStatus = "SUCCESS" | "EXPIRED" | "CANCELLED";
 export type Payment = {
   id: string;
   outletId: string;
+  outlet?: OutletRef | null;
   source: PaymentSource;
   status: PaymentStatus;
   amount: number;
@@ -58,6 +78,7 @@ export type Payment = {
 };
 
 export type Settlement = {
+  outlet: OutletRef | null;
   id: string;
   status: "SUCCESS" | "FAILED";
   createdAt: string;

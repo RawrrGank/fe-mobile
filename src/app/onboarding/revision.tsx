@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/errors";
 import { dateLong, timeWib } from "@/lib/format";
 import { PHOTO_SLOTS } from "@/constants/onboarding";
 import { ApiError, useMock } from "@/services/http";
-import { bankAccountError, onboarding, photoTypes, type Application } from "@/services/onboarding";
+import { applicationFieldErrors, bankAccountError, onboarding, photoTypes, type Application } from "@/services/onboarding";
 import { withSession } from "@/store/session-store";
 import { useOnboarding } from "@/store/onboarding-store";
 import type { DocumentType, Photo } from "@/types";
@@ -49,7 +49,7 @@ function RevisionForm({ application }: { application: Application }) {
 
   const submit = async () => {
     if (saving.current || !agree.agreeTerms || !agree.agreeDataPrivacy) return;
-    const current = applicationPatch(fields, values, {});
+    const current = applicationPatch(fields, values, previous);
     setErrors(current.errors);
     if (Object.keys(current.errors).length) return;
     saving.current = true;
@@ -80,6 +80,10 @@ function RevisionForm({ application }: { application: Application }) {
       useOnboarding.getState().set({ application: result });
       router.dismissTo("/onboarding/status");
     } catch (failure) {
+      const serverFields = applicationFieldErrors(failure);
+      const inline = Object.fromEntries(fields.flatMap((field) => serverFields[field] ? [[field, serverFields[field]]] : []));
+      setErrors(inline);
+      if (Object.keys(inline).length) return;
       setError((failure instanceof ApiError ? bankAccountError(failure.code) : undefined) ?? errorMessage(failure));
     } finally {
       saving.current = false;
@@ -98,7 +102,10 @@ function RevisionForm({ application }: { application: Application }) {
     ) : null}
     {!supported ? <Notice tone="warn">Daftar bagian yang perlu direvisi belum tersedia. Periksa halaman status untuk pembaruan.</Notice> : null}
     <ApplicationFields fields={fields} values={values} errors={errors} disabled={busy}
-      onChange={(field, value) => setValues((before) => ({ ...before, [field]: value }))} />
+      onChange={(field, value) => {
+        setValues((before) => ({ ...before, [field]: value }));
+        setErrors((before) => ({ ...before, [field]: undefined }));
+      }} />
     {slots.map(({ type, title, hint, showExamples }) => {
       const document = application.documents?.find((entry) => entry.type === photoTypes[type]);
       return <PhotoCard key={type} title={title} hint={hint} showExamples={showExamples} useFrontCamera={type === "SELFIE_KTP"}

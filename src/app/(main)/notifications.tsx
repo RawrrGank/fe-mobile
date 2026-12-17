@@ -18,6 +18,7 @@ const ICON: Record<NotificationType, IconName> = {
   PAYMENT_RECEIVED: "qr",
   LOW_STOCK: "box",
   SETTLEMENT_SUCCESS: "wallet",
+  OUTLET_CHANGED: "store",
 };
 
 const when = (iso: string) => (wibDay(new Date(iso)) === wibDay(new Date()) ? timeHM(iso) : dateLong(iso));

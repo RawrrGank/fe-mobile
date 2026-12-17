@@ -3,24 +3,41 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSh
 import { router, useFocusEffect } from "expo-router";
 
 import { AppText, Button, Icon, Screen, TextField } from "@/components/ui";
-import { exportQr } from "@/components/payments/export-qr";
+import { OutletSelect } from "@/components/outlets";
+import { useOutlets } from "@/hooks/use-outlets";
+import { isCashier, useSession } from "@/store/session-store";
+import { useMerchantStatus } from "@/store/merchant-status-store";
+import { useOutletStore } from "@/store/outlet-store";
+import { exportQr, exportQrPdf } from "@/components/payments/export-qr";
 import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { rupiah } from "@/lib/format";
-import { simulateMockPayment } from "@/mocks/payments";
-import { useMock } from "@/services/http";
-import { DEFAULT_QRIS_LIMITS, payments, statusLabel, type DynamicQr } from "@/services/payments";
+import { simulateMockPayment, simulateMockStaticPayment } from "@/mocks/payments";
+import { ApiError, useMock } from "@/services/http";
+import { DEFAULT_QRIS_LIMITS, downloadStaticQrPdf, payments, statusLabel, type DynamicQr } from "@/services/payments";
 import { colors } from "@/theme";
 
+const STATIC_DEMO_AMOUNT = 22_000;
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "⌫"];
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
 
-export function Qris({ kasir = false }: { kasir?: boolean }) {
-  const [mode, setMode] = useState<"static" | "amount">("static");
+export function Qris({ kasir = false, initialOutletId, startDynamic }: { kasir?: boolean; initialOutletId?: string; startDynamic?: boolean }) {
+  const user = useSession((state) => state.user);
+  const cashier = isCashier(user);
+  const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
+  const dashboardOutletId = useOutletStore((state) => state.selectedOutletId);
+  const checkoutOutletId = useOutletStore((state) => state.checkoutOutletId);
+  const [selected, select] = useState(initialOutletId ?? (kasir ? checkoutOutletId : dashboardOutletId));
+  const { value: outlets, error: outletError, retry } = useOutlets(undefined, !cashier);
+  const active = outlets?.filter((outlet) => outlet.status === "ACTIVE");
+  const staticId = cashier ? user?.outlet?.id : outlets?.find((outlet) => outlet.id === selected)?.id ?? outlets?.find((outlet) => outlet.isPrimary)?.id;
+  const activeId = active?.find((outlet) => outlet.id === selected)?.id ?? (active?.length === 1 ? active[0].id : null);
+  const [mode, setMode] = useState<"static" | "amount">(startDynamic ? "amount" : "static");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
-  const staticQr = usePaymentRequest(payments.staticQr);
+  const load = useCallback(() => staticId ? payments.staticQr(staticId) : Promise.resolve(undefined), [staticId]);
+  const staticQr = usePaymentRequest(load);
   const graphic = useQrGraphic(staticQr.value?.qrString);
 
   async function run(action: () => Promise<void>) {
@@ -43,7 +60,7 @@ export function Qris({ kasir = false }: { kasir?: boolean }) {
     setError("");
   };
 
-  if (mode === "amount") return <ManualQris onBack={openStatic} />;
+  if (mode === "amount" && !suspended) return <ManualQris onBack={openStatic} initialOutletId={activeId} />;
 
   return (
     <Screen title="QRIS" back={() => {
@@ -51,16 +68,18 @@ export function Qris({ kasir = false }: { kasir?: boolean }) {
       if (router.canGoBack()) router.back();
       else router.replace(kasir ? "/kasir" : "/home");
     }}
-      footer={!kasir ? <Button title="Buat QRIS Dinamis" disabled={busy} onPress={() => setMode("amount")} /> : undefined}>
+      footer={!kasir && !suspended ? <Button title="Buat QRIS Dinamis" disabled={busy || !active?.length} onPress={() => setMode("amount")} /> : undefined}>
       {useMock && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
+      {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} disabled={busy} /> : null}
       <AppText variant="h2">QRIS Statis</AppText>
       {staticQr.error ? <>
         <AppText>{staticQr.error}</AppText>
         <Button title="Coba Lagi" variant="outline" onPress={staticQr.retry} />
-      </> : !graphic ? <ActivityIndicator color={colors.tealDark} /> : (
+      </> : !graphic ? staticId ? <ActivityIndicator color={colors.tealDark} /> : null : (
         <>
           <View style={styles.card}>
-            <AppText variant="h2">{staticQr.value?.merchantName}</AppText>
+            <AppText variant="h2">{staticQr.value?.displayNameQris}</AppText>
+            <AppText>{staticQr.value?.outlet?.name}</AppText>
             <AppText color={colors.muted}>NMID {staticQr.value?.nmid}</AppText>
             <View style={styles.code}><QrCode graphic={graphic} /></View>
             <AppText color={colors.muted}>Pelanggan memasukkan nominal setelah memindai QR.</AppText>
@@ -69,6 +88,12 @@ export function Qris({ kasir = false }: { kasir?: boolean }) {
             <View style={styles.action}><Button title="Unduh" variant="outline" disabled={busy} onPress={() => void run(() => exportQr(graphic, true))} /></View>
             <View style={styles.action}><Button title="Bagikan" variant="outline" disabled={busy} onPress={() => void run(() => exportQr(graphic, false))} /></View>
           </View>
+          {useMock && !cashier && staticId ? (
+            <Button title={`Simulasikan pembayaran ${rupiah(STATIC_DEMO_AMOUNT)}`} variant="outline"
+              onPress={() => simulateMockStaticPayment(staticId, STATIC_DEMO_AMOUNT)} />
+          ) : null}
+          {!useMock && !cashier && staticId ? <Button title="PDF siap cetak" variant="outline" disabled={busy}
+            onPress={() => void run(async () => exportQrPdf(await downloadStaticQrPdf(staticId)))} /> : null}
         </>
       )}
       {busy && <ActivityIndicator color={colors.tealDark} />}
@@ -77,12 +102,18 @@ export function Qris({ kasir = false }: { kasir?: boolean }) {
   );
 }
 
-export function ManualQris({ embedded = false, visible = true, canCreate = true, onBack }: {
+export function ManualQris({ embedded = false, visible = true, canCreate = true, onBack, initialOutletId, lockedOutletId }: {
   embedded?: boolean;
   canCreate?: boolean;
   visible?: boolean;
   onBack?: () => void;
+  initialOutletId?: string | null;
+  lockedOutletId?: string | null;
 }) {
+  const dashboardOutletId = useOutletStore((state) => state.selectedOutletId);
+  const [selected, select] = useState(initialOutletId ?? dashboardOutletId);
+  const { value: active, error: outletError, retry } = useOutlets("ACTIVE", !embedded);
+  const outletId = embedded ? lockedOutletId : active?.find((outlet) => outlet.id === selected)?.id ?? (active?.length === 1 ? active[0].id : null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [dynamic, setDynamic] = useState<DynamicQr>();
@@ -96,14 +127,19 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const invalid = value < min || overLimit;
 
   async function create() {
-    if (locked.current || !canCreate || invalid) return;
+    if (locked.current || !canCreate || !outletId || invalid) return;
     locked.current = true;
     setBusy(true);
     setError("");
     try {
-      setDynamic(await payments.create(value, note.trim() || undefined));
+      setDynamic(await payments.create(value, note.trim() || undefined, outletId));
     } catch (failure) {
-      setError(errorMessage(failure));
+      if (failure instanceof ApiError && ["OUTLET_INACTIVE", "OUTLET_NOT_FOUND"].includes(failure.code ?? "")) {
+        useOutletStore.getState().invalidate();
+        setError("Outlet tidak tersedia. Pilih outlet aktif.");
+      } else {
+        setError(errorMessage(failure));
+      }
     } finally {
       locked.current = false;
       setBusy(false);
@@ -123,6 +159,7 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
 
   const body = (
     <>
+      {!embedded ? <OutletSelect items={active} value={outletId ?? null} onChange={select} error={outletError} retry={retry} disabled={busy} /> : null}
       {!canCreate && <AppText color={colors.muted}>Pembuatan QR nominal untuk akun kasir belum tersedia. Gunakan checkout dari Katalog.</AppText>}
       {useMock && !embedded && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
       <View style={styles.amount}>
@@ -153,7 +190,7 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
       {error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText> : null}
     </>
   );
-  const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate || invalid} loading={busy} onPress={() => void create()} />;
+  const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate || !outletId || invalid} loading={busy} onPress={() => void create()} />;
   return embedded ? (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>{body}</ScrollView>
@@ -192,9 +229,14 @@ function DynamicPayment({ qr, note, onBack, onNew, kasir, visible }: { qr: Dynam
         // The explicit inquiry action surfaces network errors.
       }
     }
+    let running = true;
     let timer: ReturnType<typeof setInterval> | undefined;
-    void refresh();
-    if (active) timer = setInterval(() => void refresh(), 3000);
+    void refresh().finally(() => { running = false; });
+    if (active) timer = setInterval(() => {
+      if (running) return;
+      running = true;
+      void refresh().finally(() => { running = false; });
+    }, 1500);
     return () => { focused = false; clearInterval(timer); };
   }, [active, qr.paymentId, status, visible]));
 
@@ -221,6 +263,7 @@ function DynamicPayment({ qr, note, onBack, onNew, kasir, visible }: { qr: Dynam
       <View style={styles.card}>
         <AppText variant="h2" accessibilityLiveRegion="polite">{status === "SUCCESS" ? "Pembayaran berhasil" : label}</AppText>
         <AppText variant="h1">{rupiah(qr.amount)}</AppText>
+        {qr.outlet ? <AppText>{qr.outlet.name} · {qr.outlet.code}</AppText> : null}
         {note ? <AppText color={colors.muted}>{note}</AppText> : null}
         {active && graphic && <>
           <View style={styles.code}><QrCode graphic={graphic} /></View>

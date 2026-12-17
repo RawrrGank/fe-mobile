@@ -65,7 +65,7 @@ export function usePaymentVoiceFeed(ready: boolean) {
           for (const [id, createdAt] of seen) {
             if (createdAt < cutoff) seen.delete(id);
           }
-          for (const { id, amount, createdAt, confirmMethod } of recent) {
+          for (const { id, amount, createdAt, confirmMethod, outletName, label } of recent) {
             if (!canRun()) break;
             if (seen.has(id)) continue;
             if (!baseline || createdAt > startedAt) {
@@ -77,7 +77,7 @@ export function usePaymentVoiceFeed(ready: boolean) {
               if (!canRun()) break;
               if (isQris === undefined) continue;
               if (isQris) {
-                if (usePaymentVoice.getState().banner) showPaymentBanner(amount, "QRIS", new Date(createdAt));
+                if (usePaymentVoice.getState().banner) showPaymentBanner(amount, outletName ? `${label} · ${outletName}` : label, new Date(createdAt));
                 if (canSpeak()) await speakPayment(amount, usePaymentVoice.getState().speakAmount, undefined, canSpeak);
               }
             }

@@ -3,15 +3,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { OutletSelect } from "@/components/outlets";
+import { useOutlets } from "@/hooks/use-outlets";
+import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
+import { useOutletStore } from "@/store/outlet-store";
 import { ManualQris } from "@/components/payments/qris";
 import { CartLines } from "@/components/pos/cart-lines";
 import { OrderRow } from "@/components/pos/order-row";
-import { ProductCover } from "@/components/pos";
+import { OrderDateFilter, ProductCover, type OrderDateFilterValue } from "@/components/pos";
 import { AppText, Button, ChipRow, EmptyState, Icon, Logo, PagedFooter } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { rupiah, wibDay } from "@/lib/format";
+import { wibRange } from "@/lib/date-range";
+import { rupiah } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { kasirSummary } from "@/services/kasir-summary";
 import { orders, type OrderStatus, type OrderSummary } from "@/services/orders";
@@ -27,7 +32,13 @@ const TABLET = 768;
 export default function Kasir() {
   const user = useSession((s) => s.user);
   const cashier = isCashier(user);
+  const suspended = useMerchantStatus((state) => state.status === "SUSPENDED") && !cashier;
   const logout = useLogout();
+  const selection = useOutletStore((state) => state.checkoutOutletId);
+  const select = useOutletStore((state) => state.selectCheckout);
+  const { value: active, error: outletError, retry } = useOutlets("ACTIVE", !cashier);
+  const outlet = cashier ? user?.outlet : active?.find((item) => item.id === selection) ?? (active?.length === 1 ? active[0] : undefined);
+  const canUseNominal = !cashier || useMock;
   const { width } = useWindowDimensions();
   const tablet = width >= TABLET;
   const [tab, setTab] = useState<Tab>("pos");
@@ -61,6 +72,10 @@ export default function Kasir() {
           <AppText style={{ fontFamily: fonts.bold, fontSize: 11 }} color={colors.limeInk}>{cashier ? "Kasir" : "Pemilik · Mode Kasir"}</AppText>
         </View>
       </View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+        {cashier ? <AppText variant="caption">{outlet ? `${outlet.name} · ${outlet.code}` : "Masuk kembali untuk memuat outlet."}</AppText>
+          : <OutletSelect items={active} value={outlet?.id ?? null} onChange={select} error={outletError} retry={retry} />}
+      </View>
       <View style={styles.seg} accessibilityRole="tablist">
         {([["pos", "POS"], ["history", "Riwayat"]] as const).map(([key, label]) => (
           <Pressable key={key} onPress={() => setTab(key)} style={[styles.segBtn, tab === key && styles.segOn]}
@@ -69,7 +84,8 @@ export default function Kasir() {
           </Pressable>
         ))}
       </View>
-      {tab === "pos" && (
+      {tab === "pos" && suspended ? <EmptyState title={suspendedMessage} /> : null}
+      {tab === "pos" && outlet && !suspended && (
         <View style={styles.modeRow}>
           <View style={[styles.seg, styles.modeSeg]} accessibilityRole="tablist" accessibilityLabel="Cara membuat tagihan">
             {([["catalog", "Katalog"], ["amount", "Nominal"]] as const).map(([key, label]) => (
@@ -79,14 +95,19 @@ export default function Kasir() {
               </Pressable>
             ))}
           </View>
-          <Button title="QRIS Statis" icon="qr" variant="outline" style={styles.staticButton} onPress={() => router.push("/kasir/qris")} />
+          <Button title="QRIS Statis" icon="qr" variant="outline" style={styles.staticButton} onPress={() => router.push({ pathname: "/kasir/qris", params: { outletId: outlet.id } })} />
         </View>
       )}
-      {tab === "pos" && mode === "catalog" && <Catalog tablet={tablet} width={width} />}
+      {tab === "pos" && outlet && !suspended && mode === "catalog" && <Catalog tablet={tablet} width={width} />}
       <View style={nominal ? styles.nominal : styles.hidden}>
-        <ManualQris embedded visible={nominal} canCreate={!cashier || useMock} />
+        {outlet && !suspended && canUseNominal ? <ManualQris embedded visible={nominal} lockedOutletId={outlet.id} /> : null}
+        {nominal && outlet && !suspended && !canUseNominal ? (
+          <EmptyState icon="qr" title="QRIS nominal belum tersedia untuk kasir"
+            subtitle="Pilih produk dari katalog untuk menerima pembayaran QRIS."
+            action={<Button title="Buka katalog" onPress={() => setMode("catalog")} />} />
+        ) : null}
       </View>
-      {tab === "history" && <History showCashier={!cashier} />}
+      {tab === "history" && <History showCashier={!cashier} outletId={cashier ? undefined : outlet?.id} />}
     </SafeAreaView>
   );
 }
@@ -238,29 +259,22 @@ function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
   );
 }
 
-type HistoryFilter = "today" | "PENDING" | "all";
-
-function History({ showCashier }: { showCashier: boolean }) {
-  const [filter, setFilter] = useState<HistoryFilter>("today");
+function History({ showCashier, outletId }: { showCashier: boolean; outletId?: string }) {
+  const [dateFilter, setDateFilter] = useState<OrderDateFilterValue>("today");
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const [version, setVersion] = useState(0);
   const seen = useRef(false);
 
   const load = useCallback(
     (page: number) => {
-      const today = wibDay(new Date());
-      return orders.list({
-        page,
-        status: filter === "PENDING" ? "PENDING" : status === "all" ? undefined : status,
-        dateFrom: filter === "today" ? today : undefined,
-        dateTo: filter === "today" ? today : undefined,
-      });
+      const dates = typeof dateFilter !== "string" ? dateFilter : dateFilter === "all" ? {} : wibRange(dateFilter);
+      return orders.list({ outletId, page, ...dates, status: status === "all" ? undefined : status });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filter, status, version],
+    [dateFilter, status, version, outletId],
   );
   const list = usePagedList(load, (item: OrderSummary) => item.id);
-  const loadSummary = useCallback(() => kasirSummary(!showCashier), [showCashier]);
+  const loadSummary = useCallback(() => kasirSummary(!showCashier, outletId), [showCashier, outletId]);
   const { retry: refreshSummary, value: summary, error: summaryError } = usePaymentRequest(loadSummary);
 
   useFocusEffect(useCallback(() => {
@@ -283,6 +297,7 @@ function History({ showCashier }: { showCashier: boolean }) {
         keyExtractor={(item) => item.id}
         refreshing={false}
         onRefresh={refresh}
+        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.historyHeader}>
             <View style={styles.summary}>
@@ -298,13 +313,11 @@ function History({ showCashier }: { showCashier: boolean }) {
               </View>
             </View>
             {summaryError && <Button title="Muat ulang ringkasan" variant="outline" onPress={refreshSummary} />}
-            <ChipRow<HistoryFilter> value={filter} onChange={setFilter}
-              options={[{ value: "today", label: "Hari ini" }, { value: "PENDING", label: "Menunggu bayar" }, { value: "all", label: "Semua tanggal" }]} />
-            {filter !== "PENDING" ? (
-              <ChipRow<OrderStatus | "all"> value={status} onChange={setStatus}
-                options={[{ value: "all", label: "Semua status" }, { value: "PAID", label: "Lunas" }, { value: "CANCELLED", label: "Dibatalkan" },
-                  { value: "EXPIRED", label: "Kedaluwarsa" }, { value: "REFUNDED", label: "Direfund" }]} />
-            ) : null}
+            <OrderDateFilter value={dateFilter} onChange={setDateFilter} />
+            <ChipRow<OrderStatus | "all"> value={status} onChange={setStatus}
+              options={[{ value: "all", label: "Semua status" }, { value: "PAID", label: "Lunas" },
+                { value: "PENDING", label: "Menunggu bayar" }, { value: "CANCELLED", label: "Dibatalkan" },
+                { value: "EXPIRED", label: "Kedaluwarsa" }, { value: "REFUNDED", label: "Direfund" }]} />
           </View>
         }
         renderItem={({ item }) => (

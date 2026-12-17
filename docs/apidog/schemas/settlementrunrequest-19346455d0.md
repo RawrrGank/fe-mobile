@@ -18,7 +18,9 @@ components:
         merchantId:
           type: string
           format: uuid
-          description: Kosong = semua merchant ACTIVE.
+          description: >-
+            Kosong = semua merchant ACTIVE. Selalu memproses semua outlet
+            merchant (STL-05 v2.2).
       x-apidog-orders:
         - merchantId
       x-apidog-folder: ''
@@ -26,6 +28,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

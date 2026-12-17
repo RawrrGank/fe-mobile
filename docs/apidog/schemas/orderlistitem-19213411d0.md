@@ -11,6 +11,35 @@ info:
 paths: {}
 components:
   schemas:
+    OutletRef:
+      type: object
+      description: >-
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
+      x-apidog-orders:
+        - id
+        - code
+        - name
+      x-apidog-folder: ''
     OrderListItem:
       type: object
       required:
@@ -37,6 +66,8 @@ components:
         createdAt:
           type: string
           format: date-time
+        outlet:
+          $ref: '#/components/schemas/OutletRef'
       x-apidog-orders:
         - id
         - orderNumber
@@ -45,6 +76,7 @@ components:
         - netTotal
         - cashierName
         - createdAt
+        - outlet
       x-apidog-folder: ''
     OrderStatus:
       type: string
@@ -69,6 +101,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

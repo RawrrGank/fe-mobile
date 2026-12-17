@@ -1,4 +1,4 @@
-# Mutasi rekening saya (nasabah)
+# Ubah nama / pindah outlet kasir
 
 ## OpenAPI Specification
 
@@ -9,71 +9,44 @@ info:
   description: ''
   version: 1.0.0
 paths:
-  /wondr/account/mutations:
-    get:
-      summary: Mutasi rekening saya (nasabah)
+  /pos/cashiers/{cashierId}:
+    patch:
+      summary: Ubah nama / pindah outlet kasir
       deprecated: false
       description: >-
-        Mutasi kredit rekening simulasi (saldo awal & settlement dari merchant),
-        terbaru dulu (SIM-04). Hanya NASABAH.
-      operationId: listWondrMutations
+        Rename (username immutable, CSH-02) dan/atau pindah outlet tanpa OTP
+        (CSH-04). Pindah outlet mencabut semua sesi kasir; order lama tetap
+        milik outlet lama. 404 OUTLET_NOT_FOUND / 409 OUTLET_INACTIVE.
+      operationId: updateCashier
       tags:
-        - Wondr
-        - Wondr
+        - POS - Cashier
+        - POS - Cashier
       parameters:
-        - name: dateFrom
-          in: query
-          description: >-
-            Batas awal (inklusif), ISO 8601 tanggal/waktu. Batas hari dihitung
-            WIB (BC-38).
-          required: false
+        - name: cashierId
+          in: path
+          description: ID akun kasir (UUID).
+          required: true
+          example: ''
           schema:
             type: string
-            format: date
-            examples:
-              - '2026-12-01'
-        - name: dateTo
-          in: query
-          description: >-
-            Batas akhir (inklusif), ISO 8601 tanggal/waktu. Rentang maksimum 6
-            bulan (BC-39).
-          required: false
-          schema:
-            type: string
-            format: date
-            examples:
-              - '2026-12-07'
-        - name: page
-          in: query
-          description: Nomor halaman (mulai 1).
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - name: size
-          in: query
-          description: Jumlah item per halaman.
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 20
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashierUpdateRequest'
       responses:
         '200':
-          description: Daftar berpaginasi.
+          description: Kasir diperbarui.
           content:
             application/json:
               schema:
                 allOf:
-                  - $ref: '#/components/schemas/PaginatedEnvelope'
+                  - $ref: '#/components/schemas/SuccessEnvelope'
                   - type: object
                     properties:
                       data:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/SimAccountMutation'
+                        $ref: '#/components/schemas/Cashier'
                     x-apidog-orders:
                       - data
                     x-apidog-ignore-properties: []
@@ -82,14 +55,29 @@ paths:
               schema:
                 type: string
           x-apidog-name: OK
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
         '401':
           description: >-
             401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
             (pesan login gagal selalu sama).
           content:
             application/json:
-              schema: &ref_0
-                $ref: '#/components/schemas/ErrorEnvelope'
+              schema: *ref_0
               example:
                 error:
                   code: UNAUTHENTICATED
@@ -120,6 +108,40 @@ paths:
               schema:
                 type: string
           x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '409':
+          description: >-
+            409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
+            transisi status tak sah, stok tidak cukup).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INVALID_STATUS_TRANSITION
+                  message: Transisi status tidak diizinkan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -165,133 +187,142 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 3-pm1iuDn0AfpwRWI0xZn
+              - id: gfB7SQ1lChy44WIgvTeaH
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 3-pm1iuDn0AfpwRWI0xZn
+              id: gfB7SQ1lChy44WIgvTeaH
             scopes:
-              3-pm1iuDn0AfpwRWI0xZn:
+              gfB7SQ1lChy44WIgvTeaH:
                 bearerAuth: []
-      x-apidog-folder: Wondr
+      x-apidog-folder: POS - Cashier
       x-apidog-status: released
-      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534885-run
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166746-run
 components:
   schemas:
-    SimAccountMutation:
+    CashierUpdateRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Rename; username tidak berubah (CSH-02).
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Pindah outlet (CSH-04), tanpa OTP. Harus outlet ACTIVE milik
+            merchant (409 OUTLET_INACTIVE). Bila berbeda dari outlet sekarang,
+            semua sesi kasir dicabut dan kasir harus login ulang dengan kode
+            outlet baru.
+      x-apidog-orders:
+        - name
+        - outletId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    Cashier:
       type: object
       required:
         - id
-        - type
-        - amount
-        - balanceAfter
-        - createdAt
+        - name
+        - username
+        - active
       properties:
         id:
           type: string
           format: uuid
-        type:
-          $ref: '#/components/schemas/SimMutationType'
-        amount:
-          type: integer
-          description: Nominal kredit (selalu positif).
-        balanceAfter:
-          type: integer
-        description:
+        name:
           type: string
-          nullable: true
-        settlementId:
+        username:
           type: string
-          format: uuid
-          nullable: true
-        merchantName:
+          description: kodemerchant.nama, unik global, immutable (AUTH-05, CSH-02).
+        active:
+          type: boolean
+        lastLoginAt:
           type: string
-          description: Merchant asal dana (mutasi SETTLEMENT).
+          format: date-time
           nullable: true
         createdAt:
           type: string
           format: date-time
+        outlet:
+          description: Outlet penempatan beserta statusnya (CSH-01/04).
+          allOf:
+            - $ref: '#/components/schemas/OutletRef'
+            - type: object
+              properties:
+                status:
+                  $ref: '#/components/schemas/OutletStatus'
+              x-apidog-orders:
+                - status
+              x-apidog-ignore-properties: []
       x-apidog-orders:
         - id
-        - type
-        - amount
-        - balanceAfter
-        - description
-        - settlementId
-        - merchantName
+        - name
+        - username
+        - active
+        - lastLoginAt
         - createdAt
+        - outlet
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
-    SimMutationType:
+    OutletStatus:
       type: string
       description: >-
-        Jenis mutasi rekening simulasi (BC-45). Keduanya kredit (menambah
-        saldo).
+        Status outlet (BC-50), terpisah dari status merchant. INACTIVE = tidak
+        bisa membuat QRIS dinamis, checkout POS, atau menerima login kasir;
+        pembayaran ke QRIS statis-nya tetap dicatat & disettle.
       enum:
-        - OPENING_BALANCE
-        - SETTLEMENT
+        - ACTIVE
+        - INACTIVE
       x-apidog-folder: ''
-    PaginatedEnvelope:
+    OutletRef:
       type: object
       description: >-
-        Envelope daftar berpaginasi. `data` = array item (kosong → `[]` dengan
-        status 200, bukan 404/null). Endpoint menspesialisasi `data` dengan
-        `allOf: [PaginatedEnvelope, { properties: { data: { type: array, items:
-        <Schema> } } }]`.
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
       required:
-        - data
-        - meta
+        - id
+        - code
+        - name
       properties:
-        data:
-          type: array
-          items:
-            type: string
-        meta:
-          $ref: '#/components/schemas/PaginationMeta'
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
       x-apidog-orders:
-        - data
-        - meta
+        - id
+        - code
+        - name
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
-    PaginationMeta:
+    SuccessEnvelope:
       type: object
       description: >-
-        Metadata paginasi offset (query `page` & `size`; `perPage` = `size`
-        efektif, maks 100).
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
       required:
-        - page
-        - perPage
-        - total
-        - totalPages
-      additionalProperties: false
+        - data
       properties:
-        page:
-          type: integer
-          minimum: 1
-          examples:
-            - 1
-        perPage:
-          type: integer
-          minimum: 1
-          maximum: 100
-          examples:
-            - 20
-        total:
-          type: integer
-          minimum: 0
-          examples:
-            - 57
-        totalPages:
-          type: integer
-          minimum: 0
-          examples:
-            - 3
+        data:
+          type: string
       x-apidog-orders:
-        - page
-        - perPage
-        - total
-        - totalPages
+        - data
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     ErrorEnvelope:
@@ -405,18 +436,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -425,7 +461,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -469,6 +506,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -486,6 +524,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -541,6 +588,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

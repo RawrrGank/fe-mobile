@@ -17,12 +17,23 @@ paths:
         Jumlah dan nilai pembayaran QRIS SUCCESS yang belum disettle (BC-43),
         estimasi dana bersih, waktu settlement berikutnya (5x sehari: 08.00,
         11.00, 14.00, 17.00, 20.00 WIB, STL-01), dan rekening pencairan
-        termasking (STL-04). Hanya OWNER.
+        termasking (STL-04). Sejak v2.2 per outlet: `byOutlet[]` berisi dana
+        tertunda + rekening tujuan tiap outlet; `outletId` mempersempit ke satu
+        outlet. Hanya OWNER.
       operationId: getUpcomingSettlement
       tags:
         - Settlement
         - Settlement
-      parameters: []
+      parameters:
+        - name: outletId
+          in: query
+          description: >-
+            Filter satu outlet (UUID, termasuk outlet nonaktif). Kosong = semua
+            outlet. Outlet milik merchant lain → 404 OUTLET_NOT_FOUND.
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Ringkasan settlement berikutnya.
@@ -119,14 +130,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: jbQcz5wZRYjR4pW8AqEUl
+              - id: PA_e9tV1E5kcCSrcg2nRt
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: jbQcz5wZRYjR4pW8AqEUl
+              id: PA_e9tV1E5kcCSrcg2nRt
             scopes:
-              jbQcz5wZRYjR4pW8AqEUl:
+              PA_e9tV1E5kcCSrcg2nRt:
                 bearerAuth: []
       x-apidog-folder: Settlement
       x-apidog-status: released
@@ -180,29 +191,20 @@ components:
           nullable: true
         account:
           description: >-
-            Rekening pencairan simulasi wondr (termasking, BC-46); null bila
-            belum ditautkan.
+            Rekening pencairan outlet yang difilter (termasking, BC-46). Tanpa
+            `outletId`: rekening outlet utama (DEPRECATED, pakai
+            `byOutlet[].account`). null bila belum ditautkan.
           oneOf:
             - type: 'null'
-            - type: object
-              required:
-                - accountNumberMasked
-                - holderName
-                - status
-              properties:
-                accountNumberMasked:
-                  type: string
-                  examples:
-                    - 1234**7890
-                holderName:
-                  type: string
-                status:
-                  $ref: '#/components/schemas/SimAccountStatus'
-              x-apidog-orders:
-                - accountNumberMasked
-                - holderName
-                - status
-              x-apidog-ignore-properties: []
+            - &ref_1
+              $ref: '#/components/schemas/SettlementAccountRef'
+        byOutlet:
+          type: array
+          description: >-
+            Rincian per outlet (STL-04 v2.2). Tanpa `outletId` berisi semua
+            outlet; dengan `outletId` satu baris.
+          items:
+            $ref: '#/components/schemas/SettlementUpcomingOutlet'
       x-apidog-orders:
         - pendingCount
         - pendingGross
@@ -212,13 +214,101 @@ components:
         - nextSettlementAt
         - lastSettlementRunAt
         - account
+        - byOutlet
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SettlementUpcomingOutlet:
+      type: object
+      required:
+        - outlet
+        - pendingCount
+        - pendingGross
+        - pendingMdr
+        - pendingNet
+      properties:
+        outlet:
+          $ref: '#/components/schemas/OutletRef'
+        pendingCount:
+          type: integer
+        pendingGross:
+          type: integer
+        pendingMdr:
+          type: integer
+        pendingNet:
+          type: integer
+        account:
+          description: >-
+            Rekening yang akan dikredit pada settlement berikutnya (BC-52); null
+            bila tidak ada.
+          oneOf:
+            - type: 'null'
+            - *ref_1
+      x-apidog-orders:
+        - outlet
+        - pendingCount
+        - pendingGross
+        - pendingMdr
+        - pendingNet
+        - account
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    OutletRef:
+      type: object
+      description: >-
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
+      x-apidog-orders:
+        - id
+        - code
+        - name
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SettlementAccountRef:
+      type: object
+      required:
+        - accountNumberMasked
+        - holderName
+        - status
+      properties:
+        accountNumberMasked:
+          type: string
+          examples:
+            - 1234**7890
+        holderName:
+          type: string
+        status:
+          $ref: '#/components/schemas/SimAccountStatus'
+      x-apidog-orders:
+        - accountNumberMasked
+        - holderName
+        - status
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     SimAccountStatus:
       type: string
       description: >-
         Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
-        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+        onboarding dan tidak menerima settlement; login nasabah tidak
+        terpengaruh (SIM-03 v2.2).
       enum:
         - ACTIVE
         - INACTIVE
@@ -349,18 +439,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -369,7 +464,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -413,6 +509,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -430,6 +527,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -485,6 +591,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

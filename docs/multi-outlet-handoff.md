@@ -1,11 +1,9 @@
 # Handoff — Multi-outlet, OTP outlet, kasir per outlet (PRD v2.2 §3.15)
 
-> Ditulis 15 Des 2026, diperbarui 16 Des 2026. **Status: kontrak API terbit, implementasi backend belum.** Kontrak M9 sudah
-> ada di `../be-wondr-merchant/docs/openapi.yaml` dan itulah sumber kebenaran; bagian "Kontrak final" di bawah merangkum
-> selisihnya dari rencana awal. Pekerjaan mobile: milestone **M10** di [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
->
-> Ekspor [`apidog/`](apidog/README.md) masih salinan kontrak **sebelum M9** (per 15 Des 2026) dan belum memuat endpoint di
-> bawah. Jangan diedit manual: scrape ulang setelah `openapi.bundled.yaml` backend diimpor ulang ke Apidog.
+> Ditulis 15 Des 2026, diperbarui 17 Des 2026. **Status: backend M9 sudah dirilis ke production (17 Des 2026); implementasi mobile
+> (M10) belum.** Kontrak ada di `../be-wondr-merchant/docs/openapi.yaml` dan itulah sumber kebenaran. Bagian "Kondisi backend"
+> di bawah mencatat perilaku nyata server yang perlu ditangani; bagian "Kontrak final" merangkum selisih kontrak dari rencana
+> awal. Pekerjaan mobile: milestone **M10** di [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
 
 ## Ringkasan perubahan produk
 
@@ -23,6 +21,26 @@
 - **Settlement per outlet** ke rekening outlet itu. Notifikasi `SETTLEMENT_SUCCESS` dan email menjadi satu ringkasan per jadwal
   berisi rincian per outlet.
 
+## Kondisi backend per 17 Des 2026 (sudah dirilis)
+
+Dicek langsung terhadap kode `be-wondr-merchant` (`main`), bukan hanya kontrak. Hal yang berbeda dari kontrak atau perlu
+ditangani klien:
+
+| Topik | Kondisi nyata | Yang perlu dilakukan klien |
+|---|---|---|
+| Rilis | M9 berjalan di production `https://be.merchnt.my.id/api/v1` sejak 17 Des 2026 (migrasi M9 sudah diterapkan). | Kerjakan langsung terhadap backend lokal (`http://localhost:3000/api/v1`) atau staging/prod. Prism mock tidak diperlukan lagi |
+| Prasyarat data | Merchant lama baru punya outlet setelah `npm run outlet:backfill -- --apply` dijalankan di lingkungan itu. Merchant yang disetujui setelah rilis otomatis punya outlet utama. | Kalau `GET /outlets` kosong atau `GET /qris/static` → 404 `OUTLET_NOT_FOUND` untuk merchant lama, backfill belum dijalankan; laporkan ke backend, jangan ditambal di klien |
+| Login kasir | `outletCode` **opsional di server** selama transisi (`CASHIER_LOGIN_REQUIRE_OUTLET=false`). Bila dikirim harus cocok dengan outlet penempatan (server mengubah ke huruf kecil); salah → `401 INVALID_CREDENTIALS` + dihitung lockout. Tanpa `outletCode`, kasir masuk ke outlet penempatannya (atau outlet utama bila belum ditempatkan). | **Selalu kirim `outletCode`.** Setelah web dan mobile rilis, flag dinyalakan dan login tanpa `outletCode` → `422` |
+| Token kasir lama | Token CASHIER yang terbit sebelum rilis M9 tidak punya klaim `outletId`, jadi semua `/pos/*` membalas `403 OUTLET_INACTIVE`. Hal yang sama terjadi bila OWNER menonaktifkan outlet saat kasir sedang login (sesi tidak dicabut, tetapi panggilan POS ditolak). | Tangani `403 OUTLET_INACTIVE` di panggilan POS kasir: tampilkan "Outlet tidak aktif", lalu arahkan ke login ulang |
+| `GET /merchant` | `outlets[]` (bentuk `OutletSummary`) **baru ditambahkan backend 17 Des 2026** (branch `feat/m9-contract-gaps`); sebelumnya belum ada walau tertulis di kontrak. `nmid`, `bankAccountMasked`, `accountHolderName` level merchant kini diambil dari outlet utama (deprecated). | Sampai perubahan itu dirilis di lingkungan Anda, ambil ringkasan outlet dari `GET /outlets`. Jangan memakai `nmid`/`bankAccountMasked` level merchant untuk tampilan baru |
+| Perubahan oleh admin wondr | SUPER_ADMIN backoffice bisa menonaktifkan/mengaktifkan outlet **tanpa OTP OWNER** (`PATCH /backoffice/merchants/{id}/outlets/{outletId}/status`). Riwayat outlet mencatatnya dengan `otpVerifiedAt: null`, `after: { status, reason, source: "BACKOFFICE" }`, dan `actorName` = nama admin. OWNER menerima email + notifikasi `OUTLET_CHANGED`. Saat dinonaktifkan admin, sesi kasir outlet itu dicabut (401). | Di riwayat, `otpVerifiedAt` boleh null: tampilkan "Oleh admin wondr" beserta `after.reason`. Outlet bisa berubah status tanpa permintaan OWNER, jadi muat ulang daftar saat menerima `OUTLET_CHANGED` |
+| `GET /analytics/by-outlet` | Hanya mengembalikan outlet yang punya pembayaran SUCCESS di periode itu (sesuai kontrak). | Gabungkan dengan `GET /outlets` agar outlet tanpa transaksi tetap tampil dengan Rp0 |
+| Notifikasi | `OUTLET_CHANGED` → `link: /outlets/{outletId}`. `SETTLEMENT_SUCCESS` dikirim **satu per merchant per putaran** (ringkasan semua outlet); `link` menunjuk salah satu settlement di putaran itu. | Petakan `OUTLET_CHANGED` ke detail outlet. Untuk `SETTLEMENT_SUCCESS`, arahkan ke daftar settlement, bukan hanya satu detail |
+| Data lama | Constraint `outlet_id NOT NULL` belum diterapkan; pembayaran/order dari sebelum backfill bisa punya `outlet: null`. | Tampilkan "-" untuk `outlet` null; jangan crash |
+| Belum ada di backend | Agregat "Hari ini" per outlet untuk kasir (lihat gap backend). `GET /pos/reports/*` hanya untuk OWNER. | Tetap pakai perhitungan sementara kartu **Hari ini** dari `GET /pos/orders` |
+
+Sumber kebenaran tetap `../be-wondr-merchant/docs/openapi.yaml`.
+
 ## Kontrak final (16 Des 2026) — selisih dari rencana
 
 Kontrak M9 sudah terbit di `../be-wondr-merchant/docs/openapi.yaml` (+ `components/schemas.yaml`, bagian **B6**). Tabel endpoint di bawah tetap
@@ -36,11 +54,11 @@ berlaku; yang berbeda atau baru ditetapkan saat kontrak ditulis:
 | `confirm` | `CREATE` → **201** + header `Location`; jenis lain → **200**. Body keduanya `Outlet` (detail lengkap) |
 | `GET /outlets` | Array tanpa paginasi (maks 10), item `OutletListItem`: `id, code, name, displayNameQris, address, cityCode, cityName, nmid, status, isPrimary, settlementAccount { id, accountNumberMasked, holderName, status } \| null, cashierCount, createdAt` |
 | `GET /outlets/{id}` | `OutletListItem` + `location, cityQrisLabel, qrString, cashiers[], version, updatedAt` |
-| `GET /outlets/{id}/history` | **Berpaginasi** (`page`, `size`). Item: `changeType, before, after` (objek field yang berubah, rekening termasking), `actorName, otpVerifiedAt, createdAt` |
+| `GET /outlets/{id}/history` | **Berpaginasi** (`page`, `size`). Item: `changeType, before, after` (objek field yang berubah, rekening termasking), `actorName, otpVerifiedAt, createdAt`. `otpVerifiedAt` null = perubahan status oleh admin backoffice |
 | `GET /outlets/eligible-accounts` | `[{ id, accountNumberMasked, holderName, usedByOutlets: [{ id, code, name }] }]`; `id` dipakai sebagai `settlementAccountId` |
-| Login kasir | `outletCode` **required** di skema (pola `^[a-z0-9]{4}-[0-9]{2}$`, mis. `k7q2-01`). Respons `user.outletId` + `user.outlet { id, code, name }` untuk header mode Kasir |
+| Login kasir | `outletCode` **required** di skema (pola `^[a-z0-9]{4}-[0-9]{2}$`, mis. `k7q2-01`); server masih menerimanya opsional selama transisi (lihat bagian di atas). Respons `user.outletId` + `user.outlet { id, code, name }` untuk header mode Kasir |
 | Filter `outletId` | Kosong = semua outlet, **kecuali** `GET /qris/static` & `/qris/static/pdf`: kosong = outlet utama. Outlet merchant lain → 404 `OUTLET_NOT_FOUND` |
-| `GET /merchant` | `outlets[]` (`id, code, name, nmid, status, isPrimary, settlementAccount`). `nmid` & `bankAccountMasked` level merchant **deprecated** (= outlet utama) |
+| `GET /merchant` | `outlets[]` (`id, code, name, nmid, status, isPrimary, settlementAccount`), diimplementasikan 17 Des 2026. `nmid` & `bankAccountMasked` level merchant **deprecated** (= outlet utama) |
 | `GET /settlements/upcoming` | + `byOutlet[] { outlet, pendingCount, pendingGross, pendingMdr, pendingNet, account }`. `account` di akar = outlet terfilter (tanpa filter: outlet utama, deprecated) |
 | `GET /pos/reports/sales` | + `outlet` (null = semua) dan `byOutlet[] { outlet, netSales, transactionCount }` (hanya tanpa `outletId`, selain itu null) |
 | `GET /pos/reports/cashiers` | Satu baris per **kasir per outlet** (+ `outlet`); kasir yang dipindah bisa muncul dua kali |
@@ -49,8 +67,8 @@ berlaku; yang berbeda atau baru ditetapkan saat kontrak ditulis:
 | `OUTLET_INACTIVE` | 403 di login kasir; 409 di QR dinamis, checkout, cart/validate, serta saat menempatkan/memindah kasir ke outlet nonaktif |
 | Notifikasi | `NotificationType` + `OUTLET_CHANGED` |
 
-Mock: `npm run mock:api` di repo backend (Prism, port 4010). Prism melayani path **tanpa** prefix `/api/v1`
-(mis. `http://localhost:4010/outlets`).
+Mock Prism (`npm run mock:api` di repo backend, port 4010, path **tanpa** prefix `/api/v1`) masih bisa dipakai untuk
+uji offline, tetapi backend asli sudah tersedia. Mode mock aplikasi (fixture) tetap wajib berjalan.
 
 ## Alur OTP perubahan outlet (OUT-07)
 
@@ -126,9 +144,9 @@ dan ikut dihitung untuk penguncian 5 kali gagal.
 | QRIS statis / Terima Pembayaran | layar `M.qris`, `M.dynman` | Pilih outlet aktif (otomatis bila satu); tampilkan nama outlet + NMID outlet |
 | Mutasi & detail | `M.trxl`, `M.trxd` | Kolom/label outlet; filter outlet |
 | Settlement | `settlements/index.tsx`, `[id].tsx`, `services/settlements.ts` | `outlets` dari `GET /outlets` (bukan `[]`), kirim `outletId`; detail menampilkan outlet + rekening tujuan |
-| Kasir & login | form kasir, tab Kasir login | Field outlet penempatan + aksi Pindah outlet; field **Kode outlet** (diingat perangkat via SecureStore/AsyncStorage) |
+| Kasir & login | form kasir, tab Kasir login | Field outlet penempatan + aksi Pindah outlet; field **Kode outlet** (diingat perangkat via SecureStore/AsyncStorage), selalu dikirim; `403 OUTLET_INACTIVE` di panggilan POS → login ulang |
 | Mode Kasir OWNER | `M.khome` | Pilih outlet sebelum transaksi, tampilkan outlet aktif di header, bisa diganti |
-| Notifikasi | pusat notifikasi | Tipe `OUTLET_CHANGED` → detail outlet; `SETTLEMENT_SUCCESS` ringkasan per jadwal (rincian per outlet) |
+| Notifikasi | pusat notifikasi | Tipe `OUTLET_CHANGED` (`link: /outlets/{outletId}`) → detail outlet, muat ulang daftar outlet; `SETTLEMENT_SUCCESS` satu ringkasan per jadwal untuk semua outlet → buka daftar settlement |
 
 ## Mock / fixture
 
@@ -142,3 +160,5 @@ Fixture sudah punya dua outlet (`Kopi Senja – Tebet/Kemang`). Lengkapi dengan 
 - Pemilih outlet: angka "Semua outlet" = jumlah per outlet di Home, grafik, laporan, dan settlement.
 - Kasir: kode outlet salah ditolak dengan pesan umum; outlet nonaktif ditolak; dipindah outlet → sesi berakhir dan harus login ulang dengan kode baru.
 - Outlet nonaktif: tidak bisa membuat QR dinamis atau checkout, tetapi transaksi dan QR statisnya tetap tampil.
+- Kasir yang login sebelum rilis M9 atau outletnya dinonaktifkan: panggilan POS `403 OUTLET_INACTIVE` → diarahkan login ulang.
+- Outlet dinonaktifkan admin backoffice: riwayat menampilkan "Oleh admin wondr" + alasan, notifikasi `OUTLET_CHANGED` masuk.

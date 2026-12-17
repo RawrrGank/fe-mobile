@@ -7,6 +7,7 @@ import { AppText, Button, Icon, Screen, ScreenTitle, TextField } from "@/compone
 import { DUMMY_ACCOUNT } from "@/mocks/fixtures";
 import { fileSize, onlyDigits } from "@/lib/format";
 import { ktpSchema } from "@/lib/validation";
+import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, radius } from "@/theme";
 
@@ -30,7 +31,7 @@ export default function PhoneKtp() {
     const asset = res.canceled ? null : res.assets[0];
     if (!asset) return;
     // TODO(BE): baca NIK + nama dari foto KTP (OCR). Sementara diisi data dummy.
-    const read = DUMMY_ACCOUNT.ktp;
+    const read = useMock ? DUMMY_ACCOUNT.ktp : { nik, name };
     set({ ktpPhoto: { uri: asset.uri, fileName: asset.fileName ?? "foto_ktp.jpg", sizeBytes: asset.fileSize ?? 1_363_148 }, ktp: read });
     setNik(read.nik);
     setName(read.name);
@@ -74,7 +75,7 @@ export default function PhoneKtp() {
       {done ? (
         <>
           <AppText style={{ fontSize: 12.5 }} color={colors.muted}>
-            Data terbaca dari KTP. Periksa dan ubah jika belum sesuai.
+            {useMock ? "Periksa data simulasi dan ubah jika perlu." : "Isi data sesuai KTP."}
           </AppText>
           <TextField label="NIK" value={nik} onChangeText={(t) => setNik(onlyDigits(t))} error={errors.nik} keyboardType="number-pad" maxLength={16} />
           <TextField label="Nama sesuai KTP" value={name} onChangeText={setName} error={errors.name} autoCapitalize="characters" maxLength={60} />

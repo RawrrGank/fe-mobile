@@ -68,3 +68,9 @@ Untuk menerima dan mengetuk push, pengirim mengirim notifikasi FCM dengan channe
 | `link` | Misalnya `/payments/{id}` atau `/pos/products/{id}`, opsional |
 
 Uji izin di perangkat Android dengan APK preview. Ketuk push saat aplikasi terbuka, di latar belakang, dan tertutup. Saat mulai dari kondisi tertutup, masuk dengan akun OWNER penerima agar tujuan terbuka. Ulangi dengan akun lain dan pastikan tujuan tidak terbuka. Periksa juga pengiriman saat logout, rotasi token, izin ditolak, dan pemulihan koneksi. Pratinjau suara memakai mode mock, termasuk filter outlet dan pembacaan nominal saat pembayaran disimulasikan.
+
+Runtime `0.1.3` menambahkan Expo DocumentPicker untuk memilih PDF KYC dan KYB. Buat APK preview dengan `bash scripts/eas-build.sh` dan instal APK tersebut di perangkat penguji untuk menerima OTA runtime ini.
+
+Runtime `0.1.4` menambahkan Expo Location untuk mengisi lintang dan bujur lokasi usaha di Langkah 8. Buat APK preview dengan `bash scripts/eas-build.sh` dan pasang APK baru di perangkat penguji. Di Langkah 8, ketuk **Gunakan lokasi saat ini** dan izinkan akses lokasi untuk menguji pengisian koordinat. Ulangi dengan izin ditolak untuk memeriksa input manual.
+
+Runtime `0.1.5` menambahkan `react-native-webview` untuk memilih titik lokasi usaha di peta pada Langkah 8 (Leaflet dan tile OpenStreetMap, butuh internet). Buat APK preview dengan `bash scripts/eas-build.sh` dan pasang APK baru di perangkat penguji. Ketuk **Pilih di peta**, geser peta, lalu ketuk **Pakai titik ini** dan pastikan koordinat terisi. Ulangi dengan izin lokasi ditolak dan dengan internet mati. Tile publik OpenStreetMap cukup untuk pengujian; sebelum produksi, pindah ke penyedia tile yang memberi jaminan layanan.

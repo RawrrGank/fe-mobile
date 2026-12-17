@@ -1,50 +1,96 @@
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 
 import { AppText, Button, Notice, PhonePrefix, Screen, ScreenTitle, TextField } from "@/components/ui";
-import { DUMMY_ACCOUNT } from "@/mocks/fixtures";
+import { mmss, useCountdown } from "@/hooks/use-countdown";
 import { useStepNav } from "@/hooks/use-step-nav";
+import { errorMessage, fieldErrors } from "@/lib/errors";
 import { onlyDigits } from "@/lib/format";
-import { useMock } from "@/services/http";
+import { ApiError, useMock } from "@/services/http";
+import { onboarding } from "@/services/onboarding";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, fonts } from "@/theme";
 
 /** Step 1 — prototype `onb-rek`: rekening aktif + Nomor HP. */
 export default function AccountStep() {
   const o = useOnboarding();
-  const { next } = useStepNav();
+  const { next, fromReview } = useStepNav();
   const [rek, setRek] = useState(o.accountNumber);
   const [phone, setPhone] = useState(o.phone);
   const [errors, setErrors] = useState<{ rek?: string; phone?: string }>({});
+  const [message, setMessage] = useState<string>();
+  const [retryAt, setRetryAt] = useState<string>();
+  const retryIn = useCountdown(retryAt);
+  const checking = useRef(false);
+  const focus = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const accountLengthValid = useMock ? rek.length === 10 : rek.length >= 6 && rek.length <= 20;
+  const phoneValid = /^8[0-9]{8,13}$/.test(phone);
 
-  const submit = () => {
-    const e: typeof errors = {};
-    if (rek.length !== 10) e.rek = "Nomor rekening BNI harus 10 digit";
-    if (phone.length < 9) e.phone = "Isi nomor HP yang terdaftar di rekening";
-    setErrors(e);
-    if (Object.keys(e).length) return;
+  useFocusEffect(useCallback(() => () => {
+    focus.current += 1;
+  }, []));
 
-    // TODO(BE): sepakati kontrak cek rekening/HP dan ubah urutan/kanal OTP bersama PM.
-    if (!useMock) {
-      Alert.alert("Pendaftaran belum tersedia", "Verifikasi rekening dan OTP masih menunggu integrasi.");
-      return;
+  const submit = async () => {
+    if (checking.current || retryIn > 0 || !accountLengthValid || !phoneValid) return;
+    setErrors({});
+    setMessage(undefined);
+    checking.current = true;
+    setBusy(true);
+    const screen = focus.current;
+    try {
+      const result = await onboarding.checkBankAccount({ accountNumber: rek, phone: `0${phone}` });
+      if (screen !== focus.current) return;
+      switch (result.status) {
+        case "NOT_FOUND":
+          return setErrors({ rek: "Rekening tidak terdaftar atau sudah tidak aktif." });
+        case "ALREADY_LINKED":
+          return setErrors({ rek: "Rekening ini sudah digunakan oleh merchant lain." });
+        case "VALID":
+          if (result.phoneMatches !== null && typeof result.phoneMatches !== "boolean") {
+            throw new Error("Hasil pengecekan nomor HP tidak tersedia.");
+          }
+          break;
+        default:
+          throw new Error("Hasil pengecekan rekening tidak tersedia.");
+      }
+
+      const changed = rek !== o.accountNumber || phone !== o.phone;
+      const phoneUpdatedDigitally = !changed && o.phoneUpdatedDigitally;
+      o.set({
+        accountNumber: rek,
+        phone,
+        holderNameMasked: result.phoneMatches === false ? null : result.holderNameMasked,
+        bankAccountChecked: result.phoneMatches !== false || phoneUpdatedDigitally,
+        phoneUpdatedDigitally,
+        ...(!useMock && changed && !fromReview ? { passwordSet: false, registrationVerified: false } : {}),
+      });
+      if (result.phoneMatches === false && !phoneUpdatedDigitally) router.push("/register/phone-mismatch");
+      else next(2);
+    } catch (error) {
+      if (screen !== focus.current) return;
+      const fields = fieldErrors(error);
+      if (fields.accountNumber || fields.phone) {
+        setErrors({ rek: fields.accountNumber, phone: fields.phone });
+      } else {
+        setMessage(error instanceof ApiError && error.status === 429
+          ? "Terlalu banyak percobaan. Coba lagi nanti." : errorMessage(error));
+      }
+      if (error instanceof ApiError && error.status === 429 && error.retryAfterSeconds) {
+        setRetryAt(new Date(Date.now() + error.retryAfterSeconds * 1000).toISOString());
+      }
+    } finally {
+      checking.current = false;
+      setBusy(false);
     }
-
-    const changed = phone !== o.phone;
-    o.set({ accountNumber: rek, phone, phoneUpdatedDigitally: changed ? false : o.phoneUpdatedDigitally });
-
-    // Simulasi pencocokan rekening dan nomor HP.
-    const matches = phone === DUMMY_ACCOUNT.registeredPhone;
-    if (!matches && (changed || !o.phoneUpdatedDigitally)) router.push("/register/phone-mismatch");
-    else next(2);
   };
 
   return (
     <Screen
       back
       step={1}
-      footer={<Button title="Lanjut" disabled={rek.length < 10 || phone.length < 9} onPress={submit} testID="btn-next" />}
+      footer={<Button title={fromReview ? "Simpan" : "Lanjut"} loading={busy} disabled={!accountLengthValid || !phoneValid || retryIn > 0} onPress={submit} testID="btn-next" />}
     >
       <ScreenTitle
         title="Isi data rekening aktif"
@@ -58,8 +104,7 @@ export default function AccountStep() {
             <AppText
               style={{ fontSize: 12.5, fontFamily: fonts.bold, textDecorationLine: "underline" }}
               color={colors.orange}
-              // TODO(konten): isi ketentuan jenis rekening dari PO.
-              onPress={() => Alert.alert("Ketentuan jenis rekening", "Gunakan rekening tabungan BNI perorangan yang aktif dan atas nama pemilik usaha.")}
+              onPress={() => Alert.alert("Ketentuan jenis rekening", "Gunakan rekening BNI wondr simulasi yang didaftarkan admin, masih aktif, belum dipakai merchant lain, dan atas nama pemilik sesuai KTP.")}
             >
               Cek ketentuan jenis rekening
             </AppText>
@@ -70,28 +115,39 @@ export default function AccountStep() {
       <TextField
         label="Nomor rekening"
         value={rek}
-        onChangeText={(t) => setRek(onlyDigits(t))}
+        onChangeText={(t) => {
+          setRek(onlyDigits(t));
+          setErrors({});
+        }}
         error={errors.rek}
-        placeholder="10 digit rekening BNI"
+        placeholder={useMock ? "10 digit rekening BNI" : "Nomor rekening BNI"}
         keyboardType="number-pad"
-        maxLength={10}
+        maxLength={useMock ? 10 : 20}
+        disabled={busy}
       />
       <TextField
         label="Nomor HP"
         value={phone}
-        onChangeText={(t) => setPhone(onlyDigits(t).replace(/^0+/, ""))}
+        onChangeText={(t) => {
+          setPhone(onlyDigits(t).replace(/^(?:62|0+)/, ""));
+          setErrors({});
+        }}
         error={errors.phone}
         hint="Pastiin nomornya yang digunakan saat buat rekening."
         placeholder="812 3456 7890"
         keyboardType="number-pad"
-        maxLength={13}
+        maxLength={16}
+        disabled={busy || (!useMock && fromReview && !!o.phone)}
         autoComplete="tel"
         prefix={<PhonePrefix />}
       />
 
+      {message ? <Notice tone="err">{message}</Notice> : null}
+      {retryIn > 0 ? <AppText variant="small">Coba lagi dalam {mmss(retryIn)}.</AppText> : null}
+
       {o.phoneUpdatedDigitally ? (
         <Notice tone="ok" icon="check">
-          No. HP rekening diperbarui setelah verifikasi KTP dan wajah
+          Simulasi pembaruan nomor HP selesai.
         </Notice>
       ) : null}
     </Screen>

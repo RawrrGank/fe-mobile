@@ -39,6 +39,8 @@ export default function TransactionDetail() {
         {item.partnerReferenceNo && <Field label="Referensi mitra" value={item.partnerReferenceNo} />}
         {item.orderId && <Field label="ID pesanan" value={item.orderId} />}
         {item.mdr?.mdrAmount != null && <Field label="Estimasi MDR" value={rupiah(item.mdr.mdrAmount)} />}
+        {item.settlementId ? <Button title="Lihat settlement" variant="outline"
+          onPress={() => router.push({ pathname: "/settlements/[id]", params: { id: item.settlementId! } })} /> : null}
         {item.mdr?.netAmount != null && <Field label="Estimasi dana bersih" value={rupiah(item.mdr.netAmount)} />}
       </> : <ActivityIndicator color={colors.tealDark} />}
     </Screen>

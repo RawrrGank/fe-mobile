@@ -9,7 +9,7 @@ import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { rupiah } from "@/lib/format";
 import { simulateMockPayment } from "@/mocks/payments";
 import { useMock } from "@/services/http";
-import { MAX_QRIS_AMOUNT, payments, statusLabel, type DynamicQr } from "@/services/payments";
+import { DEFAULT_QRIS_LIMITS, payments, statusLabel, type DynamicQr } from "@/services/payments";
 import { colors } from "@/theme";
 
 const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "⌫"];
@@ -90,10 +90,13 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const value = Number(amount);
-  const overLimit = value > MAX_QRIS_AMOUNT;
+  const limitRequest = usePaymentRequest(payments.limits);
+  const { min, max } = limitRequest.value ?? DEFAULT_QRIS_LIMITS;
+  const overLimit = value > max;
+  const invalid = value < min || overLimit;
 
   async function create() {
-    if (locked.current || !canCreate || !value || overLimit) return;
+    if (locked.current || !canCreate || invalid) return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -125,7 +128,8 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
       <View style={styles.amount}>
         <AppText variant="bodyStrong">Nominal tagihan</AppText>
         <AppText variant="amount" color={value ? colors.ink : colors.placeholder} accessibilityLiveRegion="polite">{rupiah(value)}</AppText>
-        {overLimit && <AppText color={colors.danger}>Maksimal {rupiah(MAX_QRIS_AMOUNT)} per transaksi QRIS.</AppText>}
+        {value > 0 && value < min ? <AppText color={colors.danger}>Minimal {rupiah(min)} per transaksi QRIS.</AppText> : null}
+        {overLimit && <AppText color={colors.danger}>Maksimal {rupiah(max)} per transaksi QRIS.</AppText>}
       </View>
       <TextField label="Catatan (opsional)" value={note} onChangeText={setNote} placeholder="Contoh: meja 4" maxLength={40} disabled={busy} />
       {embedded && <View style={{ flexGrow: 1 }} />}
@@ -149,7 +153,7 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
       {error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText> : null}
     </>
   );
-  const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate || !value || overLimit} loading={busy} onPress={() => void create()} />;
+  const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate || invalid} loading={busy} onPress={() => void create()} />;
   return embedded ? (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>{body}</ScrollView>

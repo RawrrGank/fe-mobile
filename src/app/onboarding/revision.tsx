@@ -2,17 +2,120 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
-import { PhotoCard } from "@/components/onboarding";
-import { AppText, Button, Notice, Screen, ScreenTitle } from "@/components/ui";
+import { ApplicationDocuments, ApplicationFields, applicationPatch, draftValues, isApplicationField, PhotoCard, type ApplicationField } from "@/components/onboarding";
+import { AppText, Button, Checkbox, Notice, Screen, ScreenTitle } from "@/components/ui";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { errorMessage } from "@/lib/errors";
+import { dateLong, timeWib } from "@/lib/format";
 import { PHOTO_SLOTS } from "@/constants/onboarding";
-import { useMock } from "@/services/http";
-import { onboarding, photoTypes } from "@/services/onboarding";
+import { ApiError, useMock } from "@/services/http";
+import { bankAccountError, onboarding, photoTypes, type Application } from "@/services/onboarding";
 import { withSession } from "@/store/session-store";
 import { useOnboarding } from "@/store/onboarding-store";
-import type { DocumentType } from "@/types";
+import type { DocumentType, Photo } from "@/types";
 
 /** Prototype `onb-revisi`: only the photos BNI flagged, then "Kirim ulang". */
+const loadApplication = () => withSession(onboarding.get);
+
 export default function RevisionScreen() {
+  return useMock ? <MockRevision /> : <LiveRevision />;
+}
+
+function LiveRevision() {
+  const { value: application, error, retry } = usePaymentRequest(loadApplication);
+  if (application?.status === "NEED_REVISION") return <RevisionForm application={application} />;
+
+  return <Screen back title="Revisi pengajuan">
+    {error ? <Notice tone="err">{error}</Notice> : <AppText>{application ? "Status pengajuan sudah berubah." : "Memuat data revisi…"}</AppText>}
+    {error ? <Button title="Coba lagi" variant="link" onPress={retry} /> : null}
+    {application ? <Button title="Lihat status" onPress={() => router.dismissTo("/onboarding/status")} /> : null}
+  </Screen>;
+}
+
+function RevisionForm({ application }: { application: Application }) {
+  const flagged = application.revisionFields ?? [];
+  const fields = flagged.filter(isApplicationField);
+  const slots = PHOTO_SLOTS.filter(({ type }) => flagged.includes(`documents.${photoTypes[type]}`) ||
+    (!flagged.length && application.documents?.some((doc) => doc.type === photoTypes[type] && doc.reviewStatus === "INVALID")));
+  const previous = draftValues(application);
+  const [values, setValues] = useState(previous);
+  const [errors, setErrors] = useState<Partial<Record<ApplicationField, string>>>({});
+  const [photos, setPhotos] = useState<Partial<Record<DocumentType, Photo>>>({});
+  const staged = useRef<Partial<Record<DocumentType, { uri: string; id: string }>>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const saving = useRef(false);
+  const [agree, setAgree] = useState({ agreeTerms: !!application.consents?.agreeTerms, agreeDataPrivacy: !!application.consents?.agreeDataPrivacy });
+
+  const submit = async () => {
+    if (saving.current || !agree.agreeTerms || !agree.agreeDataPrivacy) return;
+    const current = applicationPatch(fields, values, {});
+    setErrors(current.errors);
+    if (Object.keys(current.errors).length) return;
+    saving.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const fresh = await loadApplication();
+      if (fresh.status !== "NEED_REVISION") throw new Error("Status pengajuan sudah berubah. Periksa halaman status.");
+      const patch = applicationPatch(fields, values, draftValues(fresh)).draft;
+      if (Object.keys(patch).length) await withSession((token) => onboarding.save(token, patch));
+      for (const { type, title } of slots) {
+        const photo = photos[type];
+        const document = fresh.documents?.find((doc) => doc.type === photoTypes[type]);
+        if (!photo) {
+          if (document?.reviewStatus === "PENDING") continue;
+          throw new Error(`Unggah pengganti untuk ${title}.`);
+        }
+        const upload = staged.current[type];
+        if (upload?.uri === photo.uri && upload.id === document?.id) continue;
+        const saved = await withSession((token) => onboarding.upload(token, photoTypes[type], photo));
+        staged.current[type] = { uri: photo.uri, id: saved.id };
+      }
+      const summary = await withSession(onboarding.summary);
+      if (!summary.complete) throw new Error(summary.missing.map((item) => item.message ?? item.field).filter(Boolean).join("\n") || "Data revisi belum lengkap.");
+      const result = await withSession((token) => onboarding.submit(token, {
+        ...agree, termsVersion: fresh.consents?.termsVersion ?? undefined, privacyVersion: fresh.consents?.privacyVersion ?? undefined,
+      }));
+      useOnboarding.getState().set({ application: result });
+      router.dismissTo("/onboarding/status");
+    } catch (failure) {
+      setError((failure instanceof ApiError ? bankAccountError(failure.code) : undefined) ?? errorMessage(failure));
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  };
+
+  const supported = fields.length || slots.length;
+  return <Screen back title="Revisi pengajuan" footer={supported ? (
+    <Button title="Kirim ulang" loading={busy} disabled={!agree.agreeTerms || !agree.agreeDataPrivacy} onPress={submit} />
+  ) : undefined}>
+    <ScreenTitle title="Perbaiki data dan berkas yang diminta" subtitle={application.revisionDeadline
+      ? `Batas revisi ${dateLong(application.revisionDeadline, "Asia/Jakarta")} · ${timeWib(application.revisionDeadline)} WIB` : undefined} />
+    {application.statusHistory?.findLast((event) => event.status === "NEED_REVISION")?.note ? (
+      <Notice tone="warn">{application.statusHistory.findLast((event) => event.status === "NEED_REVISION")?.note}</Notice>
+    ) : null}
+    {!supported ? <Notice tone="warn">Daftar bagian yang perlu direvisi belum tersedia. Periksa halaman status untuk pembaruan.</Notice> : null}
+    <ApplicationFields fields={fields} values={values} errors={errors} disabled={busy}
+      onChange={(field, value) => setValues((before) => ({ ...before, [field]: value }))} />
+    {slots.map(({ type, title, hint, showExamples }) => {
+      const document = application.documents?.find((entry) => entry.type === photoTypes[type]);
+      return <PhotoCard key={type} title={title} hint={hint} showExamples={showExamples} useFrontCamera={type === "SELFIE_KTP"}
+        photo={photos[type]} disabled={busy} onChange={(photo) => setPhotos((before) => ({ ...before, [type]: photo }))} testKey={type}>
+        {document?.reviewNote ? <Notice tone={photos[type] ? "info" : "warn"}>{document.reviewNote}</Notice> : null}
+        {document ? <ApplicationDocuments documents={[document]} /> : null}
+      </PhotoCard>;
+    })}
+    {!application.consents?.agreeTerms && supported ? <Checkbox checked={agree.agreeTerms}
+      onChange={(agreeTerms) => setAgree((before) => ({ ...before, agreeTerms }))} label="Saya menyetujui Syarat & Ketentuan merchant wondr." /> : null}
+    {!application.consents?.agreeDataPrivacy && supported ? <Checkbox checked={agree.agreeDataPrivacy}
+      onChange={(agreeDataPrivacy) => setAgree((before) => ({ ...before, agreeDataPrivacy }))} label="Saya menyetujui pengolahan data pribadi untuk verifikasi." /> : null}
+    {error ? <Notice tone="err" title="Gagal mengirim revisi">{error}</Notice> : null}
+  </Screen>;
+}
+
+function MockRevision() {
   const o = useOnboarding();
   const [fixed, setFixed] = useState<DocumentType[]>([]);
   const allFixed = o.revisionNotes.every((n) => fixed.includes(n.type));
@@ -36,19 +139,12 @@ export default function RevisionScreen() {
       for (const note of o.revisionNotes) {
         const photo = o.photos[note.type];
         const type = photoTypes[note.type];
-        if (!photo || !type) throw new Error("Foto revisi belum lengkap.");
+        if (!photo) throw new Error("Foto revisi belum lengkap.");
         const docs = application.documents?.filter((doc) => doc.type === type) ?? [];
-        let upload = staged.current[note.type];
-        if (upload?.uri !== photo.uri || !docs.some((doc) => doc.id === upload?.id)) {
+        const upload = staged.current[note.type];
+        if (upload?.uri !== photo.uri || !docs.some((doc) => doc.id === upload.id)) {
           const saved = await run((token) => onboarding.upload(token, type, photo));
-          upload = { uri: photo.uri, id: saved.id };
-          staged.current[note.type] = upload;
-        }
-        // TODO(BE): konfirmasi apakah unggahan tipe sama mengganti dokumen lama otomatis.
-        for (const previous of docs) {
-          if (previous.id !== upload.id && previous.reviewStatus === "INVALID") {
-            await run((token) => onboarding.remove(token, previous.id));
-          }
+          staged.current[note.type] = { uri: photo.uri, id: saved.id };
         }
       }
       const summary = await run(onboarding.summary);
@@ -59,8 +155,8 @@ export default function RevisionScreen() {
         termsVersion: consent.termsVersion ?? undefined,
         privacyVersion: consent.privacyVersion ?? undefined,
       }));
-      o.set({ status: "submitted", submittedAt: result.submittedAt ?? null, revisionNotes: [] });
-      router.replace("/onboarding/status");
+      o.set({ application: result, status: "submitted", submittedAt: result.submittedAt ?? null, revisionNotes: [] });
+      router.dismissTo("/onboarding/status");
     } catch (error) {
       Alert.alert("Gagal mengirim ulang", (error as Error).message);
     } finally {
@@ -89,7 +185,8 @@ export default function RevisionScreen() {
             testKey={n.type}
             title={`${i + 1}. ${slot?.title ?? n.type}`}
             hint={slot?.hint ?? ""}
-            showExamples
+            useFrontCamera={n.type === "SELFIE_KTP"}
+            showExamples={slot?.showExamples ?? false}
             photo={o.photos[n.type]}
             fixRequired={!fixed.includes(n.type)}
             onChange={(photo) => {

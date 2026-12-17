@@ -1,10 +1,12 @@
 import { create } from "zustand";
 
 import { resetMockApplication } from "@/mocks/onboarding";
+import type { Application } from "@/services/onboarding";
 import { useMock } from "@/services/http";
 import type {
   Address,
   ApplicationStatus,
+  BusinessDocumentType,
   BusinessInfo,
   BusinessScale,
   DocumentType,
@@ -16,11 +18,13 @@ import type {
 /**
  * Everything the user fills in during registration (steps 1–10), kept in memory.
  * The summary page ("Periksa lagi data kamu") reads from here.
- * TODO(BE): simpan seluruh field per langkah setelah mapping kontrak disepakati.
+ * Field kontrak tersimpan di application; pilihan prototipe tanpa mapping tetap lokal.
  */
 type OnboardingState = {
   // step 1
   accountNumber: string;
+  holderNameMasked: string | null;
+  bankAccountChecked: boolean;
   phone: string; // digits after +62
   phoneUpdatedDigitally: boolean;
   ktp: { nik: string; name: string } | null;
@@ -28,6 +32,7 @@ type OnboardingState = {
   // steps 2–4
   email: string;
   passwordSet: boolean;
+  registrationVerified: boolean;
   // steps 5–8
   submissionType: SubmissionType | null;
   businessScale: BusinessScale | null;
@@ -35,7 +40,10 @@ type OnboardingState = {
   useKtpAddress: boolean;
   address: Address | null;
   // step 9
-  photos: Partial<Record<DocumentType, Photo>>;
+  ownerDetails: { nik: string; address: string } | null;
+  photos: Partial<Record<DocumentType | "SUPPORTING_DOC", Photo>>;
+  documentNumbers: Partial<Record<BusinessDocumentType, string>>;
+  application: Application | null;
   // after submit
   status: ApplicationStatus;
   submittedAt: string | null;
@@ -49,18 +57,24 @@ type OnboardingState = {
 
 const initial = {
   accountNumber: "",
+  holderNameMasked: null,
+  bankAccountChecked: false,
   phone: "",
   phoneUpdatedDigitally: false,
   ktp: null,
   ktpPhoto: null,
   email: "",
   passwordSet: false,
+  registrationVerified: false,
   submissionType: null,
   businessScale: null,
   businessInfo: null,
   useKtpAddress: false,
   address: null,
+  ownerDetails: null,
   photos: {},
+  documentNumbers: {},
+  application: null,
   status: "draft" as ApplicationStatus,
   submittedAt: null,
   revisionNotes: [],

@@ -1,5 +1,7 @@
 # Rencana Implementasi Mobile Wondr Merchant
 
+> Status terbaru implementasi dan verifikasi ada di [audit integrasi](frontend-integration-audit.md). Bagian kondisi awal dan milestone mendokumentasikan urutan rencana.
+
 ## 1. Konteks dan kondisi awal
 
 Integrasi fase 2 mencakup Home, Onboarding, dan Register. Gunakan layar, komponen, dan navigasi yang sudah ada. Login, refresh, dan logout OWNER mendukung akses ke Home dan Onboarding. Milestone berikutnya memperluas slicing mobile berdasarkan PRD dan prototipe.
@@ -43,7 +45,7 @@ Status 10 Des 2026: slicing M3–M7 sudah masuk kode dengan adapter real dan moc
 
 Status 15 Des 2026: M8 menambahkan lupa password OWNER, pesan akun terkunci, settlement dan suara demo, serta integrasi klien Android untuk FCM. Uji push di perangkat menunggu konfigurasi Firebase dan kontrak backend.
 
-Status 15 Des 2026 (backend): API settlement, validasi rekening pencairan (ONB-12), dan cek rekening + HP pendaftaran (ONB-13) sudah tersedia (PRD v2.1). Adapter real settlement, notifikasi `SETTLEMENT_SUCCESS`, galat ONB-12, dan ONB-13 belum dikerjakan di mobile (M9).
+Status 16 Des 2026 (M9 mobile): Adapter settlement, navigasi notifikasi `SETTLEMENT_SUCCESS`, dan cek rekening serta HP (ONB-13) sudah tersambung. Verifikasi galat ONB-12 dan alur settlement end-to-end di staging masih tercatat di [audit integrasi](frontend-integration-audit.md).
 
 Status 15 Des 2026 (PRD v2.2): multi-outlet masuk cakupan. Backend mengerjakannya sebagai M9 backend; **kontrak OpenAPI sudah terbit 16 Des 2026** (implementasi backend menyusul), dan mobile mengerjakannya di M10. Rincian layar dan kontrak rencana ada di [handoff multi-outlet](multi-outlet-handoff.md).
 
@@ -107,7 +109,7 @@ Status 15 Des 2026 (PRD v2.2): multi-outlet masuk cakupan. Backend mengerjakanny
 
 - **Tujuan** Menuntaskan item sisa: push mobile, pemulihan password OWNER, serta layar demo settlement dan pengaturan suara.
 - **Komponen** Daftarkan token perangkat FCM dan tangani ketukan push ke tujuan deep link yang sama dengan pusat notifikasi (NOTIF-01/02). Tambahkan alur lupa password OWNER dengan OTP 15 menit sekali pakai lewat `POST /auth/password/forgot` dan `POST /auth/password/reset`, plus pesan akun terkunci (AUTH-04/06). Sambungkan tab Settlement beranda serta `M.setl`/`M.setd` ke adapter bertipe, dan slicing `M.suara` untuk pengaturan suara notifikasi pembayaran. Settlement dan suara tetap berlabel demo sesuai BC-18.
-- **Dependensi** M3 untuk pusat notifikasi dan deep link. Backend: endpoint registrasi token FCM dan format `link` notifikasi ([gap backend](backend-gaps.md) no. 2). Kontrak settlement sudah tersedia dan disambungkan di M9. Keputusan PM untuk cakupan suara (bagian 2).
+- **Dependensi** M3 untuk pusat notifikasi dan deep link. Backend: endpoint registrasi token FCM dan format `link` notifikasi ([gap backend](backend-gaps.md)). Kontrak settlement sudah tersedia dan disambungkan di M9. Keputusan PM untuk cakupan suara (bagian 2).
 - **Definisi selesai** Push diterima di perangkat build EAS dan ketukannya membuka halaman terkait, termasuk dari kondisi app tertutup. Uji OTP reset kedaluwarsa, OTP dipakai dua kali, dan login terkunci setelah 5 kali gagal. Settlement dan suara berjalan di mode mock dan tidak memblokir alur lain bila kontrak real belum ada.
 
 ### M9 — Settlement real dan rekening pencairan `[A rekening / B settlement]`

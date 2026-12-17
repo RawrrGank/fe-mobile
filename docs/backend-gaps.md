@@ -1,43 +1,22 @@
 # Kebutuhan dari Backend dan PM
 
-Daftar hal yang belum tersedia atau belum disepakati untuk integrasi mobile. Disusun dari penanda `TODO(BE)` dan `TODO(PM)` di kode serta [catatan fase 2](phase-2-mobile-api.md). Kontrak acuan ada di [OpenAPI](apidog/wondr-merchant-api.md).
+Status per 16 Desember 2026. Kontrak acuan ada di [OpenAPI Apidog](apidog/wondr-merchant-api.md). Matriks pengerjaan dan hasil regresi ada di [audit integrasi](frontend-integration-audit.md).
 
-## 1. Endpoint atau data yang belum ada di kontrak
-
-| # | Area | Yang belum ada | Dampak di app |
-| --- | --- | --- | --- |
-| 1 | Register | OCR KTP, liveness/face match. Cek rekening + kecocokan HP **sudah tersedia** (`POST /onboarding/bank-account/check`, ONB-13) tapi belum disambungkan (M9) | Register sungguhan belum bisa selesai; UI jalan dengan mock |
-| 2 | Push notification (NOTIF-02) | Endpoint registrasi dan pencabutan asosiasi token FCM saat sesi berakhir | Integrasi Android siap dikonfigurasi setelah kontrak disepakati. Status Lunas dicek ulang tiap 3 detik selama layar terbuka |
-| 3 | Settlement | ~~Daftar/detail settlement dan jadwalnya~~ — **sudah tersedia di backend** (`GET /settlements`, `/settlements/upcoming`, `/settlements/{id}`, PRD v2.1 §3.14); adapter real belum disambungkan (M9, lihat [handoff](settlement-handoff.md)) | Riwayat, detail, dan jadwal hanya tersedia di mode mock sampai M9 |
-| 4 | Mutasi dan beranda | Nama pembayar dan aplikasi pembayar di `PaymentListItem`. ~~Outlet~~ — **sudah ada di kontrak M9** (`outlet { id, code, name }`, 16 Des 2026; implementasi backend menyusul) | Mode real menampilkan data pembayar generik |
-| 5 | Onboarding, alamat | Master provinsi, kecamatan, kelurahan (backend hanya punya kota) dan alamat KTP terverifikasi | Wilayah memakai daftar lokal; isi otomatis alamat KTP hanya di demo |
-| 6 | Onboarding, dokumen | Tipe dokumen pendukung di `DocumentType` | Dokumen pendukung belum bisa diunggah |
-| 7 | Onboarding, draft | Penyimpanan per langkah dan pemulihan draft | Data baru disimpan saat ringkasan dikirim |
-| 8 | Riwayat order POS | Filter `GET /pos/orders` untuk order yang dibuat OWNER di Mode Kasir, serta atribusi pembuat untuk order POS dan QR nominal atau agregat QR lunas milik akun yang login | Pemilik tidak bisa memfilter order buatannya sendiri. Kartu **Dibuat saya** di mode real belum bisa menghitung total rupiah dan jumlah QR lunas untuk Pemilik |
-| 9 | Analitik | Parameter rentang tanggal di `GET /analytics/revenue` | Grafik mengambil 7 hari terakhir dari `daily` |
-| 10 | Struk | Format gambar/PDF struk lewat header `Accept` | Struk dibagikan sebagai teks |
-| 11 | Kasir, QR nominal | Akses CASHIER ke `POST /qris/dynamic`, yang saat ini didokumentasikan untuk OWNER. Catat pembuat dan outlet QR di backend | Kasir hanya bisa membuat QR nominal di mode demo. Di mode real, Kasir bisa membuat QR lewat checkout Katalog |
-| 12 | Kasir, ringkasan Hari ini | Agregat total rupiah dan jumlah transaksi berhasil per hari WIB untuk outlet kasir yang login. Sediakan agregat tanpa memperluas akses ke detail transaksi kasir lain | Kartu **Hari ini** menghitung transaksi POS yang dapat diakses akun. Untuk Kasir, `GET /pos/orders` hanya mengembalikan order miliknya |
-
-## 2. Perlu dikonfirmasi atau disepakati
-
-| # | Area | Pertanyaan |
+| Status | Alur yang terdampak | Gap dan keputusan yang dibutuhkan |
 | --- | --- | --- |
-| 1 | Register, urutan | Kontrak meminta password sebelum OTP, prototipe meminta OTP dulu. Urutan mana yang dipakai, apa aturan password-nya, dan bagaimana menangani akun pending atau email terdaftar yang OTP-nya belum diverifikasi? |
-| 2 | Onboarding, field wajib | Mapping QRIS/EDC, skala usaha, bentuk usaha, tahun berdiri, referral, dan master omzet |
-| 3 | Onboarding, revisi | Format `revisionFields`. Apakah unggah dokumen bertipe sama otomatis mengganti yang lama, atau perlu DELETE dulu? |
-| 4 | Referensi | `GET /reference/business-types` dan `/reference/cities` memakai bearer atau publik? Kontrak menulis `security: []`, deskripsinya menyebut 401. |
-| 5 | Notifikasi | Konfirmasi format payload push dan field `link`. App membaca `/payments/{id}` dan `/pos/products/{id}`. Lihat usulan payload Android di [panduan testing](eas-testing.md). |
-| 6 | Analitik | Panjang `daily` (7 atau 30 hari) dan apakah batas harinya WIB |
-| 7 | Stok | `quantity` untuk ADJUSTMENT itu selisih (yang dikirim app) atau stok akhir? |
-| 8 | Akun kasir | PRD AUTH-05 menyebut bagian nama username 3–15 karakter, API hanya menerima `name` maksimal 50 karakter |
-| 9 | Laporan | Apakah `grossProfit` sudah dikurangi diskon dan refund? |
-| 10 | Struk | Apakah CASHIER boleh memanggil `GET /merchant` untuk nama merchant di struk? |
-| 11 | Mutasi | Apakah `GET /payments` pasti urut terbaru di semua halaman? |
-| 12 | Lingkungan | URL staging untuk `EXPO_PUBLIC_API_BASE_URL` |
+| Menunggu backend | Uji end-to-end Register, draft KYC/KYB, OTP, pembayaran, settlement dan POS | Per 16 Desember 2026, akun demo OWNER berhasil login; `/auth/me`, `/merchant`, `/settlements/upcoming`, dan `/onboarding/application` terautentikasi membalas 200. Akun sudah ACTIVE dan pengajuan APPROVED, sehingga tidak tersedia draft untuk menguji unggah atau revisi tanpa mengubah data akun. Backend/PM perlu menyediakan akun draft khusus atau reset fixture, kotak masuk OTP, rekening simulasi dengan variasi ONB-12/13, dan simulator/backoffice untuk pembayaran serta keputusan pengajuan/settlement. |
+| Perlu klarifikasi | Register, urutan layar AUTH-01/02 | Handoff meminta persetujuan PM untuk urutan. Kontrak dan implementasi API membutuhkan data akun beserta password sebelum OTP email, kemudian login. Mock mempertahankan urutan prototipe. PM perlu mengesahkan urutan dan copy, serta apakah alur ganti email dibutuhkan setelah akun dibuat. Pemulihan OTP memakai `ACCOUNT_NOT_VERIFIED`; backend perlu menguji kasus kode kedaluwarsa dan kuota kirim ulang. |
+| Perlu klarifikasi | Onboarding, persetujuan BC-11 | PM perlu menyediakan teks dan versi Syarat & Ketentuan serta privasi. Backend perlu mengonfirmasi nilai versi legal dan penyimpanan/penggunaan persetujuan saat resubmit. |
+| Menunggu backend | Onboarding ditolak (ONB-10) | Status, catatan dan masa tunggu ditampilkan. Backend perlu menetapkan endpoint atau transisi untuk membuka pengajuan baru setelah 30 hari; kontrak saat ini menyebut REJECTED sebagai status akhir dan draft terkunci. |
+| Perlu klarifikasi | Onboarding lokasi dan format wilayah | API menerima kota, alamat lengkap, dan koordinat. Pemilik memilih titik di peta dalam aplikasi, memakai lokasi perangkat, atau mengetik koordinat. PM perlu memilih, bila diperlukan, sumber master provinsi/kecamatan/kelurahan. Backend perlu menyepakati penggunaan bearer untuk lookup yang mencantumkan `security: []` dan 401. |
+| Perlu klarifikasi | Onboarding antara prototipe dan PRD | EDC, badan usaha, skala tahunan, tahun berdiri, kode referral dan SKU/surat keterangan tidak punya mapping API untuk pengajuan QRIS perorangan. PM perlu menentukan apakah elemen tersebut masuk cakupan produk. OCR, liveness dan pembaruan HP tetap simulasi sesuai ONB-13. |
+| Menunggu backend | Push dan waktu menuju Lunas (NOTIF-01/02/03) | Perangkat Android memerlukan build dengan konfigurasi Firebase serta kontrak registrasi/pencabutan token. Backend perlu memastikan format payload untuk notifikasi lain dan menguji callback sampai UI Lunas pada ponsel. Tautan `/settlements/{id}` mengikuti handoff M9. |
+| Perlu klarifikasi | Home dan mutasi QRIS | Backend perlu mengonfirmasi urutan `GET /payments` lintas halaman, tanggal yang dipakai bila QR dibuat sebelum tengah malam WIB dan lunas sesudahnya, serta cakupan hari WIB di `analytics/revenue.daily`. PM perlu mengesahkan konsep CTA Home dan cakupan suara di luar demo. Nama dan aplikasi pembayar tidak ada di kontrak mutasi; outlet sudah tersedia sejak M9 backend (`outlet { id, code, name }` di `PaymentListItem`). |
+| Menunggu backend | Kasir QRIS nominal dan ringkasan | `POST /qris/dynamic` dibatasi OWNER. QR nominal CASHIER tersedia di demo dan checkout katalog tersedia di mode API. Backend perlu menyediakan otorisasi yang sesuai jika fitur harus tersedia serta agregat `Hari ini` per outlet dan atribusi order/QR OWNER untuk `Dibuat saya`. |
+| Perlu klarifikasi | POS, aturan stok dan akun kasir | Backend perlu mengonfirmasi apakah ADJUSTMENT memakai selisih bertanda dan menyediakan field username bila bagian nama 3–15 karakter harus diisi OWNER (AUTH-05). Perlu tindakan untuk membuka kunci kasir lebih awal jika reset password belum mencabut lockout. |
+| Perlu klarifikasi | POS, laporan dan struk | Backend perlu mengonfirmasi perhitungan `grossProfit`/refund, akses CASHIER ke nama merchant, serta media type dan respons biner struk lewat `Accept` (deskripsi menjanjikan gambar/PDF, respons mendokumentasikan JSON). Mobile sudah dapat berbagi struk teks. |
+| Perlu klarifikasi | Dukungan pemilik | PM perlu memberi tautan pusat bantuan dan kontak Merchant Care yang disetujui. |
 
-## 3. Keputusan PM
+Atribusi outlet di `PaymentListItem` sudah tersedia sejak M9 backend (dirilis 17 Desember 2026), sedangkan agregat `Hari ini` per outlet kasir masih menunggu backend. Lihat [handoff multi-outlet](multi-outlet-handoff.md). Verifikasi pengiriman OTP pemulihan password OWNER (AUTH-04) masih perlu dilakukan di staging.
 
-- Tautan pusat bantuan dan kontak Merchant Care.
-- Cakupan notifikasi suara (lihat [rencana implementasi](IMPLEMENTATION_PLAN.md) bagian 2). Settlement simulasi sudah diputuskan (PRD v2.1 §3.14). Multi-outlet sudah diputuskan (PRD v2.2 §3.15); gap no. 4 (outlet di `PaymentListItem`) dan no. 12 (agregat per outlet kasir) direncanakan tertutup oleh M9 backend, lihat [handoff multi-outlet](multi-outlet-handoff.md).
-- Verifikasi pengiriman OTP pemulihan password OWNER (AUTH-04) di staging.
+`TODO(BE)` di sumber menandai integrasi yang masih bergantung pada salah satu keputusan atau konfirmasi backend tersebut.

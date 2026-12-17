@@ -1,152 +1,244 @@
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { setStringAsync } from "expo-clipboard";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { StoreIllustration } from "@/components/illustrations";
-import { AppText, Button, Icon, Screen, ScreenTitle } from "@/components/ui";
+import { ApplicationDocuments, ApplicationTimeline, sceneField, StorefrontScene, type SceneTone } from "@/components/onboarding";
+import { AppText, BottomSheet, Button, Icon, Notice } from "@/components/ui";
+import { useLogout } from "@/hooks/use-logout";
+import { errorMessage } from "@/lib/errors";
+import { dateLong, timeWib } from "@/lib/format";
 import { DUMMY_ACCOUNT } from "@/mocks/fixtures";
+import { mockApprovedApplication } from "@/mocks/notifications";
 import { simulateApplicationDecision } from "@/mocks/onboarding";
-import { dateLong, timeHM } from "@/lib/format";
-import { useOnboarding } from "@/store/onboarding-store";
 import { ApiError, useMock } from "@/services/http";
-import { onboarding, revisionNotes, type Application } from "@/services/onboarding";
+import { documentTitles, onboarding, revisionNotes, type Application } from "@/services/onboarding";
+import { useOnboarding } from "@/store/onboarding-store";
 import { useSession, withSession } from "@/store/session-store";
 import { colors } from "@/theme";
 
-/** Prototype `onb-status`: "Pendaftaran lagi diproses BNI". */
+const REAPPLY_WAIT_MS = 30 * 24 * 60 * 60 * 1000;
+
+type StatusView = { tone: SceneTone; sign: string; title: string; text?: string };
+
+function statusView(application: Application | null | undefined, noDraft: boolean, failed: boolean): StatusView {
+  const waiting = { tone: "waiting", sign: "Belum buka" } as const;
+  if (!application) {
+    if (noDraft) return { ...waiting, title: "Pengajuanmu belum dimulai", text: "Isi data usaha dan unggah berkas untuk mulai menerima pembayaran QRIS." };
+    return { ...waiting, title: failed ? "Status belum bisa dimuat" : "Memuat status…" };
+  }
+  switch (application.status) {
+    case "DRAFT":
+      return { ...waiting, title: "Pengajuanmu belum dikirim",
+        text: application.draftExpiresAt ? `Lanjutkan sebelum draft berakhir pada ${dateLong(application.draftExpiresAt, "Asia/Jakarta")}.` : "Lengkapi data dan berkasmu, lalu kirim." };
+    case "SUBMITTED":
+      return { ...waiting, title: "Pengajuanmu sudah kami terima",
+        text: "Tim kami akan meninjau data dan berkasmu, biasanya dalam 1–2 hari kerja. Belum ada yang perlu kamu lakukan." };
+    case "IN_REVIEW":
+      return { ...waiting, title: "Data dan berkasmu sedang diperiksa",
+        text: "Biasanya selesai dalam 1–2 hari kerja. Belum ada yang perlu kamu lakukan." };
+    case "NEED_REVISION":
+      return { tone: "revision", sign: "Belum buka", title: "Ada yang perlu kamu perbaiki",
+        text: application.revisionDeadline
+          ? `Kirim perbaikan paling lambat ${dateLong(application.revisionDeadline, "Asia/Jakarta")} · ${timeWib(application.revisionDeadline)} WIB. Lewat dari itu, pengajuan otomatis ditolak.`
+          : "Periksa catatan di bawah, lalu kirim perbaikanmu." };
+    case "REJECTED": {
+      const decidedAt = application.decidedAt ?? application.statusHistory?.findLast((event) => event.status === "REJECTED")?.at;
+      return { tone: "rejected", sign: "Tutup", title: "Pengajuanmu belum bisa disetujui",
+        text: decidedAt
+          ? `Masa tunggu untuk mengajukan lagi berakhir pada ${dateLong(Date.parse(decidedAt) + REAPPLY_WAIT_MS, "Asia/Jakarta")}.`
+          : "Pengajuan ulang mengikuti masa tunggu 30 hari sejak keputusan." };
+    }
+    case "APPROVED":
+      return { tone: "waiting", sign: "Buka", title: "Pengajuanmu disetujui" };
+  }
+}
+
 export default function StatusScreen() {
+  const { source } = useLocalSearchParams<{ source?: string }>();
+  const fromNotification = source === "notification";
   const o = useOnboarding();
   const login = useSession((s) => s.login);
-  const [application, setApplication] = useState<Application>();
-  const [message, setMessage] = useState("Memuat status pendaftaran…");
+  const update = useSession((s) => s.update);
+  const logout = useLogout();
+  const [error, setError] = useState("");
+  const retry = useRef<(() => void) | undefined>(undefined);
+  const [noDraft, setNoDraft] = useState(false);
+  const application = o.application ?? (useMock && fromNotification ? mockApprovedApplication : null);
+  const insets = useSafeAreaInsets();
+  const [leaving, setLeaving] = useState(false);
+  const view = statusView(application, noDraft, !!error);
+  const decisionNote = application?.statusHistory?.findLast((event) => event.status === application.status)?.note;
+  const flagged = application?.documents?.filter((doc) => doc.reviewStatus === "INVALID") ?? [];
+
   useFocusEffect(useCallback(() => {
     if (useMock) return;
     let active = true;
-    let loading = false;
+    let pending = false;
     const load = async () => {
-      if (loading) return;
-      loading = true;
+      if (pending) return;
+      pending = true;
       try {
         const result = await withSession(onboarding.get);
         if (!active) return;
-        setApplication(result);
-        if (result.status === "DRAFT") router.replace("/onboarding/submission-type");
-        if (result.status === "APPROVED") router.replace("/home");
-        if (result.status === "NEED_REVISION") {
-          const notes = revisionNotes(result);
-          const unsupported = result.documents?.some((doc) =>
-            doc.reviewStatus === "INVALID" && doc.type !== "STORE_FRONT" && doc.type !== "PRODUCT_PHOTO",
-          );
-          // TODO(BE): UI revisi hanya mendukung foto usaha, belum mendukung revisi field.
-          if (notes.length && !unsupported && !result.revisionFields?.length) {
-            useOnboarding.getState().set({ revisionNotes: notes, status: "revision" });
-            router.replace("/onboarding/revision");
-          }
+        useOnboarding.getState().set({ application: result, returnToReview: false });
+        setError("");
+        setNoDraft(false);
+        if (result.status === "APPROVED") {
+          if (useSession.getState().user?.merchantAccess === false) update({ merchantAccess: true });
+          if (!fromNotification) router.replace("/home");
         }
-      } catch (error) {
+      } catch (failure) {
         if (!active) return;
-        if (error instanceof ApiError && error.status === 404 && (error.code === "APPLICATION_NOT_FOUND" || error.code === "NOT_FOUND")) {
-          router.replace("/onboarding/submission-type");
+        if (failure instanceof ApiError && failure.status === 404 &&
+          (failure.code === "APPLICATION_NOT_FOUND" || failure.code === "NOT_FOUND")) {
+          setNoDraft(true);
+          setError("");
           return;
         }
-        setApplication(undefined);
-        setMessage((error as Error).message);
+        setError(errorMessage(failure));
       } finally {
-        loading = false;
+        pending = false;
       }
     };
+    retry.current = () => void load();
     void load();
-    const interval = setInterval(() => void load(), 30_000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
-  }, []));
-  const at = useMock ? (o.submittedAt ?? new Date().toISOString()) : application?.submittedAt;
-  const title = useMock ? "Pendaftaran lagi diproses BNI" : ({
-    DRAFT: "Pengajuan masih berupa draft",
-    SUBMITTED: "Pendaftaran lagi diproses BNI",
-    IN_REVIEW: "Pendaftaran lagi diproses BNI",
-    APPROVED: "Pendaftaran disetujui",
-    NEED_REVISION: "Ada data atau dokumen yang perlu diperbaiki. Hubungi Merchant Care.",
-    REJECTED: "Pendaftaran tidak disetujui",
-  }[application?.status ?? "SUBMITTED"]);
+    const timer = setInterval(() => void load(), 30_000);
+    return () => { active = false; retry.current = undefined; clearInterval(timer); };
+  }, [fromNotification, update]));
 
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace(useSession.getState().user?.merchantAccess === false ? "/onboarding/status" : "/home");
+    }
+  };
 
-  // Simulation buttons, like the prototype's side panel ("Verifikasi disetujui" / "Minta perbaikan berkas").
-  // Status real dibaca saat layar kembali aktif.
   const approve = () => {
-    simulateApplicationDecision("APPROVED");
-    o.set({ status: "approved" });
+    const result = simulateApplicationDecision("APPROVED");
+    o.set({ application: result, status: "approved" });
     login({ fullName: DUMMY_ACCOUNT.holderName.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), email: o.email });
     router.replace("/home");
   };
   const askRevision = () => {
     const result = simulateApplicationDecision("NEED_REVISION");
-    o.set({
-      status: "revision",
-      revisionNotes: revisionNotes(result),
-    });
-    router.replace("/onboarding/revision");
+    o.set({ application: result, status: "revision", revisionNotes: revisionNotes(result) });
+    router.push("/onboarding/revision");
   };
 
+  const action = noDraft ? { title: "Mulai pengajuan QRIS", route: "/onboarding/application-details" } as const
+    : application?.status === "DRAFT" ? { title: "Lanjutkan pengajuan", route: "/onboarding/review" } as const
+      : application?.status === "NEED_REVISION" ? { title: "Perbaiki sekarang", route: "/onboarding/revision" } as const
+        : undefined;
+  const field = { backgroundColor: sceneField[view.tone] };
+
   return (
-    <Screen
-      footer={
-        <Button
-          title="Hubungi Merchant Care"
-          variant="outline"
-          icon="help"
-          // TODO(konten): nomor/email Merchant Care dari PO.
-          onPress={() => Alert.alert("Merchant Care", "Kontak Merchant Care menunggu data dari PO.")}
-        />
-      }
-    >
-      <View style={{ paddingTop: 24, alignItems: "center" }}>
-        <StoreIllustration width={300} />
-      </View>
-      <ScreenTitle title="Status pendaftaran" subtitle={`Email pendaftaran: ${o.email || "-"}`} />
-
-      <View style={styles.item}>
-        <View style={styles.icon}>
-          <Icon name="clock" size={14} color={colors.tealDark} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          {at ? <AppText variant="small" color={colors.muted}>{dateLong(at)} · {timeHM(at)} WIB</AppText> : null}
-          <AppText variant="bodyStrong" weight="bold">
-            {useMock || application ? title : message}
-          </AppText>
-          {useMock || application?.status === "SUBMITTED" || application?.status === "IN_REVIEW" ? (
-            <AppText variant="small">Cek lagi progresnya di sini atau lewat email dalam rentang waktu 1 hari kerja.</AppText>
-          ) : null}
-          {application?.status === "DRAFT" ? <Button title="Lanjutkan pendaftaran" variant="link" onPress={() => router.push("/onboarding/submission-type")} /> : null}
-        </View>
+    <View style={styles.screen}>
+      <View style={[styles.header, field, { paddingTop: insets.top }]}>
+        {fromNotification ? (
+          <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Kembali">
+            <Icon name="back" size={22} />
+          </Pressable>
+        ) : null}
+        <AppText variant="title" style={styles.headerTitle}>Status pengajuan</AppText>
+        <Pressable onPress={() => setLeaving(true)} style={styles.logout} accessibilityRole="button">
+          <AppText weight="semibold">Keluar</AppText>
+        </Pressable>
       </View>
 
-      {useMock && o.status === "submitted" ? <View style={styles.sim}>
-        <AppText variant="caption" weight="bold" color={colors.link}>
-          Simulasi (hanya untuk demo slicing)
-        </AppText>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Button title="Verifikasi disetujui" size="sm" variant="outline" style={{ flex: 1, paddingHorizontal: 8 }} onPress={approve} />
-          <Button title="Minta perbaikan" size="sm" variant="outline" style={{ flex: 1, paddingHorizontal: 8 }} onPress={askRevision} />
+      <ScrollView bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: action ? 16 : 16 + insets.bottom }}>
+        <View style={field}>
+          <View style={styles.status} accessibilityLiveRegion="polite">
+            <AppText accessibilityRole="header" weight="extrabold" style={styles.statusTitle}>{view.title}</AppText>
+            {view.text ? <AppText style={styles.statusText}>{view.text}</AppText> : null}
+          </View>
+          <StorefrontScene tone={view.tone} sign={view.sign} />
         </View>
+
+        <View style={styles.content}>
+          {error ? <Notice tone="err">
+            <AppText>{error}</AppText>
+            <Button title="Coba lagi" variant="link" onPress={() => retry.current?.()} />
+          </Notice> : null}
+
+          {application?.status === "NEED_REVISION" && (decisionNote || flagged.length) ? <View style={styles.notes}>
+            <AppText variant="h2" accessibilityRole="header">Yang perlu diperbaiki</AppText>
+            {decisionNote ? <AppText>{decisionNote}</AppText> : null}
+            {flagged.map((doc) => <View key={doc.id}>
+              <AppText weight="bold">{capitalize(documentTitles[doc.type])}</AppText>
+              {doc.reviewNote ? <AppText>{doc.reviewNote}</AppText> : null}
+            </View>)}
+          </View> : null}
+          {application?.status === "REJECTED" ? <View style={styles.notes}>
+            <AppText variant="h2" accessibilityRole="header">Alasan</AppText>
+            <AppText>{decisionNote || "Alasan penolakan belum tersedia."}</AppText>
+          </View> : null}
+
+          {application?.applicationNumber ? <ApplicationNumber key={application.applicationNumber} value={application.applicationNumber} /> : null}
+          {application ? <ApplicationTimeline application={application} /> : null}
+          <ApplicationDocuments collapsible documents={application?.documents ?? []} />
+
+          {useMock && application?.status === "SUBMITTED" ? <View style={styles.notes}>
+            <AppText variant="caption" weight="bold" color={colors.link}>Simulasi</AppText>
+            <Button title="Verifikasi disetujui" size="sm" variant="outline" onPress={approve} />
+            <Button title="Minta perbaikan" size="sm" variant="outline" onPress={askRevision} />
+          </View> : null}
+        </View>
+      </ScrollView>
+
+      {action ? <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
+        <Button title={action.title} onPress={() => router.push(action.route)} />
       </View> : null}
-    </Screen>
+
+      <BottomSheet visible={leaving} onClose={() => setLeaving(false)} title="Keluar dari akun?">
+        <AppText color={colors.muted}>Pengajuanmu tetap tersimpan. Masuk lagi kapan saja untuk melihat statusnya.</AppText>
+        <Button title="Tetap di sini" onPress={() => setLeaving(false)} />
+        <Button title="Keluar" variant="danger" onPress={() => { setLeaving(false); void logout(); }} />
+      </BottomSheet>
+    </View>
+  );
+}
+
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+function ApplicationNumber({ value }: { value: string }) {
+  const [label, setLabel] = useState("Salin");
+  const copy = async () => {
+    try {
+      await setStringAsync(value);
+      setLabel("Tersalin");
+    } catch {
+      setLabel("Gagal menyalin");
+    }
+  };
+  return (
+    <View style={styles.number}>
+      <View style={{ flex: 1 }}>
+        <AppText variant="small" color={colors.muted}>Nomor pengajuan</AppText>
+        <AppText weight="bold" selectable>{value}</AppText>
+      </View>
+      <Pressable onPress={() => void copy()} style={styles.copy} accessibilityRole="button" accessibilityLabel={`${label} nomor pengajuan`}>
+        <AppText weight="bold" color={colors.link} accessibilityLiveRegion="polite">{label}</AppText>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  item: { flexDirection: "row", gap: 10 },
-  icon: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#E6F6F5", alignItems: "center", justifyContent: "center" },
-  sim: {
-    marginTop: 12,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.promoBorder,
-    backgroundColor: colors.promoBg,
-    borderRadius: 12,
-    padding: 12,
-    gap: 8,
-  },
+  screen: { flex: 1, backgroundColor: colors.white },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 20, paddingRight: 8 },
+  back: { minHeight: 52, minWidth: 44, justifyContent: "center" },
+  headerTitle: { flex: 1 },
+  logout: { minHeight: 52, paddingHorizontal: 12, justifyContent: "center" },
+  status: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 18, gap: 8 },
+  statusTitle: { fontSize: 30, lineHeight: 36, letterSpacing: -0.8 },
+  statusText: { fontSize: 15, lineHeight: 22 },
+  content: { paddingHorizontal: 20, paddingTop: 16, gap: 18 },
+  notes: { gap: 8 },
+  number: { flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.borderSoft },
+  copy: { minHeight: 44, paddingLeft: 16, justifyContent: "center" },
+  footer: { paddingHorizontal: 16, paddingTop: 12, backgroundColor: colors.white },
 });

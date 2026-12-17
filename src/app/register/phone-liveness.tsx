@@ -33,7 +33,7 @@ export default function PhoneLiveness() {
   };
 
   const finish = () => {
-    set({ phoneUpdatedDigitally: true });
+    set({ phoneUpdatedDigitally: true, bankAccountChecked: true });
     if (returnToReview) {
       set({ returnToReview: false });
       router.dismissTo("/onboarding/review");
@@ -78,11 +78,11 @@ export default function PhoneLiveness() {
       </View>
 
       <AppText variant="bodyStrong" weight="bold" center>
-        {state === "idle" ? "Posisikan wajah di dalam bingkai" : state === "scan" ? "Kedipkan mata perlahan…" : "Wajah cocok dengan foto KTP"}
+        {state === "idle" ? "Posisikan wajah di dalam bingkai" : state === "scan" ? "Kedipkan mata perlahan…" : "Simulasi verifikasi selesai"}
       </AppText>
       <AppText variant="small" color={colors.muted} center>
         {state === "done"
-          ? `Data cocok dengan pemilik rekening. No. HP diperbarui ke +62 ${mask(phone)} setelah kode WhatsApp terverifikasi.`
+          ? `Pendaftaran dapat dilanjutkan dengan +62 ${mask(phone)}. Data rekening tetap memakai nomor yang terdaftar.`
           : "Pastikan cahaya cukup dan wajah tidak tertutup masker atau kacamata hitam."}
       </AppText>
     </Screen>

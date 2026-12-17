@@ -15,7 +15,7 @@ export default function KasirLayout() {
   const active = usePos((s) => s.active);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const owner = !!user && !isCashier(user);
+  const owner = !!user && !isCashier(user) && user.merchantAccess !== false;
 
   useEffect(() => {
     if (!owner || active !== undefined) return;
@@ -25,6 +25,7 @@ export default function KasirLayout() {
   }, [owner, active, attempt]);
 
   if (!user) return <Redirect href="/login" />;
+  if (user.merchantAccess === false) return <Redirect href="/onboarding/status" />;
   if (isCashier(user) && user.mustChangePassword) return <Redirect href="/change-password" />;
   if (owner) {
     if (error) return <ErrorView message={error} onRetry={() => { setError(""); setAttempt((n) => n + 1); }} />;

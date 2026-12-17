@@ -1,5 +1,7 @@
 # Handoff — Settlement, rekening wondr simulasi, ONB-12 & ONB-13 (PRD v2.1 §3.14)
 
+> Catatan historis sebelum M9. Status implementasi terbaru ada di [audit integrasi](frontend-integration-audit.md).
+
 > Ditulis 15 Des 2026, diselaraskan dengan `main` (commit `c7ad993`). **Status: layar settlement + adapter mock sudah ada
 > (M8 mobile); integrasi backend belum dikerjakan (M9 mobile)** — lihat `IMPLEMENTATION_PLAN.md` dan `project-context.md`.
 > Backend `be-wondr-merchant` sudah siap (milestone M8 backend).

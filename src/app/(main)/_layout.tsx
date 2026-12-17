@@ -7,5 +7,6 @@ export default function MainLayout() {
   const user = useSession((s) => s.user);
   if (!user) return <Redirect href="/login" />;
   if (isCashier(user)) return <Redirect href="/kasir" />;
+  if (user.merchantAccess === false) return <Redirect href="/onboarding/status" />;
   return <Stack screenOptions={{ headerShown: false }} />;
 }

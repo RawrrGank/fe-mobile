@@ -13,6 +13,7 @@ export const notificationTypes = [
   "APPLICATION_REJECTED",
   "PAYMENT_RECEIVED",
   "LOW_STOCK",
+  "SETTLEMENT_SUCCESS",
 ] as const;
 
 export type NotificationType = typeof notificationTypes[number];
@@ -57,13 +58,15 @@ export function notificationTarget(item: Pick<AppNotification, "type" | "link">)
       const payment = id("/payments");
       return payment ? { pathname: "/transactions/[id]", params: { id: payment } } : "/transactions";
     }
+    case "SETTLEMENT_SUCCESS": {
+      const settlement = id("/settlements");
+      return settlement ? { pathname: "/settlements/[id]", params: { id: settlement } } : "/settlements";
+    }
     case "LOW_STOCK": {
       const product = id("/pos/products");
       return product ? { pathname: "/pos/products/[id]", params: { id: product } } : "/pos/products";
     }
-    case "APPLICATION_APPROVED":
-      return "/home";
     default:
-      return "/onboarding/status";
+      return { pathname: "/onboarding/status", params: { source: "notification" } };
   }
 }

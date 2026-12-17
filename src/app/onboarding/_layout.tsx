@@ -7,6 +7,7 @@ import { useSession } from "@/store/session-store";
 export default function OnboardingLayout() {
   const user = useSession((s) => s.user);
   if (!useMock && !user) return <Redirect href="/login" />;
+  if (user?.role === "CASHIER") return <Redirect href="/kasir" />;
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="status" options={{ animation: "fade", gestureEnabled: false }} />

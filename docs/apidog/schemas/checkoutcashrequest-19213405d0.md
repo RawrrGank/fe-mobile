@@ -11,6 +11,14 @@ info:
 paths: {}
 components:
   schemas:
+    CheckoutOutletId:
+      type: string
+      format: uuid
+      description: >-
+        Outlet transaksi (BC-48). OWNER: kosong = outlet utama. CASHIER: selalu
+        outlet dari token, nilai ini diabaikan. Outlet INACTIVE → 409
+        OUTLET_INACTIVE; outlet bukan milik merchant → 404 OUTLET_NOT_FOUND.
+      x-apidog-folder: ''
     CheckoutCashRequest:
       type: object
       required:
@@ -31,11 +39,14 @@ components:
           $ref: '#/components/schemas/DiscountInput'
         orderNote:
           type: string
+        outletId:
+          $ref: '#/components/schemas/CheckoutOutletId'
       x-apidog-orders:
         - items
         - cashReceived
         - discount
         - orderNote
+        - outletId
       x-apidog-folder: ''
     DiscountInput:
       type: object
@@ -81,6 +92,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

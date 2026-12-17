@@ -1,4 +1,4 @@
-# Rekening saya (nasabah)
+# Reset password nasabah (deprecated)
 
 ## OpenAPI Specification
 
@@ -9,46 +9,64 @@ info:
   description: ''
   version: 1.0.0
 paths:
-  /wondr/account:
-    get:
-      summary: Rekening saya (nasabah)
-      deprecated: false
+  /backoffice/sim-accounts/{accountId}/reset-password:
+    post:
+      summary: Reset password nasabah (deprecated)
+      deprecated: true
       description: >-
-        Nomor rekening utuh, nama, saldo, dan status rekening simulasi milik
-        nasabah yang login (SIM-04). Hanya NASABAH.
-      operationId: getWondrAccount
+        DEPRECATED (M9) — alias `POST
+        /backoffice/nasabah/{userId}/reset-password` (password milik nasabah,
+        bukan rekening). Set password baru; nasabah wajib menggantinya saat
+        login berikutnya dan semua sesinya dicabut (SIM-03). Hanya SUPER_ADMIN.
+      operationId: resetSimAccountPassword
       tags:
-        - Wondr
-        - Wondr
-      parameters: []
+        - Backoffice
+        - Backoffice
+      parameters:
+        - name: accountId
+          in: path
+          description: ID rekening simulasi (UUID).
+          required: true
+          example: ''
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimAccountResetPasswordRequest'
       responses:
-        '200':
-          description: Rekening nasabah.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessEnvelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/SimAccount'
-                    x-apidog-orders:
-                      - data
-                    x-apidog-ignore-properties: []
+        '204':
+          description: Password direset.
           headers:
             X-Request-Id:
               schema:
                 type: string
-          x-apidog-name: OK
+          x-apidog-name: No Content
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
         '401':
           description: >-
             401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
             (pesan login gagal selalu sama).
           content:
             application/json:
-              schema: &ref_0
-                $ref: '#/components/schemas/ErrorEnvelope'
+              schema: *ref_0
               example:
                 error:
                   code: UNAUTHENTICATED
@@ -96,6 +114,30 @@ paths:
               schema:
                 type: string
           x-apidog-name: Record Not Found
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -117,81 +159,33 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: VVtQrxtLvKrYdQUqqu3we
+              - id: JxzHhBFvjm1z0704-7i7C
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: VVtQrxtLvKrYdQUqqu3we
+              id: JxzHhBFvjm1z0704-7i7C
             scopes:
-              VVtQrxtLvKrYdQUqqu3we:
+              JxzHhBFvjm1z0704-7i7C:
                 bearerAuth: []
-      x-apidog-folder: Wondr
-      x-apidog-status: released
-      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534884-run
+      x-apidog-folder: Backoffice
+      x-apidog-status: deprecated
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534877-run
 components:
   schemas:
-    SimAccount:
+    SimAccountResetPasswordRequest:
       type: object
-      description: >-
-        Rekening simulasi milik nasabah yang login (SIM-04). Nomor rekening utuh
-        (BC-46).
       required:
-        - id
-        - accountNumber
-        - holderName
-        - balance
-        - status
-        - createdAt
+        - newPassword
+      additionalProperties: false
       properties:
-        id:
+        newPassword:
           type: string
-          format: uuid
-        accountNumber:
-          type: string
-          examples:
-            - '1234567890'
-        holderName:
-          type: string
-        balance:
-          type: integer
-          description: Saldo rupiah bulat (BC-15).
-        status:
-          $ref: '#/components/schemas/SimAccountStatus'
-        createdAt:
-          type: string
-          format: date-time
+          minLength: 8
+          maxLength: 128
+          description: Wajib diganti nasabah saat login berikutnya.
       x-apidog-orders:
-        - id
-        - accountNumber
-        - holderName
-        - balance
-        - status
-        - createdAt
-      x-apidog-ignore-properties: []
-      x-apidog-folder: ''
-    SimAccountStatus:
-      type: string
-      description: >-
-        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
-        onboarding, tidak menerima settlement, nasabah tidak bisa login.
-      enum:
-        - ACTIVE
-        - INACTIVE
-      x-apidog-folder: ''
-    SuccessEnvelope:
-      type: object
-      description: >-
-        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
-        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
-        }]`.
-      required:
-        - data
-      properties:
-        data:
-          type: string
-      x-apidog-orders:
-        - data
+        - newPassword
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     ErrorEnvelope:
@@ -305,18 +299,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -325,7 +324,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -369,6 +369,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -386,6 +387,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -441,6 +451,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

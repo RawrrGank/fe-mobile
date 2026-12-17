@@ -11,6 +11,35 @@ info:
 paths: {}
 components:
   schemas:
+    OutletRef:
+      type: object
+      description: >-
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
+      x-apidog-orders:
+        - id
+        - code
+        - name
+      x-apidog-folder: ''
     UserProfile:
       type: object
       required:
@@ -54,6 +83,18 @@ components:
           type: string
           format: date-time
           nullable: true
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet penempatan CASHIER (CSH-04); null untuk peran lain.
+          nullable: true
+        outlet:
+          description: >-
+            Ringkasan outlet penempatan CASHIER (dipakai header mode Kasir);
+            null untuk peran lain.
+          oneOf:
+            - $ref: '#/components/schemas/OutletRef'
+            - type: 'null'
       x-apidog-orders:
         - id
         - role
@@ -66,6 +107,8 @@ components:
         - isActive
         - mustChangePassword
         - lastLoginAt
+        - outletId
+        - outlet
       x-apidog-folder: ''
     Role:
       type: string
@@ -84,6 +127,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

@@ -14,9 +14,14 @@ paths:
       summary: Login CASHIER
       deprecated: false
       description: >-
-        Login kasir dengan username + password (tanpa OTP). Ditolak bila kasir
-        nonaktif atau POS nonaktif; 1 sesi saja, login lain mengakhiri sesi
-        sebelumnya (AUTH-08).
+        Login kasir dengan kode outlet + username + password, tanpa OTP (AUTH-08
+        v2.2). Kode outlet harus sama dengan outlet penempatan kasir; bila salah
+        → 401 INVALID_CREDENTIALS umum ("Kode outlet, username, atau password
+        salah") dan dihitung gagal login (AUTH-06). Ditolak bila kasir nonaktif
+        (403 ACCOUNT_INACTIVE), outlet nonaktif (403 OUTLET_INACTIVE), atau POS
+        nonaktif. 1 sesi saja, login lain mengakhiri sesi sebelumnya.
+        `user.outlet` berisi outlet sesi ini. BREAKING: `outletCode` wajib (masa
+        transisi dikendalikan flag server `CASHIER_LOGIN_REQUIRE_OUTLET`).
       operationId: loginCashier
       tags:
         - Auth
@@ -169,11 +174,26 @@ components:
   schemas:
     CashierLoginRequest:
       type: object
+      description: >-
+        Login kasir = kode outlet + username + password (AUTH-08, v2.2). Kode
+        outlet harus sama dengan outlet penempatan kasir; bila salah dibalas
+        `401 INVALID_CREDENTIALS` umum dan dihitung gagal login (AUTH-06). Masa
+        transisi: server dengan `CASHIER_LOGIN_REQUIRE_OUTLET=false` masih
+        menerima request tanpa `outletCode`; klien WAJIB selalu mengirimnya.
       required:
+        - outletCode
         - username
         - password
       additionalProperties: false
       properties:
+        outletCode:
+          type: string
+          pattern: ^[a-z0-9]{4}-[0-9]{2}$
+          description: >-
+            Kode outlet `<kode merchant>-NN` (BC-49). Klien boleh mengingat
+            nilai terakhir di perangkat.
+          examples:
+            - k7q2-01
         username:
           type: string
           description: Username kasir (format kodemerchant.nama) (AUTH-08).
@@ -182,6 +202,7 @@ components:
         password:
           type: string
       x-apidog-orders:
+        - outletCode
         - username
         - password
       x-apidog-ignore-properties: []
@@ -274,6 +295,18 @@ components:
           type: string
           format: date-time
           nullable: true
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet penempatan CASHIER (CSH-04); null untuk peran lain.
+          nullable: true
+        outlet:
+          description: >-
+            Ringkasan outlet penempatan CASHIER (dipakai header mode Kasir);
+            null untuk peran lain.
+          oneOf:
+            - $ref: '#/components/schemas/OutletRef'
+            - type: 'null'
       x-apidog-orders:
         - id
         - role
@@ -286,6 +319,38 @@ components:
         - isActive
         - mustChangePassword
         - lastLoginAt
+        - outletId
+        - outlet
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    OutletRef:
+      type: object
+      description: >-
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
+      x-apidog-orders:
+        - id
+        - code
+        - name
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     Role:
@@ -427,18 +492,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -447,7 +517,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -491,6 +562,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -508,6 +580,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -563,6 +644,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

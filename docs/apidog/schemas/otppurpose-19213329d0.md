@@ -13,7 +13,10 @@ components:
   schemas:
     OtpPurpose:
       type: string
-      description: Tujuan OTP (AUTH-02/04).
+      description: >-
+        Tujuan OTP untuk endpoint `/auth/otp/*` (AUTH-02/04). OTP perubahan
+        outlet (OUT-07) TIDAK memakai enum ini: OTP-nya terikat ke `changeId`
+        dan hanya diverifikasi lewat `POST /outlets/changes/{changeId}/confirm`.
       enum:
         - REGISTRATION
         - PASSWORD_RESET
@@ -22,6 +25,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

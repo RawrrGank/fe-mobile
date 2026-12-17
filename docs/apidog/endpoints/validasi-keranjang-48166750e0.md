@@ -15,7 +15,8 @@ paths:
       deprecated: false
       description: >-
         Ambil harga/stok terkini; tolak bila berubah; stok = stok − reservasi
-        QRIS PENDING (POS-02/03).
+        QRIS PENDING (POS-02/03). Stok bersama semua outlet (BC-51). OWNER boleh
+        kirim `outletId`; CASHIER memakai outlet dari token.
       operationId: validateCart
       tags:
         - POS - Orders
@@ -82,6 +83,40 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '409':
+          description: >-
+            409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
+            transisi status tak sah, stok tidak cukup).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INVALID_STATUS_TRANSITION
+                  message: Transisi status tidak diizinkan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
         '422':
           description: >-
             422 — Isi body/query gagal validasi. SEMUA field yang gagal
@@ -127,14 +162,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: Wbb28yjjAX7OzyivHrNcG
+              - id: 7npYMkpKXV_UtGSVRWDUt
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: Wbb28yjjAX7OzyivHrNcG
+              id: 7npYMkpKXV_UtGSVRWDUt
             scopes:
-              Wbb28yjjAX7OzyivHrNcG:
+              7npYMkpKXV_UtGSVRWDUt:
                 bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released
@@ -152,9 +187,20 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/CartItemInput'
+        outletId:
+          $ref: '#/components/schemas/CheckoutOutletId'
       x-apidog-orders:
         - items
+        - outletId
       x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    CheckoutOutletId:
+      type: string
+      format: uuid
+      description: >-
+        Outlet transaksi (BC-48). OWNER: kosong = outlet utama. CASHIER: selalu
+        outlet dari token, nilai ini diabaikan. Outlet INACTIVE → 409
+        OUTLET_INACTIVE; outlet bukan milik merchant → 404 OUTLET_NOT_FOUND.
       x-apidog-folder: ''
     CartItemInput:
       type: object
@@ -351,18 +397,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -371,7 +422,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -415,6 +467,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -432,6 +485,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -487,6 +549,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

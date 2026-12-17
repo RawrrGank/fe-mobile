@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ManualQris } from "@/components/payments/qris";
 import { CartLines } from "@/components/pos/cart-lines";
 import { OrderRow } from "@/components/pos/order-row";
+import { ProductCover } from "@/components/pos";
 import { AppText, Button, ChipRow, EmptyState, Icon, Logo, PagedFooter } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
@@ -165,6 +166,7 @@ function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
                   <AppText style={{ fontFamily: fonts.extrabold, fontSize: 18 }} color={out ? colors.disabledText : colors.tealDeep}>
                     {item.name.slice(0, 1).toUpperCase()}
                   </AppText>
+                  <ProductCover images={item.images} dimmed={out} />
                 </View>
                 <AppText variant="bodyStrong" numberOfLines={2} color={out ? colors.disabledText : colors.ink} style={{ minHeight: 40 }}>{item.name}</AppText>
                 <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={out ? colors.disabledText : colors.ink}>{rupiah(item.sellPrice)}</AppText>
@@ -339,7 +341,7 @@ const styles = StyleSheet.create({
   tileOn: { borderColor: colors.teal, borderWidth: 2 },
   tileContent: { flex: 1, padding: 11, gap: 4 },
   tileOut: { backgroundColor: colors.surface },
-  tileAvatar: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.tealSoft, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  tileAvatar: { width: 44, height: 44, borderRadius: 12, overflow: "hidden", backgroundColor: colors.tealSoft, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   qtyControls: { position: "absolute", top: 4, right: 8, flexDirection: "row", alignItems: "center" },
   qtyMinus: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   qtyBadge: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: colors.tealDark, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },

@@ -11,7 +11,7 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
 
   const groups = new Map<string, Settlement[]>();
   for (const s of items) {
-    const key = dateLong(s.periodTo, "Asia/Jakarta");
+    const key = dateLong(s.periodEnd, "Asia/Jakarta");
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
 
@@ -24,7 +24,7 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
             <Pressable key={s.id} style={styles.item} onPress={() => onPress?.(s)} accessibilityRole="button">
               <View style={styles.period}>
                 <AppText style={styles.muted13}>
-                  Jam transaksi: {timeWib(s.periodFrom)} – {timeWib(s.periodTo)}
+                  Jam transaksi: {timeWib(s.periodStart)} – {timeWib(s.periodEnd)}
                 </AppText>
                 <Icon name="chev" size={18} color={colors.muted} />
               </View>
@@ -39,19 +39,19 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
                   </AppText>
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
-                  <AppText style={{ fontFamily: fonts.semibold, fontSize: 13 }} color={colors.success}>
-                    Berhasil
+                  <AppText style={{ fontFamily: fonts.semibold, fontSize: 13 }} color={s.status === "SUCCESS" ? colors.success : colors.danger}>
+                    {s.status === "SUCCESS" ? "Berhasil" : "Gagal"}
                   </AppText>
                   <AppText style={{ fontFamily: fonts.bold, fontSize: 16 }}>{rupiah(s.netAmount)}</AppText>
                 </View>
               </View>
               <View style={[styles.kv, styles.kvFirst]}>
                 <AppText style={styles.muted13}>Tanggal settlement</AppText>
-                <AppText style={styles.muted13}>{dateLong(s.settledAt, "Asia/Jakarta")}</AppText>
+                <AppText style={styles.muted13}>{dateLong(s.createdAt, "Asia/Jakarta")}</AppText>
               </View>
               <View style={styles.kv}>
                 <AppText style={styles.muted13}>Waktu</AppText>
-                <AppText style={styles.muted13}>{timeWib(s.settledAt)} WIB</AppText>
+                <AppText style={styles.muted13}>{timeWib(s.createdAt)} WIB</AppText>
               </View>
             </Pressable>
           ))}

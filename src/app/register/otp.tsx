@@ -1,48 +1,67 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
 import { OtpInput } from "@/components/register";
 import { AppText, Button, Screen, ScreenTitle } from "@/components/ui";
 import { mmss, useCountdown } from "@/hooks/use-countdown";
+import { errorMessage } from "@/lib/errors";
 import { onlyDigits } from "@/lib/format";
 import { auth } from "@/services/auth";
-import { useMock } from "@/services/http";
+import { ApiError, useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors } from "@/theme";
 
 const RESEND_SECONDS = 90;
 const plus = (s: number) => new Date(Date.now() + s * 1000).toISOString();
 
-/** Step 3 — prototype `onb-otp`: 6-digit email verification code. */
 export default function OtpStep() {
+  const { resume } = useLocalSearchParams<{ resume?: string }>();
   const email = useOnboarding((s) => s.email);
+  const registrationVerified = useOnboarding((s) => s.registrationVerified);
   const [code, setCode] = useState("");
-  const [resendAt, setResendAt] = useState(() => plus(RESEND_SECONDS));
+  const [resendAt, setResendAt] = useState(() => resume === "1" ? undefined : plus(RESEND_SECONDS));
   const left = useCountdown(resendAt);
   const submitting = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   const submitOtp = async (resend: boolean) => {
-    // TODO(BE): aktifkan alur real setelah urutan registrasi dan OTP disepakati.
-    if (!useMock || submitting.current || (resend && left > 0)) return;
+    if (submitting.current || (resend ? left > 0 : code.length !== 6)) return;
     submitting.current = true;
+    setBusy(true);
     try {
       if (resend) {
         await auth.resendOtp(email);
         setResendAt(plus(RESEND_SECONDS));
       } else {
         await auth.verifyOtp(email, code);
-        router.push("/register/password");
+        if (useMock) {
+          router.push("/register/password");
+        } else {
+          useOnboarding.getState().set({ registrationVerified: true });
+        }
       }
     } catch (error) {
-      Alert.alert("OTP", (error as Error).message);
+      if (resend && error instanceof ApiError && error.status === 429 && error.retryAfterSeconds) {
+        setResendAt(plus(error.retryAfterSeconds));
+      }
+      Alert.alert("OTP", errorMessage(error));
     } finally {
       submitting.current = false;
+      setBusy(false);
     }
   };
 
+  if (!useMock && registrationVerified) {
+    return (
+      <Screen step={4} footer={<Button title="Masuk" onPress={() => router.dismissTo("/login")} />}>
+        <ScreenTitle title="Email sudah terverifikasi" subtitle="Masuk untuk melanjutkan pengajuan merchant." />
+      </Screen>
+    );
+  }
+
   return (
-    <Screen back step={3} footer={<Button title="Verifikasi" disabled={code.length !== 6} onPress={() => void submitOtp(false)} testID="btn-next" />}>
+    <Screen back step={useMock ? 3 : 4} footer={<Button title="Verifikasi" loading={busy} disabled={code.length !== 6} onPress={() => void submitOtp(false)} testID="btn-next" />}>
       <ScreenTitle
         title="Cek email kamu"
         subtitle={
@@ -67,7 +86,7 @@ export default function OtpStep() {
         <Button
           title="Kirim ulang kode"
           variant="link"
-          disabled={left > 0}
+          disabled={busy || left > 0}
           onPress={() => void submitOtp(true)}
           style={{ alignSelf: "center", opacity: left > 0 ? 0.5 : 1 }}
         />

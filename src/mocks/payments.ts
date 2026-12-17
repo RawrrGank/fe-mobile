@@ -99,6 +99,7 @@ export function mockManualPaymentsToday(date: string) {
 }
 
 export const mockPayments: PaymentService = {
+  limits: async () => ({ min: 1, max: 10_000_000 }),
   staticQr: async () => ({
     merchantName: OUTLETS[0].name,
     nmid: "DEMO",
@@ -126,10 +127,13 @@ export const mockPayments: PaymentService = {
   },
   detail: async (id) => detail(id),
   inquiry: async (id) => ({ status: detail(id).status }),
-  async list({ page, date, source }) {
+  async list({ page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS" }) {
     const items = [...seed, ...Array.from(dynamic.keys()).map(detail)]
-      .filter((item) => item.status === "SUCCESS" && (!source || item.source === source)
-        && (!date || wibDay(new Date(item.createdAt)) === date))
+      .filter((item) => {
+        const day = wibDay(new Date(item.createdAt));
+        return item.method === "QRIS" && item.status === status && (!source || item.source === source) &&
+          (!dateFrom || day >= dateFrom) && (!dateTo || day <= dateTo);
+      })
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
     return {
       data: items.slice((page - 1) * pageSize, page * pageSize),

@@ -11,6 +11,7 @@ export type User = {
   role?: Role;
   username?: string | null;
   mustChangePassword?: boolean;
+  merchantAccess?: boolean;
 };
 type SessionState = {
   user: User | null;
@@ -52,7 +53,20 @@ export async function withSession<T>(request: (token: string) => Promise<T>): Pr
     });
     refreshInFlight = { previous: tokens, pending };
   }
-  const updated = await refreshInFlight.pending;
+  const pending = refreshInFlight.pending;
+  let updated: Tokens;
+  try {
+    updated = await pending;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_TOKEN_INVALID") &&
+      useSession.getState().tokens === tokens) {
+      useSession.getState().logout();
+      throw new Error(user?.role === "CASHIER"
+        ? "Sesi berakhir. Akun mungkin telah masuk di perangkat lain. Silakan masuk kembali."
+        : "Sesi berakhir. Silakan masuk kembali.");
+    }
+    throw error;
+  }
   if (useSession.getState().user !== user) throw new Error("Sesi telah berakhir.");
   useSession.setState({ tokens: updated });
   return request(updated.accessToken);

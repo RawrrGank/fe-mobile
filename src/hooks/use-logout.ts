@@ -3,9 +3,7 @@ import { useCallback, useRef } from "react";
 import { Alert } from "react-native";
 
 import { auth } from "@/services/auth";
-import { useCart } from "@/store/cart-store";
 import { useOnboarding } from "@/store/onboarding-store";
-import { usePos } from "@/store/pos-store";
 import { useSession, withSession } from "@/store/session-store";
 
 /** Ends the session on this device (and optionally on all devices, AUTH-10). */
@@ -27,8 +25,6 @@ export function useLogout() {
     } finally {
       useSession.getState().logout();
       useOnboarding.getState().reset();
-      useCart.getState().clear();
-      usePos.getState().reset();
       busy.current = false;
       router.replace("/login");
     }

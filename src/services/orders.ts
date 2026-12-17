@@ -1,5 +1,6 @@
+import type { OutletRef } from "@/types";
 import { mockOrders } from "@/mocks/pos";
-import { withSession } from "@/store/session-store";
+import { withMerchantWrite, withSession } from "@/store/session-store";
 import { data, http, useMock } from "./http";
 import type { Page } from "./pos";
 
@@ -19,6 +20,9 @@ export type OrderItem = {
 export type Order = {
   id: string;
   orderNumber: string;
+  outlet: OutletRef | null;
+  // TODO(BE): struk CASHIER perlu alamat outlet historis di respons order/receipt.
+  outletAddress?: string | null;
   cashierId?: string | null;
   cashierName?: string;
   status: OrderStatus;
@@ -31,6 +35,7 @@ export type Order = {
   items: OrderItem[];
   note?: string | null;
   payment?: {
+    referenceNo?: string | null;
     paymentId?: string | null;
     status?: "PENDING" | "SUCCESS" | "EXPIRED" | "CANCELLED" | "NEEDS_REVIEW";
     qrString?: string | null;
@@ -41,7 +46,7 @@ export type Order = {
   refundedAt?: string | null;
   refundReason?: string | null;
 };
-export type OrderSummary = Pick<Order, "id" | "orderNumber" | "status" | "method" | "netTotal" | "cashierId" | "cashierName" | "createdAt">;
+export type OrderSummary = Pick<Order, "id" | "orderNumber" | "status" | "method" | "netTotal" | "cashierId" | "cashierName" | "createdAt" | "outlet">;
 export type CartValidation = {
   valid: boolean;
   lines: {
@@ -59,10 +64,11 @@ export type OrderQuery = {
   status?: OrderStatus;
   method?: OrderMethod;
   cashierId?: string;
+  outletId?: string;
   dateFrom?: string;
   dateTo?: string;
 };
-type Checkout = { items: CartLine[]; discount?: Discount; orderNote?: string };
+type Checkout = { outletId?: string; items: CartLine[]; discount?: Discount; orderNote?: string };
 
 export const ORDER_PAGE_SIZE = 20;
 export const REFUND_WINDOW_DAYS = 7;
@@ -76,7 +82,7 @@ export const orderStatusLabel: Record<OrderStatus, string> = {
 export const methodLabel: Record<OrderMethod, string> = { CASH: "Tunai", QRIS: "QRIS" };
 
 export type OrderService = {
-  validate: (items: CartLine[]) => Promise<CartValidation>;
+  validate: (items: CartLine[], outletId?: string) => Promise<CartValidation>;
   checkoutCash: (body: Checkout & { cashReceived: number }) => Promise<Order>;
   checkoutQris: (body: Checkout) => Promise<Order>;
   list: (query: OrderQuery) => Promise<Page<OrderSummary>>;
@@ -90,19 +96,19 @@ export type OrderService = {
 const path = (id: string) => `/pos/orders/${encodeURIComponent(id)}`;
 
 const real: OrderService = {
-  validate: (items) => withSession((token) => data("/pos/cart/validate", { method: "POST", body: { items }, token })),
-  checkoutCash: (body) => withSession((token) => data("/pos/orders/checkout/cash", { method: "POST", body, token })),
-  checkoutQris: (body) => withSession((token) => data("/pos/orders/checkout/qris", { method: "POST", body, token })),
+  validate: (items, outletId) => withMerchantWrite((token) => data("/pos/cart/validate", { method: "POST", body: { items, outletId }, token })),
+  checkoutCash: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/cash", { method: "POST", body, token })),
+  checkoutQris: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/qris", { method: "POST", body, token })),
   list: ({ page, ...filters }) => {
     const query = new URLSearchParams({ page: String(page), size: String(ORDER_PAGE_SIZE) });
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
     return withSession((token) => http(`/pos/orders?${query}`, { token }));
   },
   detail: (id) => withSession((token) => data(path(id), { token })),
-  cancel: (id) => withSession((token) => data(`${path(id)}/cancel`, { method: "POST", token })),
-  reopen: (id) => withSession((token) => data(`${path(id)}/reopen`, { method: "POST", token })),
+  cancel: (id) => withMerchantWrite((token) => data(`${path(id)}/cancel`, { method: "POST", token })),
+  reopen: (id) => withMerchantWrite((token) => data(`${path(id)}/reopen`, { method: "POST", token })),
   receipt: (id) => withSession((token) => data(`${path(id)}/receipt`, { token })),
-  refund: (id, reason) => withSession((token) => data(`${path(id)}/refund`, { method: "POST", body: { reason }, token })),
+  refund: (id, reason) => withMerchantWrite((token) => data(`${path(id)}/refund`, { method: "POST", body: { reason }, token })),
 };
 
 export const orders = useMock ? mockOrders : real;

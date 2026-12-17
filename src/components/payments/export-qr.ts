@@ -24,3 +24,11 @@ export async function exportQr(graphic: QrGraphic, download: boolean) {
   await file.write(qrSvg(graphic));
   await shareAsync(file.uri, { mimeType, UTI: "public.svg-image", dialogTitle: download ? "Simpan QRIS" : "Bagikan QRIS" });
 }
+
+export async function exportQrPdf(bytes: Uint8Array) {
+  const mimeType = "application/pdf";
+  const file = new File(Paths.cache, "qris-statis.pdf");
+  file.create({ overwrite: true });
+  file.write(bytes);
+  await shareAsync(file.uri, { mimeType, UTI: "com.adobe.pdf", dialogTitle: "Simpan QRIS siap cetak" });
+}

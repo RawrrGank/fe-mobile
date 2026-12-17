@@ -1,9 +1,14 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 
 import { CartLines } from "@/components/pos/cart-lines";
-import { AppText, BottomSheet, Button, Card, Chip, InfoRow, Notice, Screen, TextField } from "@/components/ui";
+import { AppText, BottomSheet, Button, Card, Chip, Icon, InfoRow, Notice, Screen, TextField } from "@/components/ui";
+import { useLogout } from "@/hooks/use-logout";
+import { useOutlets } from "@/hooks/use-outlets";
+import { useMerchantStatus } from "@/store/merchant-status-store";
+import { useOutletStore } from "@/store/outlet-store";
+import { isCashier, useSession } from "@/store/session-store";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { errorMessage } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
@@ -27,6 +32,14 @@ function cashOptions(total: number) {
 
 /** Ringkasan pesanan & pembayaran — prototype `M.dynrev` (POS-02/03/04/09). */
 export default function Checkout() {
+  const logout = useLogout();
+  const user = useSession((state) => state.user);
+  const cashier = isCashier(user);
+  const suspended = useMerchantStatus((state) => state.status === "SUSPENDED") && !cashier;
+  const selection = useOutletStore((state) => state.checkoutOutletId);
+  const { value: active, error: outletError } = useOutlets("ACTIVE", !cashier);
+  const outlet = cashier ? user?.outlet : active?.find((item) => item.id === selection) ?? (active?.length === 1 ? active[0] : undefined);
+  const outletId = cashier ? undefined : outlet?.id;
   const items = useCart((s) => s.items);
   const note = useCart((s) => s.note);
   const discount = useCart((s) => s.discount);
@@ -50,8 +63,8 @@ export default function Checkout() {
   // POS-02: ambil harga/stok terbaru dari server sebelum membayar.
   const revalidate = useCallback(async () => {
     const current = useCart.getState().items;
-    if (!current.length) return true;
-    const result = await orders.validate(current.map(({ productId, quantity }) => ({ productId, quantity })));
+    if (!outlet || !current.length) return true;
+    const result = await orders.validate(current.map(({ productId, quantity }) => ({ productId, quantity })), outletId);
     const updated = applyValidation(result);
     if (!result.valid || updated) {
       setChanged(
@@ -61,7 +74,7 @@ export default function Checkout() {
       return false;
     }
     return true;
-  }, [applyValidation]);
+  }, [applyValidation, outlet, outletId]);
 
   useEffect(() => {
     const timer = setTimeout(() => void revalidate().catch(() => undefined), 0);
@@ -74,12 +87,16 @@ export default function Checkout() {
   }, [discountType, discountValue, setDiscount]);
 
   const pay = async (method: "CASH" | "QRIS") => {
-    if (locked.current) return;
+    if (locked.current || !outlet || suspended) return;
     locked.current = true;
     setBusy(true);
     setChanged("");
     try {
-      const body = { items: lines(), discount, orderNote: note.trim() || undefined };
+      if (!(await revalidate())) {
+        setCashOpen(false);
+        return;
+      }
+      const body = { outletId, items: lines(), discount, orderNote: note.trim() || undefined };
       const order = method === "CASH"
         ? await orders.checkoutCash({ ...body, cashReceived: Number(cash) })
         : await orders.checkoutQris(body);
@@ -89,7 +106,11 @@ export default function Checkout() {
     } catch (error) {
       setCashOpen(false);
       // POS-02/04: perubahan data atau perebutan stok → keranjang dipertahankan lalu diperbarui.
-      if (error instanceof ApiError && error.status === 409) {
+      if (cashier && error instanceof ApiError && error.status === 403 && error.code === "OUTLET_INACTIVE") return;
+      if (error instanceof ApiError && ["OUTLET_INACTIVE", "OUTLET_NOT_FOUND"].includes(error.code ?? "")) {
+        useOutletStore.getState().invalidate();
+        Alert.alert("Outlet tidak tersedia", "Kembali ke mode Kasir dan pilih outlet aktif.");
+      } else if (error instanceof ApiError && error.status === 409) {
         await revalidate().catch(() => undefined);
         Alert.alert("Checkout ditolak", errorMessage(error));
       } else {
@@ -110,19 +131,22 @@ export default function Checkout() {
   return (
     <Screen
       title="Ringkasan Pesanan"
+      headerRight={cashier ? <Pressable accessibilityRole="button" accessibilityLabel="Keluar"
+        disabled={busy} onPress={() => void logout()} hitSlop={12}><Icon name="out" size={22} /></Pressable> : undefined}
       back={() => (router.canGoBack() ? router.back() : router.replace("/kasir"))}
       footer={
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Button title="Tunai" icon="cash" variant="outline" disabled={!count || busy || tooBig}
+            <Button title="Tunai" icon="cash" variant="outline" disabled={suspended || !outlet || !count || busy || tooBig}
               onPress={() => { setCash(String(total)); setCashOpen(true); }} testID="btn-pay-cash" />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title="QRIS" icon="qr" loading={busy} disabled={!count || qrisDisabled || tooBig} onPress={() => void pay("QRIS")} testID="btn-pay-qris" />
+            <Button title="QRIS" icon="qr" loading={busy} disabled={suspended || !outlet || !count || qrisDisabled || tooBig} onPress={() => void pay("QRIS")} testID="btn-pay-qris" />
           </View>
         </View>
       }
     >
+      {outlet ? <Notice tone="info">{`${outlet.name} · ${outlet.code}`}</Notice> : <Notice tone="info">{outletError ?? "Pilih outlet aktif di mode Kasir."}</Notice>}
       {changed ? <Notice tone="warn" title="Keranjang diperbarui">{changed}</Notice> : null}
       <CartLines />
       <Button title="Tambah produk lain" variant="link" icon="plus" onPress={() => router.back()} />

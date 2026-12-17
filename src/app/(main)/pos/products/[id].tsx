@@ -187,8 +187,10 @@ export default function ProductDetail() {
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="bodyStrong">{stockMoveLabel[move.type]}</AppText>
                 <AppText variant="caption" color={colors.muted}>
-                  {[dateTime(move.createdAt), move.actor, move.orderId ? `Order ${move.orderId.slice(0, 8)}` : null].filter(Boolean).join(" · ")}
+                  {[dateTime(move.createdAt), move.actor, move.outlet?.name, move.orderId ? `Order ${move.orderId.slice(0, 8)}` : null].filter(Boolean).join(" · ")}
                 </AppText>
+                {move.orderId && !move.outlet ? <Button title="Lihat order dan outlet" variant="link" size="sm"
+                  onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: move.orderId! } })} /> : null}
                 {move.note ? <AppText variant="caption">“{move.note}”</AppText> : null}
               </View>
               <View style={{ alignItems: "flex-end" }}>

@@ -5,6 +5,7 @@ import { Pressable } from "react-native";
 import { Button, Icon, Screen, ScreenTitle, TextField } from "@/components/ui";
 import { useStepNav } from "@/hooks/use-step-nav";
 import { isEmail } from "@/lib/validation";
+import { startMockRegistrationOtp } from "@/mocks/auth";
 import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors } from "@/theme";
@@ -29,6 +30,7 @@ export default function EmailStep() {
       }
       return;
     }
+    if (useMock && !fromReview) startMockRegistrationOtp(normalized);
     set({ email: normalized });
     next(3);
   };

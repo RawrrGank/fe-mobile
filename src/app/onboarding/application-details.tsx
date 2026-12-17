@@ -18,7 +18,7 @@ export default function ApplicationDetails() {
     "bankAccount.accountHolderName": previous["bankAccount.accountHolderName"] ?? owner ?? "",
   }));
   const [errors, setErrors] = useState<Partial<Record<ApplicationField, string>>>({});
-  const { save, busy, error } = useApplicationDraft();
+  const { save, busy, error, fields, clearField } = useApplicationDraft();
 
   const submit = async () => {
     const result = applicationPatch(identityFields, values, previous);
@@ -37,12 +37,13 @@ export default function ApplicationDetails() {
   return (
     <Screen back title="Data pengajuan" footer={<Button title="Simpan" loading={busy} onPress={submit} />}>
       <ScreenTitle title="Data pemilik dan usaha" subtitle="Isi data sesuai KTP dan rekening BNI wondr yang akan menerima dana." />
-      <ApplicationFields fields={identityFields} values={values} errors={errors} disabled={busy}
+      <ApplicationFields fields={identityFields} values={values} errors={{ ...fields, ...errors }} disabled={busy}
         onChange={(key, value) => {
+          clearField(key);
           setValues((current) => ({ ...current, [key]: value }));
           setErrors((current) => ({ ...current, [key]: undefined }));
         }} />
-      {error ? <Notice tone="err" title="Gagal menyimpan data">{error}</Notice> : null}
+      {error && !identityFields.some((field) => fields[field]) ? <Notice tone="err" title="Gagal menyimpan data">{error}</Notice> : null}
     </Screen>
   );
 }

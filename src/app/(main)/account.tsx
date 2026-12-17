@@ -4,6 +4,7 @@ import { Alert, StyleSheet, View } from "react-native";
 
 import { AppText, Badge, Card, InfoRow, ListItem, Screen } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
+import { useOutlets } from "@/hooks/use-outlets";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { account } from "@/services/account";
 import { auth } from "@/services/auth";
@@ -20,6 +21,7 @@ export default function Account() {
   const logout = useLogout();
   const loadMe = useCallback(() => withSession((token) => auth.me(token)), []);
   const me = usePaymentRequest(loadMe);
+  const { value: outlets } = useOutlets();
   const merchant = usePaymentRequest(account.merchant);
   const name = me.value?.name ?? user?.fullName ?? "";
 
@@ -52,10 +54,7 @@ export default function Account() {
         <Card>
           <InfoRow label="Status merchant" value={<Badge label={merchant.value.status === "ACTIVE" ? "Aktif" : "Ditangguhkan"} tone={merchant.value.status === "ACTIVE" ? "ok" : "err"} />} />
           {merchant.value.merchantCode ? <InfoRow label="Kode merchant" value={merchant.value.merchantCode} /> : null}
-          {merchant.value.nmid ? <InfoRow label="NMID" value={merchant.value.nmid} /> : null}
-          {merchant.value.bankAccountMasked ? (
-            <InfoRow label="Rekening settlement" value={`BNI wondr (simulasi) ${merchant.value.bankAccountMasked}`} />
-          ) : null}
+          {merchant.value.mid ? <InfoRow label="MID" value={merchant.value.mid} /> : null}
           <InfoRow label="Kota" value={merchant.value.city ?? "—"} last />
         </Card>
       ) : merchant.error ? (
@@ -71,6 +70,11 @@ export default function Account() {
           onPress={() => router.push("/pos")}
           testID="menu-pos"
         />
+        <ListItem icon="store" title="Outlet" subtitle={outlets ? `${outlets.length} outlet` : undefined}
+          onPress={() => router.push("/outlets")} />
+        {outlets?.map((outlet) => <ListItem key={outlet.id} icon="qr" title={outlet.name}
+          subtitle={`NMID ${outlet.nmid ?? "—"} · ${outlet.settlementAccount?.accountNumberMasked ?? "—"}`}
+          onPress={() => router.push({ pathname: "/outlets/[id]", params: { id: outlet.id } })} />)}
         {posActive ? <ListItem icon="box" title="Produk & Stok" onPress={() => router.push("/pos/products")} /> : null}
         <ListItem icon="bell" title="Notifikasi pembayaran" subtitle="Banner, suara, dan tes notifikasi"
           onPress={() => router.push("/payment-voice")} testID="menu-payment-voice" />

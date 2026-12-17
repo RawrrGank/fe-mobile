@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { AppText, Button, Logo, TextField } from "@/components/ui";
 import { useKeyboardVisible } from "@/hooks/use-keyboard-visible";
+import { outletCodePattern, readOutletCode, rememberOutletCode } from "@/lib/cashier-outlet-code";
 import { errorMessage } from "@/lib/errors";
 import { isEmail } from "@/lib/validation";
 import { useOnboarding } from "@/store/onboarding-store";
@@ -22,11 +23,12 @@ export default function Login() {
   const login = useSession((s) => s.login);
   const resetOnboarding = useOnboarding((s) => s.reset);
   const [tab, setTab] = useState<Tab>("owner");
+  const [outletCode, setOutletCode] = useState(readOutletCode);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [passwords, setPasswords] = useState<Record<Tab, string>>({ owner: "", cashier: "" });
   const password = passwords[tab];
-  const [errors, setErrors] = useState<{ email?: string; username?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; username?: string; outletCode?: string; password?: string }>({});
 
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -41,6 +43,8 @@ export default function Login() {
     if (submitting.current) return;
     const e: typeof errors = {};
     if (tab === "owner" && !isEmail(email)) e.email = "Format email belum benar";
+    const code = outletCode.trim().toLowerCase();
+    if (tab === "cashier" && !outletCodePattern.test(code)) e.outletCode = "Isi kode outlet, misalnya k7q2-01";
     if (tab === "cashier" && !username.trim()) e.username = "Isi username kasir";
     if (!password) e.password = "Isi password";
     setErrors(e);
@@ -49,9 +53,12 @@ export default function Login() {
     setBusy(true);
     try {
       if (tab === "cashier") {
-        const { user, tokens } = await auth.cashierLogin({ username: username.trim().toLowerCase(), password });
+        const { user, tokens } = await auth.cashierLogin({ outletCode: code, username: username.trim().toLowerCase(), password });
+        rememberOutletCode(code);
         resetOnboarding();
         login({
+          id: user.id,
+          outlet: user.outlet,
           fullName: user.name,
           email: "",
           role: "CASHIER",
@@ -83,6 +90,10 @@ export default function Login() {
         const minutes = Math.max(1, Math.ceil((error.retryAfterSeconds ?? 900) / 60));
         const help = tab === "cashier" ? " Kamu juga bisa meminta bantuan pemilik usaha." : "";
         Alert.alert("Akun terkunci sementara", `Coba lagi dalam ${minutes} menit.${help}`);
+      } else if (tab === "cashier" && error instanceof ApiError && error.code === "INVALID_CREDENTIALS") {
+        Alert.alert("Gagal masuk", "Kode outlet, username, atau password salah.");
+      } else if (tab === "cashier" && error instanceof ApiError && error.code === "OUTLET_INACTIVE") {
+        Alert.alert("Outlet tidak aktif", "Hubungi pemilik usaha.");
       } else {
         Alert.alert("Gagal masuk", errorMessage(error));
       }
@@ -151,6 +162,9 @@ export default function Login() {
                   hint={useMock ? "Demo: rina@kopisenja.id · Pemilik123!" : undefined}
                 />
               ) : (
+                <>
+                <TextField label="Kode outlet" value={outletCode} onChangeText={setOutletCode}
+                  autoCapitalize="none" autoCorrect={false} maxLength={7} placeholder="k7q2-01" error={errors.outletCode} />
                 <TextField
                   label="Username kasir"
                   value={username}
@@ -162,6 +176,7 @@ export default function Login() {
                   autoComplete="username"
                   hint={useMock ? "Demo: k7q2.andi · Kasir123! (aktifkan Kasir POS dulu dari akun pemilik)" : undefined}
                 />
+                </>
               )}
               <TextField key={tab} label="Password" value={password} onChangeText={(value) => setPasswords((current) => ({ ...current, [tab]: value }))} error={errors.password} password autoComplete="current-password" />
 

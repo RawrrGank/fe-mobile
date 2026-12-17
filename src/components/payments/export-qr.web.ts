@@ -14,3 +14,12 @@ export async function exportQr(graphic: QrGraphic, download: boolean) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export async function exportQrPdf(bytes: Uint8Array) {
+  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "qris-statis.pdf";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

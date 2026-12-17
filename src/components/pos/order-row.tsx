@@ -29,7 +29,7 @@ export function OrderRow({ order, onPress, showCashier }: { order: OrderSummary;
       <View style={{ flex: 1, gap: 1 }}>
         <AppText variant="bodyStrong" numberOfLines={1}>{order.orderNumber}</AppText>
         <AppText variant="caption" color={colors.muted} numberOfLines={1}>
-          {[dateTime(order.createdAt), methodLabel[order.method], showCashier ? order.cashierName : null].filter(Boolean).join(" · ")}
+          {[order.outlet?.name ?? "—", dateTime(order.createdAt), methodLabel[order.method], showCashier ? order.cashierName : null].filter(Boolean).join(" · ")}
         </AppText>
       </View>
       <View style={{ alignItems: "flex-end", gap: 1 }}>

@@ -21,22 +21,24 @@ export const mockAccount: AccountService = {
     posActive: mockPosActive(),
     activatedAt: new Date(Date.now() - 6 * DAY).toISOString(),
   }),
-  async revenue() {
+  async revenue(outletId) {
     const now = Date.now();
-    const paid = mockSuccessPayments();
+    const paid = mockSuccessPayments().filter((item) => !outletId || item.outlet?.id === outletId);
+    const paidDay = (item: typeof paid[number]) => wibDay(new Date(item.completedAt ?? item.createdAt));
     const total = (days: number) => {
       const from = wibDay(new Date(now - (days - 1) * DAY));
-      return paid.filter((item) => wibDay(new Date(item.createdAt)) >= from).reduce((sum, item) => sum + item.amount, 0);
+      return paid.filter((item) => paidDay(item) >= from).reduce((sum, item) => sum + item.amount, 0);
     };
     const daily: DailyRevenue[] = [];
     for (let offset = 29; offset >= 0; offset -= 1) {
       const date = wibDay(new Date(now - offset * DAY));
-      const day = paid.filter((item) => wibDay(new Date(item.createdAt)) === date);
+      const day = paid.filter((item) => paidDay(item) === date);
       daily.push({ date, total: day.reduce((sum, item) => sum + item.amount, 0), count: day.length });
     }
-    const last30 = paid.filter((item) => wibDay(new Date(item.createdAt)) >= daily[0].date!);
+    const last30 = paid.filter((item) => paidDay(item) >= daily[0].date!);
     return {
       todayTotal: total(1),
+      todayCount: daily.at(-1)?.count ?? 0,
       last7DaysTotal: total(7),
       last30DaysTotal: total(30),
       transactionCount: last30.length,

@@ -1,6 +1,8 @@
 import { mockPayments } from "@/mocks/payments";
-import { withSession } from "@/store/session-store";
-import { data, http, useMock } from "./http";
+import { withMerchantWrite, withSession } from "@/store/session-store";
+import type { OutletRef } from "@/types";
+import { outletQuery } from "./outlets";
+import { binary, data, http, useMock } from "./http";
 
 export const DEFAULT_QRIS_LIMITS = { min: 1, max: 10_000_000 };
 
@@ -21,6 +23,7 @@ export const statusLabel: Record<Status, string> = {
 
 export type PaymentDetail = {
   id: string;
+  outlet: OutletRef | null;
   source: Source;
   method: "QRIS" | "CASH";
   amount: number;
@@ -34,23 +37,24 @@ export type PaymentDetail = {
   mdr?: { tariffPercent?: number; mdrAmount?: number; netAmount?: number };
 };
 
-type StaticQr = { qrString: string; merchantName?: string; nmid: string };
+type StaticQr = { qrString: string; merchantName?: string; displayNameQris: string; nmid: string; outlet: OutletRef };
 export type DynamicQr = {
   paymentId: string;
+  outlet: OutletRef;
   qrString: string;
   amount: number;
   validityPeriod: string;
   status: Status;
 };
 
-type Query = { page: number; date?: string; dateFrom?: string; dateTo?: string; source?: Source; status?: Status };
+type Query = { outletId?: string | null; page: number; date?: string; dateFrom?: string; dateTo?: string; source?: Source; status?: Status };
 export const PAGE_SIZE = 20;
 type Page = { data: PaymentDetail[]; meta: { totalPages: number } };
 
 export type PaymentService = {
   limits: () => Promise<{ min: number; max: number }>;
-  staticQr: () => Promise<StaticQr>;
-  create: (amount: number, note?: string) => Promise<DynamicQr>;
+  staticQr: (outletId?: string | null) => Promise<StaticQr>;
+  create: (amount: number, note?: string, outletId?: string | null) => Promise<DynamicQr>;
   cancel: (id: string) => Promise<PaymentDetail>;
   detail: (id: string) => Promise<PaymentDetail>;
   inquiry: (id: string) => Promise<{ status: Status }>;
@@ -61,19 +65,24 @@ const paymentPath = (id: string) => `/payments/${encodeURIComponent(id)}`;
 
 const real: PaymentService = {
   limits: () => withSession((token) => data("/reference/nominal-limits", { token })),
-  staticQr: () => withSession((token) => data("/qris/static", { token })),
-  create: (amount, note) => withSession((token) => data("/qris/dynamic", { method: "POST", body: { amount, note }, token })),
-  cancel: (id) => withSession((token) => data(`${paymentPath(id)}/cancel`, { method: "POST", token })),
+  staticQr: (outletId) => withSession((token) => data(`/qris/static${outletQuery(outletId)}`, { token })),
+  create: (amount, note, outletId) => withMerchantWrite((token) => data("/qris/dynamic", { method: "POST", body: { amount, note, outletId: outletId ?? undefined }, token })),
+  cancel: (id) => withMerchantWrite((token) => data(`${paymentPath(id)}/cancel`, { method: "POST", token })),
   detail: (id) => withSession((token) => data(paymentPath(id), { token })),
   inquiry: (id) => withSession((token) => data(`${paymentPath(id)}/inquiry`, { method: "POST", token })),
-  list: ({ page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS" }) => {
+  list: ({ outletId, page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS" }) => {
     const query = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE), status });
     if (dateFrom) query.set("dateFrom", dateFrom);
     if (dateTo) query.set("dateTo", dateTo);
+    if (outletId) query.set("outletId", outletId);
     if (source) query.set("source", source);
     // TODO(BE): Verify newest-first ordering across pages in staging.
     return withSession((token) => http(`/payments?${query}`, { token }));
   },
 };
 
-export const payments = useMock ? mockPayments : real;
+export function downloadStaticQrPdf(outletId: string) {
+  return withSession((token) => binary(`/qris/static/pdf${outletQuery(outletId)}`, token, "application/pdf"));
+}
+
+export const payments: PaymentService = useMock ? mockPayments : real;

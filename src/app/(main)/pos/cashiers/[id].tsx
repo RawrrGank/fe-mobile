@@ -2,6 +2,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
+import { OutletSelect } from "@/components/outlets";
+import { useOutlets } from "@/hooks/use-outlets";
+import { useOutletStore } from "@/store/outlet-store";
 import { PasswordReveal } from "@/components/pos";
 import { AppText, Badge, BottomSheet, Button, Card, ErrorView, InfoRow, LoadingView, PagedFooter, Screen, TextField } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
@@ -13,6 +16,9 @@ import { colors } from "@/theme";
 /** Detail kasir: ubah nama, reset password, aktif/nonaktif, riwayat login (CSH-01–03). */
 export default function CashierDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { value: active, error: outletError, retry } = useOutlets("ACTIVE");
+  const [moving, setMoving] = useState(false);
+  const [target, setTarget] = useState<string | null>(null);
   const [cashier, setCashier] = useState<Cashier>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -100,6 +106,7 @@ export default function CashierDetail() {
         <AppText variant="h1">{cashier.name}</AppText>
       </View>
       <Card>
+        <InfoRow label="Outlet" value={cashier.outlet ? `${cashier.outlet.name} (${cashier.outlet.code})` : "—"} />
         <InfoRow label="Username" value={cashier.username} />
         <InfoRow label="Login terakhir" value={cashier.lastLoginAt ? dateTime(cashier.lastLoginAt) : "Belum pernah"} />
         <InfoRow label="Dibuat" value={cashier.createdAt ? dateTime(cashier.createdAt) : "—"} last />
@@ -108,6 +115,7 @@ export default function CashierDetail() {
       <View style={{ gap: 8 }}>
         <Button title="Ubah nama" variant="outline" icon="edit" disabled={busy}
           onPress={() => { setName(cashier.name); setNameError(""); setRenaming(true); }} />
+        <Button title="Pindah outlet" variant="outline" disabled={busy} onPress={() => { setTarget(null); setMoving(true); }} />
         <Button title="Reset password" variant="outline" icon="lock" disabled={busy} onPress={reset} testID="btn-cashier-reset" />
         <Button title={cashier.active ? "Nonaktifkan kasir" : "Aktifkan kembali"} variant={cashier.active ? "danger" : "primary"}
           loading={busy} onPress={toggle} testID="btn-cashier-toggle" />
@@ -131,6 +139,20 @@ export default function CashierDetail() {
         <TextField label="Nama kasir" value={name} onChangeText={(v) => { setName(v); setNameError(""); }} error={nameError || undefined} maxLength={50} autoFocus />
         <AppText variant="caption" color={colors.muted}>Username tidak berubah.</AppText>
         <Button title="Simpan" loading={busy} onPress={() => void rename()} />
+      </BottomSheet>
+
+      <BottomSheet visible={moving} onClose={() => { if (!busy) setMoving(false); }} title="Pindah outlet">
+        <OutletSelect inline items={active?.filter((outlet) => outlet.id !== cashier.outlet?.id)} value={target}
+          onChange={setTarget} error={outletError} retry={retry} disabled={busy} />
+        <AppText variant="caption">Kasir harus masuk kembali dengan kode outlet baru.</AppText>
+        <Button title="Pindahkan kasir" disabled={!target || busy} onPress={() => {
+          if (!target) return;
+          void run(async () => {
+            setCashier(await cashiers.move(id, target));
+            useOutletStore.getState().invalidate();
+            setMoving(false);
+          }, "Gagal memindahkan kasir");
+        }} />
       </BottomSheet>
 
       <PasswordReveal visible={password !== undefined} onClose={() => setPassword(undefined)} title="Password baru kasir"

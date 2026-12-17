@@ -15,7 +15,8 @@ components:
       type: string
       description: >-
         Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
-        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+        onboarding dan tidak menerima settlement; login nasabah tidak
+        terpengaruh (SIM-03 v2.2).
       enum:
         - ACTIVE
         - INACTIVE
@@ -24,6 +25,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

@@ -24,14 +24,23 @@ components:
           description: Nominal rupiah bulat (BC-15/37).
         note:
           type: string
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet penerima (BC-48). Kosong = outlet utama. Outlet INACTIVE →
+            409 OUTLET_INACTIVE.
       x-apidog-orders:
         - amount
         - note
+        - outletId
       x-apidog-folder: ''
   securitySchemes: {}
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

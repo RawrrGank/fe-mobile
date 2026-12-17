@@ -17,6 +17,8 @@ components:
         - name
         - username
         - password
+        - nik
+        - address
       additionalProperties: false
       properties:
         name:
@@ -45,6 +47,18 @@ components:
           description: >-
             Nomor HP yang terdaftar di rekening (format 08…), dicocokkan saat
             cek rekening sebelum registrasi (ONB-13). Disarankan diisi.
+        nik:
+          type: string
+          pattern: ^[0-9]{16}$
+          description: >-
+            NIK KTP nasabah; unik antar-nasabah (409 NIK_ALREADY_USED). Saat
+            OWNER menyimpan rekening ini di onboarding, nama, NIK, dan alamat
+            pemilik diisi otomatis dari rekening (ONB-12).
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Alamat sesuai KTP nasabah.
         initialBalance:
           type: integer
           minimum: 0
@@ -57,12 +71,16 @@ components:
         - password
         - accountNumber
         - phone
+        - nik
+        - address
         - initialBalance
       x-apidog-folder: ''
   securitySchemes: {}
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

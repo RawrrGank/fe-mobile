@@ -116,7 +116,10 @@ components:
       x-apidog-folder: ''
     ApplicationOwnerData:
       type: object
-      description: Data pemilik (NIK dimasking pada respons; BC-32).
+      description: >-
+        Data pemilik (NIK dimasking pada respons; BC-32). Diisi otomatis dari
+        rekening simulasi wondr saat `bankAccount.accountNumber` disimpan
+        (ONB-12), sehingga klien tidak wajib mengirimnya.
       properties:
         name:
           type: string
@@ -138,6 +141,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

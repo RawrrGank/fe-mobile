@@ -2,6 +2,8 @@
 
 Status per 16 Desember 2026. Kontrak acuan ada di [OpenAPI Apidog](apidog/wondr-merchant-api.md). Matriks pengerjaan dan hasil regresi ada di [audit integrasi](frontend-integration-audit.md).
 
+Kebutuhan untuk halaman Dashboard analytics dicatat terpisah di [Kebutuhan Backend: Dashboard Analytics Mobile](dashboard-analytics-backend-gaps.md).
+
 | Status | Alur yang terdampak | Gap dan keputusan yang dibutuhkan |
 | --- | --- | --- |
 | Menunggu backend | Uji end-to-end Register, draft KYC/KYB, OTP, pembayaran, settlement dan POS | Per 16 Desember 2026, akun demo OWNER berhasil login; `/auth/me`, `/merchant`, `/settlements/upcoming`, dan `/onboarding/application` terautentikasi membalas 200. Akun sudah ACTIVE dan pengajuan APPROVED, sehingga tidak tersedia draft untuk menguji unggah atau revisi tanpa mengubah data akun. Backend/PM perlu menyediakan akun draft khusus atau reset fixture, kotak masuk OTP, rekening simulasi dengan variasi ONB-12/13, dan simulator/backoffice untuk pembayaran serta keputusan pengajuan/settlement. |

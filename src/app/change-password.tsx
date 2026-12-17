@@ -68,10 +68,10 @@ export default function ChangePassword() {
       <TextField label={forced ? "Password awal" : "Password lama"} value={oldPassword} onChangeText={setOld}
         error={errors.oldPassword || undefined} password autoComplete="current-password" />
       <TextField label="Password baru" value={next} onChangeText={setNext} error={errors.newPassword || undefined}
-        password autoComplete="new-password" maxLength={12} />
+        password autoComplete="new-password" />
       <PasswordRules value={next} />
       <TextField label="Konfirmasi password baru" value={confirm} onChangeText={setConfirm} error={errors.confirm}
-        password autoComplete="new-password" maxLength={12} />
+        password autoComplete="new-password" />
     </Screen>
   );
 }

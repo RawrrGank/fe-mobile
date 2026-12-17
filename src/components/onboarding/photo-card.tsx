@@ -1,5 +1,8 @@
 import { Image } from "expo-image";
+import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
+import type { ReactNode } from "react";
 import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { ShopPic } from "@/components/illustrations";
@@ -15,43 +18,79 @@ import type { Photo } from "@/types";
  */
 export function PhotoCard({
   title,
+  children,
   hint,
   showExamples,
+  useFrontCamera,
   photo,
   error,
   fixRequired,
   onChange,
+  onRemove,
   testKey,
+  disabled,
 }: {
   title: string;
+  children?: ReactNode;
   hint: string;
   showExamples: boolean;
+  useFrontCamera?: boolean;
   photo?: Photo;
   error?: string;
   /** reviewer asked for a new photo → show the "take photo" state even if one exists */
   fixRequired?: boolean;
   onChange: (photo: Photo) => void;
+  onRemove?: () => void;
   testKey?: string;
+  disabled?: boolean;
 }) {
   async function pick(source: "CAMERA" | "GALLERY") {
-    const perm =
-      source === "CAMERA" ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert("Izin dibutuhkan", source === "CAMERA" ? "Izinkan akses kamera untuk mengambil foto." : "Izinkan akses galeri.", [
-        { text: "Batal", style: "cancel" },
-        { text: "Buka Pengaturan", onPress: () => Linking.openSettings() },
-      ]);
+    try {
+      if (source === "CAMERA") {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert("Izin kamera dibutuhkan", "Izinkan akses kamera untuk mengambil foto.", [
+            { text: "Batal", style: "cancel" },
+            { text: "Buka Pengaturan", onPress: () => Linking.openSettings() },
+          ]);
+          return;
+        }
+      }
+      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7, exif: false, cameraType: useFrontCamera ? ImagePicker.CameraType.front : ImagePicker.CameraType.back, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible };
+      const result = source === "CAMERA"
+        ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      const size = asset.fileSize ?? asset.file?.size;
+      onPick(asset.uri, asset.fileName ?? "foto.jpg", size, asset.mimeType);
+    } catch (failure) {
+      Alert.alert("Gagal memilih foto", failure instanceof Error ? failure.message : "Coba lagi.");
+    }
+  }
+
+  function onPick(uri: string, fileName: string, reportedSize?: number, mimeType?: string | null) {
+    const sizeBytes = reportedSize ?? new File(uri).size;
+    if (!sizeBytes || sizeBytes > MAX_UPLOAD_BYTES) {
+      Alert.alert("Berkas tidak dapat dipakai", "Pilih berkas JPG, PNG, atau PDF dengan ukuran maksimal 5 MB.");
       return;
     }
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7, exif: false };
-    const res = source === "CAMERA" ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    const asset = res.canceled ? null : res.assets[0];
-    if (!asset) return;
-    if (asset.fileSize && asset.fileSize > MAX_UPLOAD_BYTES) {
-      Alert.alert("Foto terlalu besar", "Ukuran foto lebih dari 5 MB. Ambil ulang ya.");
+    const mime = mimeType || (/\.png$/i.test(fileName) ? "image/png" : /\.pdf$/i.test(fileName) ? "application/pdf" : /\.jpe?g$/i.test(fileName) ? "image/jpeg" : "");
+    if (!["image/jpeg", "image/png", "application/pdf"].includes(mime)) {
+      Alert.alert("Format berkas tidak didukung", "Pilih berkas JPG, PNG, atau PDF.");
       return;
     }
-    onChange({ uri: asset.uri, fileName: asset.fileName ?? "foto.jpg", sizeBytes: asset.fileSize ?? 1_887_436, mimeType: asset.mimeType ?? undefined });
+    onChange({ uri, fileName, sizeBytes, mimeType: mime });
+  }
+
+  async function pickPdf() {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: "application/pdf", copyToCacheDirectory: true });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      onPick(asset.uri, asset.name, asset.size ?? asset.file?.size, asset.mimeType);
+    } catch (failure) {
+      Alert.alert("Gagal memilih dokumen", failure instanceof Error ? failure.message : "Coba lagi.");
+    }
   }
 
   const done = !!photo && !fixRequired;
@@ -61,10 +100,11 @@ export function PhotoCard({
       <AppText variant="bodyStrong" weight="bold">
         {title}
       </AppText>
+      {children}
 
       {done ? (
         <View style={styles.done}>
-          {photo!.uri ? <Image source={{ uri: photo!.uri }} style={styles.thumb} contentFit="cover" /> : <ShopPic width={64} height={72} />}
+          {photo!.uri && photo!.mimeType !== "application/pdf" ? <Image source={{ uri: photo!.uri }} style={styles.thumb} contentFit="cover" /> : <ShopPic width={64} height={72} />}
           <View style={{ flex: 1 }}>
             <AppText variant="bodyStrong" numberOfLines={1}>
               {photo!.fileName}
@@ -73,7 +113,6 @@ export function PhotoCard({
               {fileSize(photo!.sizeBytes)} · tersimpan
             </AppText>
           </View>
-          <Button title="Ulangi" variant="link" onPress={() => pick("CAMERA")} />
         </View>
       ) : (
         <>
@@ -86,9 +125,14 @@ export function PhotoCard({
           <AppText variant="small" color={colors.muted}>
             {hint}
           </AppText>
-          <Button title="Ambil Foto" icon="cam" size="sm" onPress={() => pick("CAMERA")} testID={`btn-photo-${testKey}`} />
-          <View style={{ alignItems: "center" }}>
+        </>
+      )}
+      <Button title={done ? "Ambil ulang foto" : "Ambil Foto"} disabled={disabled}
+        icon="cam" size="sm" onPress={() => pick("CAMERA")} testID={`btn-photo-${testKey}`} />
+      <View style={styles.options}>
+        <View style={{ alignItems: "center" }}>
             <Pressable
+              disabled={disabled}
               onPress={() => pick("GALLERY")}
               style={styles.gi}
               accessibilityRole="button"
@@ -98,8 +142,10 @@ export function PhotoCard({
               <Icon name="file" size={18} color={colors.tealDark} />
             </Pressable>
           </View>
-        </>
-      )}
+        <Button title="Pilih PDF" variant="link" disabled={disabled} onPress={pickPdf} />
+      </View>
+
+      {done && onRemove ? <Button title="Hapus pilihan" disabled={disabled} variant="link" onPress={onRemove} /> : null}
 
       {error ? (
         <AppText variant="caption" color={colors.danger}>
@@ -138,6 +184,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  options: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 12 },
   gi: {
     width: 44,
     height: 40,

@@ -1,7 +1,10 @@
+import { fetch as expoFetch } from "expo/fetch";
 import Constants from "expo-constants";
 
 const config = Constants.expoConfig?.extra;
-export const useMock = config?.useMock !== false;
+export const useMock = typeof config?.useMock === "boolean"
+  ? config.useMock
+  : process.env.EXPO_PUBLIC_USE_MOCK !== "false";
 
 export type FieldError = { field: string; code: string; message: string };
 
@@ -25,14 +28,15 @@ export async function http<T>(path: string, options: {
   token?: string;
   form?: FormData;
 } = {}): Promise<T> {
-  const base = config?.apiBaseUrl;
+  const base = config?.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL;
   // TODO(BE): isi URL lingkungan backend melalui EXPO_PUBLIC_API_BASE_URL.
   if (typeof base !== "string" || !base.trim()) throw new Error("URL API belum dikonfigurasi.");
 
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   if (options.body) headers["Content-Type"] = "application/json";
-  const response = await fetch(`${base.trim().replace(/\/+$/, "")}${path}`, {
+  const send = options.form ? expoFetch : fetch;
+  const response = await send(`${base.trim().replace(/\/+$/, "")}${path}`, {
     method: options.method,
     headers,
     body: options.form ?? (options.body ? JSON.stringify(options.body) : undefined),

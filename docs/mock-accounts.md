@@ -21,5 +21,5 @@ Berlaku saat `EXPO_PUBLIC_USE_MOCK=true`. Semua nilai di bawah adalah data demo,
 - Lupa password Pemilik memakai OTP demo `123456` yang berlaku 15 menit dan sekali pakai untuk setiap permintaan. Password hasil reset juga dipakai saat login berikutnya.
 - Lima percobaan login salah berturut-turut mengunci akun demo selama 15 menit. Reset password Pemilik atau reset oleh Pemilik untuk akun Kasir membuka kunci di mode mock.
 - Menonaktifkan POS menonaktifkan semua kasir. Setelah POS diaktifkan lagi, aktifkan kasirnya dari menu Akun Kasir.
-- Register mock menerima kode OTP 6 digit apa saja.
+- Register mock menerima kode OTP 6 digit apa saja. Nomor rekening `0000000000` menyimulasikan rekening tidak ditemukan, `0000000001` rekening sudah terpakai, dan `0000000002` rekening tanpa HP terdaftar.
 - QR di mode demo tidak menerima pembayaran sungguhan. Gunakan tombol "Simulasikan pembayaran".

@@ -44,6 +44,11 @@ export const colors = {
   infoBg: "#DDF6F5",
   promoBg: "#FFF6EE",
   promoBorder: "#F7D9C0",
+  // storefront scene on the application status screen
+  sceneTeal: "#22B5B0",
+  sceneLime: "#BCCB32",
+  sceneGray: "#C3D0CE",
+  sceneGlass: "#2A8A85",
   overlay: "rgba(18,48,45,0.45)",
 } as const;
 

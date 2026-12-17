@@ -4,11 +4,12 @@ import { Alert, View } from "react-native";
 
 import { CartLines } from "@/components/pos/cart-lines";
 import { AppText, BottomSheet, Button, Card, Chip, InfoRow, Notice, Screen, TextField } from "@/components/ui";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { errorMessage } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
 import { discountAmount, orders, type CartLine } from "@/services/orders";
-import { MAX_QRIS_AMOUNT } from "@/services/payments";
+import { DEFAULT_QRIS_LIMITS, payments } from "@/services/payments";
 import { cartTotals, useCart } from "@/store/cart-store";
 import { colors, fonts } from "@/theme";
 
@@ -101,7 +102,9 @@ export default function Checkout() {
   };
 
   const tooBig = cut > 0 && discount?.type === "NOMINAL" && discount.value > gross;
-  const qrisDisabled = total < 1 || total > MAX_QRIS_AMOUNT;
+  const { value: limits } = usePaymentRequest(payments.limits);
+  const { min, max } = limits ?? DEFAULT_QRIS_LIMITS;
+  const qrisDisabled = total < min || total > max;
   const cashValue = Number(cash);
 
   return (
@@ -150,7 +153,8 @@ export default function Checkout() {
         <InfoRow label="Total" value={<AppText style={{ fontFamily: fonts.extrabold, fontSize: 18 }}>{rupiah(total)}</AppText>} last />
       </Card>
       {count && total < 1 ? <AppText variant="caption" color={colors.muted}>Total Rp0 hanya bisa diselesaikan dengan tunai.</AppText> : null}
-      {total > MAX_QRIS_AMOUNT ? <AppText variant="caption" color={colors.danger}>QRIS maksimal {rupiah(MAX_QRIS_AMOUNT)} per transaksi.</AppText> : null}
+      {total > 0 && total < min ? <AppText variant="caption" color={colors.danger}>QRIS minimal {rupiah(min)} per transaksi.</AppText> : null}
+      {total > max ? <AppText variant="caption" color={colors.danger}>QRIS maksimal {rupiah(max)} per transaksi.</AppText> : null}
 
       <BottomSheet visible={cashOpen} onClose={() => setCashOpen(false)} title={`Bayar tunai · ${rupiah(total)}`}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

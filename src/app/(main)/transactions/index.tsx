@@ -2,22 +2,26 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 
-import { AppText, Button, EmptyState, Screen } from "@/components/ui";
+import { AppText, Button, EmptyState, Screen, SelectField } from "@/components/ui";
+import { RANGE_OPTIONS, wibRange, type RangeKey } from "@/lib/date-range";
 import { dateLong, rupiah, wibDay } from "@/lib/format";
-import { payments, sourceLabel, type PaymentDetail, type Source } from "@/services/payments";
+import { payments, sourceLabel, statusLabel, type PaymentDetail, type Source, type Status } from "@/services/payments";
 import { colors } from "@/theme";
 
 export default function Transactions() {
   const [source, setSource] = useState<Source>();
-  const [todayOnly, setTodayOnly] = useState(false);
+  const [status, setStatus] = useState<Status>("SUCCESS");
+  const [period, setPeriod] = useState<RangeKey | "all">("all");
   const [today, setToday] = useState(() => wibDay(new Date()));
-
   useEffect(() => {
+    if (period === "all") return;
     const timer = setInterval(() => setToday(wibDay(new Date())), 1000);
     return () => clearInterval(timer);
-  }, []);
-
-  const date = todayOnly ? today : undefined;
+  }, [period]);
+  const range: { dateFrom?: string; dateTo?: string } = period === "all"
+    ? {}
+    : wibRange(period, new Date(`${today}T00:00:00+07:00`));
+  const { dateFrom, dateTo } = range;
   return (
     <Screen title="Riwayat Transaksi" scroll={false} back={() => {
       if (router.canGoBack()) router.back();
@@ -31,14 +35,22 @@ export default function Transactions() {
           </Pressable>
         ))}
       </View>
-      <Button title={todayOnly ? "Hari ini (WIB) · Tampilkan semua tanggal" : "Filter hari ini (WIB)"}
-        size="sm" variant="outline" onPress={() => { setToday(wibDay(new Date())); setTodayOnly(!todayOnly); }} />
-      <TransactionList key={`${source ?? "all"}:${date ?? "all"}`} source={source} date={date} />
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <SelectField label="Status" value={status} options={Object.entries(statusLabel).map(([value, label]) => ({ value, label }))}
+            onChange={(value) => setStatus(value as Status)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <SelectField label="Periode (WIB)" value={period} options={[{ value: "all", label: "Semua tanggal" }, ...RANGE_OPTIONS]}
+            onChange={(value) => { setToday(wibDay(new Date())); setPeriod(value as RangeKey | "all"); }} />
+        </View>
+      </View>
+      <TransactionList key={`${source}:${status}:${dateFrom}:${dateTo}`} source={source} status={status} dateFrom={dateFrom} dateTo={dateTo} />
     </Screen>
   );
 }
 
-function TransactionList({ source, date }: { source?: Source; date?: string }) {
+function TransactionList({ source, status, dateFrom, dateTo }: { source?: Source; status: Status; dateFrom?: string; dateTo?: string }) {
   const [items, setItems] = useState<PaymentDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -56,7 +68,7 @@ function TransactionList({ source, date }: { source?: Source; date?: string }) {
     setLoading(true);
     setError("");
     try {
-      const result = await payments.list({ page: next, date, source });
+      const result = await payments.list({ page: next, dateFrom, dateTo, status, source });
       if (id !== pending.id) return;
       setItems((current) => {
         const merged = new Map((next === 1 ? [] : current).map((item) => [item.id, item]));
@@ -73,7 +85,7 @@ function TransactionList({ source, date }: { source?: Source; date?: string }) {
         setLoading(false);
       }
     }
-  }, [date, source]);
+  }, [dateFrom, dateTo, status, source]);
 
   useEffect(() => {
     const pending = request.current;
@@ -100,12 +112,12 @@ function TransactionList({ source, date }: { source?: Source; date?: string }) {
           })}>
           <View style={{ flex: 1 }}>
             <AppText variant="bodyStrong">{sourceLabel[item.source]}</AppText>
-            <AppText variant="caption" color={colors.muted}>{dateLong(item.createdAt, "Asia/Jakarta")} · {item.method}</AppText>
+            <AppText variant="caption" color={colors.muted}>{dateLong(item.createdAt, "Asia/Jakarta")} · {statusLabel[item.status]}</AppText>
           </View>
           <AppText variant="bodyStrong">{rupiah(item.amount)}</AppText>
         </Pressable>
       )}
-      ListEmptyComponent={!loading && !error ? <EmptyState title="Belum ada transaksi berhasil" /> : undefined}
+      ListEmptyComponent={!loading && !error ? <EmptyState title="Belum ada transaksi untuk filter ini" /> : undefined}
       ListFooterComponent={
         <View style={{ gap: 8, paddingVertical: 12 }}>
           {loading ? <ActivityIndicator color={colors.tealDark} /> : null}

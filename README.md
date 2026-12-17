@@ -29,6 +29,36 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Menjalankan emulator Android dari command line
+
+Panduan ini memakai lokasi Android SDK bawaan di macOS dan AVD `Pixel_4_API_35` yang sudah dibuat. Untuk melihat nama AVD yang tersedia, jalankan `"$HOME/Library/Android/sdk/emulator/emulator" -list-avds`.
+
+1. Di terminal pertama, nyalakan emulator dan tunggu sampai layar utama Android muncul. Jika emulator sudah aktif, lanjut ke langkah berikutnya.
+
+   ```bash
+   "$HOME/Library/Android/sdk/emulator/emulator" -avd Pixel_4_API_35
+   ```
+
+2. Pastikan `.env` berisi `EXPO_PUBLIC_API_BASE_URL` dengan URL backend lengkap, termasuk prefix API yang berlaku. Di terminal kedua, dari root repo, jalankan Metro dan buka aplikasi di Expo Go dengan API asli.
+
+   ```bash
+   "$HOME/Library/Android/sdk/platform-tools/adb" wait-for-device
+   EXPO_PUBLIC_USE_MOCK=false npm run android
+   ```
+
+   Jika Metro masih berjalan dalam mode mock, hentikan Metro dengan **Ctrl+C** sebelum menjalankan perintah di atas.
+
+### Menghentikan emulator
+
+Tekan **Ctrl+C** di terminal yang menjalankan emulator. Jika terminal itu sudah tertutup atau muncul pesan `Another emulator instance is running`, lihat ID emulator aktif dan hentikan instance tersebut.
+
+```bash
+"$HOME/Library/Android/sdk/platform-tools/adb" devices
+"$HOME/Library/Android/sdk/platform-tools/adb" -s emulator-5554 emu kill
+```
+
+Ganti `emulator-5554` jika daftar perangkat menampilkan ID lain. Tunggu hingga ID emulator hilang dari daftar sebelum menjalankannya kembali.
+
 ## Get a fresh project
 
 When you're ready, run:

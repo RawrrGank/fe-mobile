@@ -8,18 +8,20 @@ import { Button } from "../atoms/button";
 import { Icon, type IconName } from "../atoms/icon";
 
 /** Filter chip (prototype `.chip`). */
-export function Chip({ label, selected, onPress, disabled }: { label: string; selected?: boolean; onPress: () => void; disabled?: boolean }) {
+export function Chip({ label, selected, onPress, disabled, dropdown, testID }: { label: string; selected?: boolean; onPress: () => void; disabled?: boolean; dropdown?: boolean; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
-      style={[styles.chip, selected && styles.chipOn, disabled && { opacity: 0.5 }]}
+      testID={testID}
+      style={[styles.chip, dropdown && styles.chipDrop, selected && styles.chipOn, disabled && { opacity: 0.5 }]}
     >
-      <AppText style={{ fontFamily: selected ? fonts.bold : fonts.semibold, fontSize: 13 }} color={selected ? colors.limeInk : colors.ink}>
+      <AppText style={{ fontFamily: selected ? fonts.bold : fonts.semibold, fontSize: 13, flexShrink: 1 }} color={colors.ink}>
         {label}
       </AppText>
+      {dropdown ? <Icon name="down" size={16} color={colors.ink} /> : null}
     </Pressable>
   );
 }
@@ -172,6 +174,7 @@ export function Stepper({ value, onDec, onInc, incDisabled, label }: { value: nu
 const styles = StyleSheet.create({
   wrappedChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, flexShrink: 0 },
   chip: { minHeight: 44, maxWidth: "100%", paddingVertical: 6, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, justifyContent: "center", backgroundColor: colors.white },
+  chipDrop: { flexDirection: "row", alignItems: "center", gap: 4 },
   chipOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
   av: { width: 38, height: 38, borderRadius: 11, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },

@@ -24,6 +24,12 @@ export async function kasirSummary(cashier: boolean, outletId?: string) {
     if (page >= result.meta.totalPages) break;
   }
 
+  // Menunggu bayar: order QRIS berstatus PENDING hari ini. Memakai filter `status` + tanggal yang
+  // sudah dikenal GET /pos/orders dan hanya membaca `meta.total` (tanpa memuat semua halaman).
+  // Bila gagal, jumlahnya disembunyikan (undefined) tanpa menggagalkan ringkasan.
+  const pending = await orders.list({ outletId, status: "PENDING", dateFrom: date, dateTo: date, page: 1 })
+    .then((result) => result.meta.total).catch(() => undefined);
+
   if (useMock && mine) {
     for (const payment of mockManualPaymentsToday(date, outletId)) {
       today.count += 1;
@@ -33,5 +39,5 @@ export async function kasirSummary(cashier: boolean, outletId?: string) {
     }
   }
 
-  return { today, mine };
+  return { today, mine, pending };
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button, Card, SelectField, TextField } from "@/components/ui";
+import { BottomSheet, Button, Card, Chip, SelectField, SheetOption, TextField } from "@/components/ui";
 import { RANGE_OPTIONS, rangeLabel, type RangeKey } from "@/lib/date-range";
 import { ddmmyyyyToIso, isoToDdmmyyyy, maskDate, wibDay } from "@/lib/format";
 
@@ -29,11 +29,14 @@ function sixMonthsFrom(iso: string) {
   return date.toISOString().slice(0, 10);
 }
 
-export function OrderDateFilter({ value, onChange }: {
+export function OrderDateFilter({ value, onChange, chip }: {
   value: OrderDateFilterValue;
   onChange: (value: OrderDateFilterValue) => void;
+  /** gaya chip lime dengan panah ("Hari ini ▾") yang membuka sheet pilihan (template-ui) */
+  chip?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [errors, setErrors] = useState<{ from?: string; to?: string }>({});
@@ -41,6 +44,7 @@ export function OrderDateFilter({ value, onChange }: {
   const choice = typeof value === "string" ? value : "custom";
 
   function choose(next: string) {
+    if (chip && next !== "custom") setOpen(false);
     setEditing(next === "custom");
     if (next === "custom") {
       const today = wibDay(new Date());
@@ -71,6 +75,27 @@ export function OrderDateFilter({ value, onChange }: {
     }
     onChange({ dateFrom, dateTo });
     setEditing(false);
+    setOpen(false);
+  }
+
+  if (chip) {
+    const label = custom ? rangeLabel(custom) : options.find((option) => option.value === choice)?.label ?? "Hari ini";
+    return <>
+      <Chip dropdown selected label={label} onPress={() => setOpen(true)} testID="chip-date-filter" />
+      <BottomSheet visible={open} onClose={() => { setOpen(false); setEditing(false); }} title="Tanggal transaksi">
+        {editing ? <>
+          <TextField label="Tanggal awal (DD/MM/YYYY)" value={from} keyboardType="number-pad" error={errors.from}
+            onChangeText={(text) => { setFrom(maskDate(text)); setErrors({}); }} />
+          <TextField label="Tanggal akhir (DD/MM/YYYY)" value={to} keyboardType="number-pad" error={errors.to}
+            onChangeText={(text) => { setTo(maskDate(text)); setErrors({}); }} />
+          <Button title="Terapkan tanggal" onPress={apply} />
+          <Button title="Batal" variant="outline" onPress={() => setEditing(false)} />
+        </> : options.map((option) => (
+          <SheetOption key={option.value} label={option.value === "custom" && custom ? rangeLabel(custom) : option.label}
+            selected={option.value === choice} onPress={() => choose(option.value)} />
+        ))}
+      </BottomSheet>
+    </>;
   }
 
   return <>

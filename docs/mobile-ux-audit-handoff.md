@@ -179,10 +179,9 @@ Jika agen lain mengubah tiga prioritas, artefak mengikuti laporan terbaru.
 
 ## Catatan serah terima
 
-Diisi agen yang melanjutkan:
-
-- Tanggal dan agen:
-- Yang selesai:
-- Perubahan pada tiga prioritas atau temuan T-1 sampai T-17, beserta alasannya:
-- Yang tidak bisa diverifikasi:
-- Hasil lint dan type-check:
+- **Tanggal dan agen** — 18 Desember 2026, Codex.
+- **Yang selesai** — [Laporan audit](mobile-ux-audit.md) berisi inventaris dan rating per layar/kondisi, bukti perangkat 16 Desember, telaah kode terkini, rasio kontras, hasil pencarian panduan UX, pencocokan PRD/Apidog, serta keputusan PM/backend. T-18 sampai T-25 ditambahkan berdasarkan telaah kode, termasuk perhitungan kontras. Rute M10 dicantumkan karena sudah ada pada kode terkini. Detail pembayaran mendokumentasikan `validityPeriod` yang boleh kosong. `qrString` tidak tercantum pada detail PENDING, sehingga pemulihan QR perlu keputusan kontrak.
+- **Tiga prioritas dan T-1 sampai T-17** — Urutan tetap QR dinamis, pemulihan pendaftaran, lalu Kasir. T-8 dicantumkan pada prioritas pertama sesuai rencana artefak. Semua ID dan hasil perangkat dipertahankan. T-1 kini merujuk pada hasil telaah kontrak. T-2, T-3, T-4, T-10, T-13 dan T-14 diberi konteks batas uji atau keadaan kode terbaru. Untuk T-6, laporan menetapkan hasil navigasi yang diharapkan agar implementasi dapat dipilih saat perbaikan. Untuk T-7, konfirmasi difokuskan pada keranjang berisi agar pergantian kasir tetap cepat.
+- **Yang belum terverifikasi** — Back Android setelah submit berisi data, unggah sampai pengajuan/revisi selesai, pemulihan akun lengkap, QR pemilik sampai bayar/batal/kedaluwarsa, refund selesai, dan foto produk versi terbaru. Uji perangkat 16 Desember tidak diulang. M10 diinventarisasi dari kode dan audit terpisah. iOS, tablet, TalkBack, audio, FCM, dan backend asli berada di luar bukti sesi ini.
+- **Lint dan type-check** — `EXPO_NO_DOTENV=1 EXPO_OFFLINE=1 npx expo lint` dan `npx tsc --noEmit` lulus pada 18 Desember 2026, keduanya kode keluar 0.
+- **Untuk tahap artefak** — Gunakan tiga prioritas di laporan dan petakan ke tangkapan layar pada tabel bukti di atas. Tambahkan tautan dua arah setelah artefak terbit.

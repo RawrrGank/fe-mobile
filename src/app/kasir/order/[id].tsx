@@ -180,7 +180,8 @@ export default function OrderDetail() {
         ) : !pending ? (
           <>
             {done ? <Button title="Bagikan struk" icon="share" variant="outline" disabled={busy} onPress={() => void share()} testID="btn-order-share" /> : null}
-            <Button title="Transaksi baru" onPress={() => router.replace("/kasir")} />
+            {/* T-6: kembali ke katalog yang sama (bukan instance baru) agar tombol X Pemilik tetap sekali ketuk. */}
+            <Button title="Transaksi baru" onPress={() => router.dismissTo({ pathname: "/kasir", params: { view: "catalog", t: String(Date.now()) } })} testID="btn-new-transaction" />
           </>
         ) : undefined
       }

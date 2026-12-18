@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beranda Pemilik · Arah A · wondr merchant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E4EBEA;color:#12302D;font:14px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;justify-content:center;padding:24px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+button:disabled{cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0F7F7A;outline-offset:2px}
+.panel{width:260px;background:#fff;border:1px solid #D2DDDB;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font-size:15px}
+.panel p{margin:0;font-size:12px;color:#4E605E}
+.panel label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;min-height:32px}
+.panel select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid #7F9592;border-radius:8px;background:#fff;color:#12302D}
+.panel input[type=checkbox]{width:20px;height:20px;accent-color:#0F7F7A}
+#phone{width:390px;height:844px;display:flex;flex-direction:column;background:#fff;line-height:1.4;overflow:hidden;position:relative;border-radius:28px;border:1px solid #B9C8C6;box-shadow:0 12px 40px rgba(18,48,45,.18);flex-shrink:0}
+.sc{scrollbar-width:none}.sc::-webkit-scrollbar{width:0}
+.q1{background:#12302D}.q0{background:#fff}
+.blk{display:block}
+@media (max-width:440px){body{padding:0}#phone{width:100vw;height:100vh;border-radius:0;border:0}.panel{width:100%;margin:12px}}
+</style>
+</head>
+<body>
+
+<aside class="panel" aria-label="Kondisi demo">
+  <h2>Kondisi demo</h2>
+  <p>Ubah kondisi untuk mencoba Beranda. Data outlet fiktif.</p>
+  <label>Ukuran huruf
+    <select id="cfg-skala"><option value="16">1,0×</option><option value="24">1,5×</option></select>
+  </label>
+  <label>Jumlah outlet
+    <select id="cfg-outlet"><option value="3">3 outlet</option><option value="1">1 outlet</option></select>
+  </label>
+  <label>POS aktif <input type="checkbox" id="cfg-pos"></label>
+  <label>Ditangguhkan <input type="checkbox" id="cfg-susp"></label>
+  <label>Gagal muat <input type="checkbox" id="cfg-fail"></label>
+</aside>
+
+<main id="phone" aria-label="Prototipe Beranda Pemilik"></main>
+
+<script>
+(function () {
+  var DATA = {
+    tebet:   { id: 'tebet',   name: 'Kopi Senja – Tebet',   short: 'Tebet',   active: true,  nmid: 'ID1026318840921', today: 412000, count: 5, week: [160000, 350000, 300000, 170000, 290000, 180000, 412000], pend: 118200, mdr: 1200, acct: 'BNI •••• 4821', last: 131000, lastCount: 3 },
+    bintaro: { id: 'bintaro', name: 'Kopi Senja – Bintaro', short: 'Bintaro', active: true,  nmid: 'ID1026318840955', today: 237000, count: 3, week: [88000, 247000, 193000, 112000, 191000, 113000, 237000], pend: 68300, mdr: 700, acct: 'BNI •••• 7710', last: 74000, lastCount: 1 },
+    kemang:  { id: 'kemang',  name: 'Kopi Senja – Kemang',  short: 'Kemang',  active: false, nmid: 'ID1026318840987', today: 0, count: 0, week: [42000, 61000, 0, 0, 0, 0, 0], pend: 0, mdr: 0, acct: 'BNI •••• 3390', last: 0, lastCount: 0 }
+  };
+  var PAYS = [
+    ['tebet', '13.41', 'wondr by BNI', 'QRIS Statis', 22000], ['bintaro', '13.00', 'BCA mobile', 'Terima Pembayaran', 45000],
+    ['tebet', '12.19', 'GoPay', 'QRIS Statis', 18000], ['tebet', '11.38', 'OVO', 'Kasir', 120000],
+    ['bintaro', '10.57', 'DANA', 'QRIS Statis', 35000], ['tebet', '09.30', 'ShopeePay', 'Terima Pembayaran', 64000], ['bintaro', '08.42', 'LinkAja', 'Kasir', 57000]
+  ];
+  var DAYS = ['Sab', 'Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
+
+  var cfg = { fs: 16, multi: true, pos: false, susp: false, fail: false };
+  var s = { screen: 'home', tab: 'trx', sheet: null, outletId: 'all', qrKind: 'amount', qrOutlet: null, pickNote: '', hide: false, bar: null, amount: '', loading: false, recovered: false, toast: '', ph: null };
+  var t1, t2;
+
+  var phone = document.getElementById('phone');
+
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function rp(n) { return 'Rp' + Math.round(n).toLocaleString('id-ID'); }
+  function outlets() { return cfg.multi ? [DATA.tebet, DATA.bintaro, DATA.kemang] : [DATA.tebet]; }
+  function selected() { return cfg.multi ? (s.outletId === 'all' ? null : DATA[s.outletId]) : DATA.tebet; }
+  function set(o) { for (var k in o) s[k] = o[k]; render(); }
+  function flash(msg) { set({ toast: msg }); clearTimeout(t2); t2 = setTimeout(function () { set({ toast: '' }); }, 2400); }
+  function reload() { set({ loading: true }); clearTimeout(t1); t1 = setTimeout(function () { set({ loading: false }); }, 700); }
+  function showPh(title, part, note, back) { set({ screen: 'ph', sheet: null, ph: { title: title, part: part, note: note, back: back || 'home' } }); }
+  function go(kind, id) { set({ screen: kind === 'amount' ? 'amount' : 'static', qrOutlet: id, sheet: null, amount: (kind === 'amount' && s.screen === 'amount') ? s.amount : '' }); }
+
+  function openPay(kind, force) {
+    if (kind === 'amount' && cfg.susp) return;
+    var list = outlets();
+    var cand = kind === 'amount' ? list.filter(function (o) { return o.active; }) : list;
+    var sel = selected();
+    if (!force && sel && (kind === 'static' || sel.active)) return go(kind, sel.id);
+    if (!force && !sel && cand.length === 1) return go(kind, cand[0].id);
+    var note = kind === 'amount' ? 'Pembayaran tercatat di outlet yang dipilih. Outlet nonaktif tidak bisa membuat QR bernominal.' : 'Setiap outlet punya QR dan NMID sendiri.';
+    if (!force && sel && !sel.active) note = sel.short + ' sedang nonaktif. Pilih outlet aktif untuk membuat QR bernominal.';
+    set({ sheet: 'qrpick', qrKind: kind, pickNote: note });
+  }
+
+  function qrCells(seed) {
+    var h = 0, i, r, c, N = 25, out = [];
+    for (i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    function finder(r, c) {
+      var origins = [[0, 0], [0, N - 7], [N - 7, 0]];
+      for (var k = 0; k < 3; k++) {
+        var y = r - origins[k][0], x = c - origins[k][1];
+        if (y >= 0 && y < 7 && x >= 0 && x < 7) return (y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4)) ? 1 : 0;
+        if (y >= -1 && y <= 7 && x >= -1 && x <= 7) return 0;
+      }
+      return -1;
+    }
+    for (r = 0; r < N; r++) for (c = 0; c < N; c++) {
+      var f = finder(r, c);
+      if (f >= 0) { out.push('q' + f); continue; }
+      h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+      out.push((h >>> 16) % 2 ? 'q1' : 'q0');
+    }
+    return out;
+  }
+
+  /* ---------- aksi (delegasi klik) ---------- */
+  var ACTIONS = {
+    outletSheet: function () { set({ sheet: 'outlet' }); },
+    notif: function () { showPh('Notifikasi', 'Part 7B', 'Pusat notifikasi, status dibaca, dan tujuan saat dibuka.'); },
+    akun: function () { showPh('Akun', 'Part 7A', 'Profil usaha, keamanan, notifikasi pembayaran, dan keluar.'); },
+    mutasi: function () { showPh('Mutasi', 'Part 2', 'Semua pembayaran QRIS dengan filter outlet, status, dan sumber.'); },
+    settlementAll: function () { showPh('Riwayat settlement', 'Part 3', 'Jadwal, riwayat, dan detail pencairan per outlet.'); },
+    kelola: function () { showPh('Kelola outlet', 'Part 3', 'Tambah, ubah, rekening tujuan, dan riwayat perubahan outlet.'); },
+    posAktif: function () { showPh('Aktifkan POS', 'Part 4', 'Aktivasi modul Kasir sampai siap berjualan.'); },
+    shortcut: function (a) { var p = SHORTCUTS[+a]; showPh(p[1], p[2], p[3]); },
+    trx: function () { set({ tab: 'trx' }); },
+    sett: function () { set({ tab: 'set' }); },
+    hide: function () { set({ hide: !s.hide }); },
+    retry: function () { set({ recovered: true }); reload(); },
+    amount: function () { openPay('amount'); },
+    static: function () { openPay('static'); },
+    switchOutlet: function () { openPay(s.screen === 'amount' ? 'amount' : 'static', true); },
+    home: function () { set({ screen: 'home', sheet: null }); },
+    close: function () { set({ sheet: null }); },
+    schedule: function () { set({ sheet: 'schedule' }); },
+    bar: function (a) { var i = +a; set({ bar: s.bar === i ? null : i }); },
+    pay: function () { showPh('Detail transaksi', 'Part 2', 'Rincian pembayaran, outlet, sumber, dan status.'); },
+    key: function (k) {
+      if (k === 'del') return set({ amount: s.amount.slice(0, -1) });
+      var next = (s.amount + k).replace(/^0+/, '');
+      if (next.length <= 9) set({ amount: next });
+    },
+    createQr: function () {
+      var n = Number(s.amount || 0);
+      if (n >= 1000) showPh('QR aktif ' + rp(n), 'Part 2', 'Hitung mundur 15 menit, cek status, batalkan, dan membuka ulang dari Mutasi (T-1, T-8).', 'amount');
+    },
+    staticToAmount: function () { var qo = DATA[s.qrOutlet || 'tebet']; if (qo.active) go('amount', qo.id); else openPay('amount', true); },
+    save: function () { flash('QR ' + DATA[s.qrOutlet || 'tebet'].short + ' tersimpan di galeri (simulasi).'); },
+    share: function () { flash('Lembar bagikan terbuka (simulasi).'); },
+    phBack: function () { set({ screen: s.ph.back || 'home' }); },
+    pickOutlet: function (id) { set({ outletId: id, sheet: null, bar: null }); reload(); },
+    pickQr: function (id) { go(s.qrKind, id); }
+  };
+  var SHORTCUTS = [
+    ['Kasir', 'Mode Kasir', 'Part 5', 'Katalog, keranjang, dan checkout.'],
+    ['Produk', 'Produk', 'Part 4', 'Daftar, detail, foto, dan stok produk.'],
+    ['Laporan', 'Laporan penjualan', 'Part 6', 'Ringkasan penjualan POS per outlet.'],
+    ['Menu POS', 'Menu POS', 'Part 4', 'Produk, stok, kategori, dan akun kasir.']
+  ];
+  phone.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    var fn = ACTIONS[el.getAttribute('data-act')];
+    if (fn) fn(el.getAttribute('data-arg'));
+  });
+
+  /* ---------- potongan tampilan ---------- */
+  function b(act, arg) { return 'data-act="' + act + '"' + (arg != null ? ' data-arg="' + esc(arg) + '"' : ''); }
+  function svg(w, path, stroke, sw, extra) {
+    return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24" fill="none" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0' + (extra || '') + '">' + path + '</svg>';
+  }
+  var ICON = {
+    store: '<path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"></path>',
+    chevD: '<path d="M6 9l6 6 6-6"></path>',
+    chevR: '<path d="M9 6l6 6-6 6"></path>',
+    back: '<path d="M15 6l-6 6 6 6"></path>',
+    bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"></path><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"></path>',
+    user: '<circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path>',
+    eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle>',
+    eyeOff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.8 8.4 2 12 2 12s4 6 10 6a9.6 9.6 0 0 0 5.4-1.6"></path>',
+    info: '<circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h0"></path>'
+  };
+  function backHeader(act, title) {
+    return '<div style="display:flex;align-items:center;gap:4px;padding:16px 12px 8px 4px">' +
+      '<button ' + b(act) + ' aria-label="Kembali" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">' + svg(22, ICON.back, '#12302D', 2) + '</button>' +
+      '<h1 style="margin:0;font-size:1.0625em;font-weight:700">' + esc(title) + '</h1></div>';
+  }
+  function retryRow(text) {
+    return '<div role="alert" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.8125em;color:#9E2A20"><span style="flex:1 1 150px">' + text + '</span>' +
+      '<button ' + b('retry') + ' style="font-weight:700;color:#12302D;border:1.5px solid #12302D;border-radius:999px;padding:0 14px;min-height:36px">Coba lagi</button></div>';
+  }
+  function radio(on) { return '<span style="width:22px;height:22px;border-radius:50%;flex-shrink:0;box-sizing:border-box;' + (on ? 'border:7px solid #0F7F7A' : 'border:2px solid #7F9592') + '"></span>'; }
+  function slotChips() {
+    return ['08.00', '11.00', '14.00', '17.00', '20.00'].map(function (t, i) {
+      var label = i < 3 ? t + ' selesai' : i === 3 ? t + ' berikutnya' : t;
+      var st = 'font-size:.75em;font-weight:' + (i === 3 ? 700 : 600) + ';padding:4px 8px;border-radius:6px;' + (i === 3 ? 'background:#D7E84A;color:#2B3300' : i < 3 ? 'background:#E2F4EB;color:#0C7A52' : 'background:#F1F6F5;color:#4E605E');
+      return '<span style="' + st + '">' + label + '</span>';
+    }).join('');
+  }
+
+  /* ---------- layar ---------- */
+  function render() {
+    var scEl = phone.querySelector('.sc');
+    var keep = scEl ? scEl.scrollTop : 0;
+    var sameScreen = phone.getAttribute('data-screen') === s.screen + (s.screen === 'home' ? s.tab : '');
+
+    var list = outlets();
+    var sel = selected();
+    var scope = sel ? [sel] : list;
+    function sum(k) { return scope.reduce(function (a, o) { return a + o[k]; }, 0); }
+    var week = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return scope.reduce(function (a, o) { return a + o.week[i]; }, 0); });
+    function mask(t) { return s.hide ? 'Rp••••••' : t; }
+    var failed = cfg.fail && !s.recovered;
+    var vm = { loading: s.loading, failed: !s.loading && failed, data: !s.loading && !failed };
+    var count = sum('count'), pend = sum('pend');
+    var qo = DATA[s.qrOutlet || 'tebet'];
+
+    var html = '';
+    if (s.screen === 'home') html += home();
+    else if (s.screen === 'amount') html += amountScreen();
+    else if (s.screen === 'static') html += staticScreen();
+    else html += phScreen();
+    html += sheetHtml();
+    if (s.toast) html += '<div role="status" style="position:absolute;left:16px;right:16px;bottom:28px;background:#1F2D2B;color:#fff;border-radius:14px;padding:12px 14px;font-size:.8125em">' + esc(s.toast) + '</div>';
+
+    phone.style.fontSize = cfg.fs + 'px';
+    phone.setAttribute('data-screen', s.screen + (s.screen === 'home' ? s.tab : ''));
+    phone.innerHTML = html;
+    var nsc = phone.querySelector('.sc');
+    if (nsc && sameScreen) nsc.scrollTop = keep;
+
+    function home() {
+      var big = cfg.fs > 16;
+      var h = '';
+      h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:20px 16px 4px">' +
+        '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span style="font-weight:800;font-size:1.5em;color:#0F7F7A;letter-spacing:-.03em">wondr</span>' +
+        '<span style="font-size:.625em;font-weight:700;background:#D7E84A;color:#2B3300;padding:2px 6px;border-radius:5px">merchant</span></div>';
+      if (cfg.multi) {
+        h += '<button ' + b('outletSheet') + ' aria-label="Pilih outlet, sekarang ' + esc(sel ? sel.name : 'Semua outlet') + '" style="display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #7F9592;border-radius:999px;min-width:0;max-width:210px">' +
+          svg(16, ICON.store, '#12302D', 1.8) + '<span style="font-size:.8125em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(sel ? sel.short : 'Semua outlet') + '</span>' + svg(16, ICON.chevD, '#12302D', 2) + '</button>';
+      }
+      h += '</div>';
+      h += '<div style="display:flex;align-items:center;padding:2px 8px 0 16px"><div style="flex:1;min-width:0;font-size:1.0625em;font-weight:600">Hai, Rina! Selamat siang</div>' +
+        '<button ' + b('notif') + ' aria-label="Notifikasi, 2 belum dibaca" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;position:relative">' + svg(22, ICON.bell, '#12302D', 1.8) +
+        '<span style="position:absolute;top:6px;right:5px;width:16px;height:16px;border-radius:8px;background:#C2410C;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">2</span></button>' +
+        '<button ' + b('akun') + ' aria-label="Akun" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">' + svg(22, ICON.user, '#12302D', 1.8) + '</button></div>';
+
+      h += '<div class="sc" style="flex:1;overflow-y:auto;padding:10px 16px 28px;display:flex;flex-direction:column;gap:14px">';
+      if (cfg.susp) h += '<div role="status" style="background:#FFF2D6;border-radius:12px;padding:10px 12px;font-size:.8125em;color:#5C3D00"><b>Akun ditangguhkan.</b> Terima Pembayaran tidak tersedia sementara. Hubungi Merchant Care.</div>';
+
+      var onS = 'background:#D7E84A;font-weight:700', offS = 'color:#4E605E';
+      h += '<div style="display:flex;padding:4px;border-radius:999px;border:1px solid #DCE5E4">' +
+        '<button ' + b('trx') + ' aria-pressed="' + (s.tab === 'trx') + '" style="flex:1;min-height:40px;border-radius:999px;text-align:center;font-size:.875em;' + (s.tab === 'trx' ? onS : offS) + '">Transaksi</button>' +
+        '<button ' + b('sett') + ' aria-pressed="' + (s.tab === 'set') + '" style="flex:1;min-height:40px;border-radius:999px;text-align:center;font-size:.875em;' + (s.tab === 'set' ? onS : offS) + '">Settlement</button></div>';
+
+      h += s.tab === 'trx' ? trxTab() : setTab();
+      h += '</div>';
+      return h;
+    }
+
+    function trxTab() {
+      var h = '';
+      var big = cfg.fs > 16;
+      /* kartu */
+      h += '<div style="border:1px solid #DCE5E4;border-radius:16px;overflow:hidden"><div style="background:#3DD5D0;padding:14px 16px 16px">' +
+        '<div style="display:flex;align-items:center;gap:6px;font-size:.8125em;font-weight:600">' + svg(15, ICON.store, '#12302D', 2) + '<span>' + esc(sel ? sel.name : 'Semua outlet') + '</span>' +
+        (sel && !sel.active ? '<span style="font-size:.875em;background:rgba(255,255,255,.7);padding:1px 7px;border-radius:999px">Nonaktif</span>' : '') + '</div>' +
+        '<div style="font-size:.8125em;padding-top:6px">Transaksi hari ini</div>';
+      if (vm.loading) h += '<div style="height:36px;width:55%;margin:2px 0;border-radius:8px;background:rgba(255,255,255,.55)"></div>';
+      if (vm.failed) h += '<div style="font-size:1.75em;font-weight:800;line-height:1.25">—</div>';
+      if (vm.data) {
+        h += '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:0 6px"><span style="font-size:1.75em;font-weight:800;line-height:1.25">' + esc(mask(rp(sum('today')))) + '</span>' +
+          '<button ' + b('hide') + ' aria-label="' + (s.hide ? 'Tampilkan nominal' : 'Sembunyikan nominal') + '" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center">' + svg(20, s.hide ? ICON.eyeOff : ICON.eye, '#12302D', 1.8) + '</button></div>' +
+          '<div style="font-size:.8125em">' + (count ? count + ' transaksi berhasil · 18 Des 2026' : 'Belum ada transaksi · 18 Des 2026') + '</div>';
+      }
+      h += '</div><div style="padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px">';
+      if (vm.failed) h += retryRow('Transaksi hari ini gagal dimuat.');
+      h += '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+        '<button ' + b('amount') + (cfg.susp ? ' disabled' : '') + ' style="flex:1 1 150px;min-height:52px;border-radius:16px;padding:6px 12px;text-align:center;' + (cfg.susp ? 'background:#E6ECEB;color:#5E6E6C' : 'background:#12302D;color:#fff') + '">' +
+        '<span class="blk" style="font-size:.875em;font-weight:700">Terima Pembayaran</span><span class="blk" style="font-size:.6875em;opacity:.85">' + (cfg.susp ? 'Tidak tersedia saat ditangguhkan' : 'Nominal dari kamu · 15 menit') + '</span></button>' +
+        '<button ' + b('static') + ' style="flex:1 1 130px;min-height:52px;border-radius:16px;border:1.5px solid #12302D;padding:6px 12px;text-align:center">' +
+        '<span class="blk" style="font-size:.875em;font-weight:700">QRIS Statis</span><span class="blk" style="font-size:.6875em;color:#4E605E">Nominal dari pelanggan</span></button></div>' +
+        '<button ' + b('mutasi') + ' style="font-size:.875em;font-weight:700;color:#0F6E6A;min-height:36px;align-self:center">Lihat Semua Transaksi</button></div></div>';
+
+      /* settlement berikutnya */
+      h += '<button ' + b('sett') + ' style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#F1F6F5"><span style="flex:1;min-width:0">' +
+        '<span class="blk" style="font-size:.75em;color:#4E605E">Settlement berikutnya · 17.00 WIB</span>' +
+        '<span class="blk" style="font-size:.9375em;font-weight:700">' + esc(pend > 0 ? mask('± ' + rp(pend)) : 'Tidak ada dana yang menunggu') + '</span></span>' + svg(16, ICON.chevR, '#12302D', 2) + '</button>';
+
+      /* POS */
+      if (cfg.pos) {
+        var items = (cfg.susp ? SHORTCUTS.slice(1) : SHORTCUTS);
+        h += '<div style="display:grid;grid-template-columns:repeat(' + (big ? 2 : 4) + ',minmax(0,1fr));gap:8px">' +
+          SHORTCUTS.map(function (c, i) { return (cfg.susp && i === 0) ? '' : '<button ' + b('shortcut', i) + ' style="min-height:48px;border-radius:12px;background:#F1F6F5;font-size:.8125em;font-weight:600;text-align:center;padding:8px 4px">' + c[0] + '</button>'; }).join('') + '</div>';
+      } else if (!cfg.susp) {
+        h += '<button ' + b('posAktif') + ' style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#FFF6EE;border:1px solid #F7D9C0"><span style="flex:1;min-width:0">' +
+          '<span class="blk" style="font-size:.8125em;font-weight:700">Kasir (POS)</span><span class="blk" style="font-size:.75em;color:#4E605E">Jualan dari katalog produk dan pantau stok.</span></span>' +
+          '<span style="font-size:.8125em;font-weight:700;color:#B4500A">Aktifkan</span></button>';
+      }
+
+      /* grafik */
+      var max = Math.max.apply(null, [1].concat(week));
+      h += '<div style="border:1px solid #DCE5E4;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div>' +
+        '<div style="font-size:1em;font-weight:700">Uang masuk 7 hari</div>' +
+        (vm.data ? '<div style="font-size:.875em;font-weight:700;color:#0F6E6A">' + esc(mask(rp(week.reduce(function (a, c) { return a + c; }, 0)))) + '</div>' : '') + '</div>';
+      if (vm.loading) h += '<div style="height:150px;border-radius:10px;background:#F1F6F5"></div>';
+      if (vm.failed) h += retryRow('Grafik gagal dimuat.');
+      if (vm.data) {
+        h += '<div style="display:flex;gap:6px">' + week.map(function (v, i) {
+          var today = i === 6, picked = s.bar === i;
+          var val = (today || picked) ? (s.hide ? '••' : (v ? Math.round(v / 1000) + 'rb' : '0')) : '';
+          var bar = 'display:block;width:100%;border-radius:5px 5px 2px 2px;height:' + (v ? Math.max(6, Math.round(v / max * 104)) : 3) + 'px;background:' + (today ? '#0F7F7A' : '#3DD5D0') + (picked ? ';outline:2px solid #12302D;outline-offset:2px' : '');
+          return '<button ' + b('bar', i) + ' aria-label="' + DAYS[i] + (today ? ', hari ini' : '') + ', ' + (s.hide ? 'disembunyikan' : rp(v)) + '" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px">' +
+            '<span style="font-size:.6875em;font-weight:700;white-space:nowrap;min-height:1.4em">' + val + '</span>' +
+            '<span style="width:100%;height:108px;display:flex;align-items:flex-end"><span style="' + bar + '"></span></span>' +
+            '<span style="font-size:.6875em;' + (today ? 'font-weight:700' : 'color:#4E605E') + '">' + DAYS[i] + '</span></button>';
+        }).join('') + '</div><div style="font-size:.75em;color:#4E605E">Hanya pembayaran QRIS berhasil · hari WIB</div>';
+      }
+      h += '</div>';
+
+      /* transaksi terakhir */
+      var ids = scope.map(function (o) { return o.id; });
+      var pays = vm.data ? PAYS.filter(function (p) { return ids.indexOf(p[0]) >= 0; }).slice(0, 5) : [];
+      h += '<div><div style="font-size:1.0625em;font-weight:700;padding-bottom:2px">Transaksi terakhir</div>';
+      if (vm.data && !pays.length) h += '<div style="padding:18px 0;font-size:.875em;color:#4E605E">Belum ada transaksi hari ini di outlet ini.</div>';
+      h += pays.map(function (p) {
+        return '<button ' + b('pay') + ' style="width:100%;display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #EDF2F1"><span style="flex:1;min-width:0">' +
+          '<span class="blk" style="font-size:.9375em;font-weight:600">' + esc(p[2]) + '</span><span class="blk" style="font-size:.75em;color:#4E605E">' + p[1] + ' · ' + DATA[p[0]].short + ' · ' + p[3] + '</span></span>' +
+          '<span style="text-align:right"><span class="blk" style="font-size:.9375em;font-weight:700">' + (s.hide ? 'Rp•••' : rp(p[4])) + '</span><span class="blk" style="font-size:.75em;font-weight:600;color:#0C7A52">Berhasil</span></span></button>';
+      }).join('') + '</div>';
+      return h;
+    }
+
+    function setTab() {
+      var h = '';
+      var accts = scope.filter(function (o) { return o.pend > 0; }).map(function (o) { return o.acct; });
+      accts = accts.filter(function (a, i) { return accts.indexOf(a) === i; });
+      var last = sum('last');
+      h += '<div style="border:1px solid #DCE5E4;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px">' +
+        '<div style="display:flex;align-items:center;gap:6px"><span style="flex:1;font-size:.8125em;color:#4E605E">Settlement berikutnya · 17.00 WIB</span>' +
+        '<button ' + b('schedule') + ' aria-label="Info jadwal settlement" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;margin:-6px -8px -6px 0">' + svg(20, ICON.info, '#B4500A', 2) + '</button></div>';
+      if (pend > 0) h += '<div style="font-size:1.75em;font-weight:800;line-height:1.25">' + esc(mask('± ' + rp(pend))) + '</div><div style="font-size:.8125em;color:#4E605E">Estimasi dari ' + count + ' transaksi · ke ' + esc(accts.length > 1 ? accts.join(' dan ') : (accts[0] || '—')) + '</div>';
+      else h += '<div style="font-size:.9375em;color:#4E605E;padding:4px 0">Tidak ada dana yang menunggu.</div>';
+      h += '<div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:8px">' + slotChips() + '</div></div>';
+
+      h += '<div style="border:1px solid #DCE5E4;border-radius:16px;padding:14px 16px"><div style="font-size:.8125em;color:#4E605E">Total settlement terakhir</div>' +
+        '<div style="font-size:1.375em;font-weight:800">' + (last ? esc(mask(rp(last))) : 'Rp0') + '</div>' +
+        '<div style="font-size:.8125em;color:#4E605E">' + (last ? 'Dari ' + sum('lastCount') + ' transaksi · 18 Des 2026, 14.00 WIB' : 'Belum ada settlement') + '</div>' +
+        '<button ' + b('settlementAll') + ' style="margin-top:10px;width:100%;min-height:44px;border-radius:999px;border:1.5px solid #12302D;font-size:.875em;font-weight:700;text-align:center">Lihat Semua Settlement</button></div>';
+
+      var setts = last ? [['14.00', 'Transaksi 11.00–14.00', 1], ['11.00', 'Transaksi 08.00–11.00', 1.9], ['08.00', 'Transaksi 20.00–08.00', 0.8]] : [];
+      h += '<div><div style="font-size:1.0625em;font-weight:700;padding-bottom:2px">Settlement hari ini</div>';
+      if (!setts.length) h += '<div style="padding:14px 0;font-size:.875em;color:#4E605E">Belum ada settlement hari ini di outlet ini.</div>';
+      h += setts.map(function (x) {
+        return '<button ' + b('settlementAll') + ' style="width:100%;display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #EDF2F1"><span style="flex:1;min-width:0">' +
+          '<span class="blk" style="font-size:.9375em;font-weight:600">Settlement ' + x[0] + ' WIB</span><span class="blk" style="font-size:.75em;color:#4E605E">' + x[1] + '</span></span>' +
+          '<span style="text-align:right"><span class="blk" style="font-size:.9375em;font-weight:700">' + esc(mask(rp(Math.round(last * x[2] / 1000) * 1000))) + '</span><span class="blk" style="font-size:.75em;font-weight:600;color:#0C7A52">Berhasil</span></span></button>';
+      }).join('') + '</div>';
+      return h;
+    }
+
+    function outletBox() {
+      return '<div style="display:flex;align-items:center;gap:10px;border:1px solid #DCE5E4;border-radius:12px;padding:8px 12px"><div style="flex:1;min-width:0"><div style="font-size:.75em;color:#4E605E">Outlet</div><div style="font-size:.875em;font-weight:700">' + esc(qo.name) + '</div></div>' +
+        (cfg.multi ? '<button ' + b('switchOutlet') + ' style="font-size:.875em;font-weight:700;color:#0F6E6A;min-height:40px">Ganti</button>' : '') + '</div>';
+    }
+
+    function amountScreen() {
+      var n = Number(s.amount || 0), ok = n >= 1000;
+      var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'];
+      return backHeader('home', 'Terima Pembayaran') +
+        '<div class="sc" style="flex:1;overflow-y:auto;padding:0 16px 12px;display:flex;flex-direction:column;gap:12px">' + outletBox() +
+        '<div style="text-align:center;padding:6px 0"><div style="font-size:.8125em;color:#4E605E">Nominal</div><div style="font-size:2.25em;font-weight:800;line-height:1.2;word-break:break-all">' + rp(n) + '</div><div style="font-size:.75em;color:#4E605E">QR berlaku 15 menit · minimal Rp1.000</div></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' + keys.map(function (k) {
+          return '<button ' + b('key', k) + ' aria-label="' + (k === 'del' ? 'Hapus' : k) + '" style="min-height:56px;border-radius:14px;background:#F1F6F5;font-size:1.25em;font-weight:700;text-align:center">' + (k === 'del' ? '⌫' : k) + '</button>';
+        }).join('') + '</div></div>' +
+        '<div style="padding:10px 16px 20px;border-top:1px solid #EDF2F1"><button ' + b('createQr') + (ok ? '' : ' disabled') + ' style="width:100%;min-height:52px;border-radius:999px;font-size:1em;font-weight:700;text-align:center;' + (ok ? 'background:#3DD5D0;color:#12302D' : 'background:#E6ECEB;color:#5E6E6C') + '">Buat QR</button></div>';
+    }
+
+    function staticScreen() {
+      var cells = qrCells(qo.id).map(function (q) { return '<span class="' + q + '"></span>'; }).join('');
+      return backHeader('home', 'QRIS Statis') +
+        '<div class="sc" style="flex:1;overflow-y:auto;padding:0 16px 12px;display:flex;flex-direction:column;gap:12px">' + outletBox() +
+        '<div style="background:#F1F6F5;border-radius:20px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px">' +
+        '<div style="font-size:1.0625em;font-weight:700;text-align:center">' + esc(qo.name) + '</div><div style="font-size:.75em;color:#4E605E">NMID ' + qo.nmid + '</div>' +
+        '<div style="background:#fff;padding:14px;border-radius:10px;margin:4px 0"><div role="img" aria-label="Contoh kode QR statis" style="display:grid;grid-template-columns:repeat(25,8px);grid-auto-rows:8px">' + cells + '</div></div>' +
+        '<div style="font-size:.8125em;color:#4E605E;text-align:center">Pelanggan memasukkan nominal setelah memindai QR.</div>' +
+        '<div style="font-size:.6875em;color:#4E605E;text-align:center">Mode demo · kode QR tidak menerima pembayaran sungguhan</div></div>' +
+        '<div style="display:flex;gap:8px"><button ' + b('save') + ' style="flex:1;min-height:48px;border-radius:999px;border:1.5px solid #12302D;font-size:.875em;font-weight:700;text-align:center">Unduh</button>' +
+        '<button ' + b('share') + ' style="flex:1;min-height:48px;border-radius:999px;border:1.5px solid #12302D;font-size:.875em;font-weight:700;text-align:center">Bagikan</button></div></div>' +
+        (cfg.susp ? '' : '<div style="padding:10px 16px 20px;border-top:1px solid #EDF2F1"><button ' + b('staticToAmount') + ' style="width:100%;min-height:52px;border-radius:999px;background:#3DD5D0;font-size:.9375em;font-weight:700;text-align:center">Terima Pembayaran dengan nominal</button></div>');
+    }
+
+    function phScreen() {
+      var p = s.ph || {};
+      return backHeader('phBack', p.title || '') +
+        '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:24px 28px">' +
+        '<div style="font-size:.75em;font-weight:700;color:#0F6E6A;letter-spacing:.04em;text-transform:uppercase">Dirancang di ' + esc(p.part || '') + '</div>' +
+        '<div style="font-size:1.25em;font-weight:800">' + esc(p.title || '') + '</div><div style="font-size:.875em;color:#4E605E">' + esc(p.note || '') + '</div>' +
+        '<button ' + b('phBack') + ' style="margin-top:12px;align-self:flex-start;min-height:48px;padding:0 22px;border-radius:999px;border:1.5px solid #12302D;font-size:.875em;font-weight:700">' + (p.back === 'amount' ? 'Kembali ke nominal' : 'Kembali ke Beranda') + '</button></div>';
+    }
+
+    function sheetHtml() {
+      if (!s.sheet) return '';
+      var title = '', note = '', opts = '', extra = '';
+      if (s.sheet === 'outlet') {
+        title = 'Pilih outlet'; note = 'Berlaku juga di Mutasi, Settlement, Transaksi POS, dan Laporan.';
+        var all = [{ id: 'all', name: 'Semua outlet', sub: list.length + ' outlet' }].concat(list.map(function (o) { return { id: o.id, name: o.name, sub: o.active ? 'Hari ini ' + rp(o.today) : 'Nonaktif · data lama tetap bisa dilihat' }; }));
+        opts = all.map(function (o) {
+          var on = s.outletId === o.id;
+          return '<button ' + b('pickOutlet', o.id) + ' aria-pressed="' + on + '" style="display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 0;border-bottom:1px solid #EDF2F1;width:100%"><span style="flex:1;min-width:0"><span class="blk" style="font-size:.9375em;font-weight:600">' + esc(o.name) + '</span><span class="blk" style="font-size:.75em;color:#4E605E">' + esc(o.sub) + '</span></span>' + radio(on) + '</button>';
+        }).join('');
+        extra = '<button ' + b('kelola') + ' style="min-height:44px;font-size:.875em;font-weight:700;color:#0F6E6A;align-self:flex-start">Kelola outlet</button>';
+      } else if (s.sheet === 'qrpick') {
+        title = s.qrKind === 'amount' ? 'Terima Pembayaran di outlet mana?' : 'QRIS Statis outlet mana?'; note = s.pickNote;
+        opts = list.map(function (o) {
+          var dis = s.qrKind === 'amount' && !o.active;
+          var on = s.screen !== 'home' && s.qrOutlet === o.id;
+          var sub = dis ? 'Nonaktif · tidak bisa QR bernominal' : (o.active ? 'NMID ' + o.nmid : 'Nonaktif · QR statis tetap bisa ditampilkan');
+          return '<button ' + b('pickQr', o.id) + (dis ? ' disabled' : '') + ' aria-pressed="' + on + '" style="display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 0;border-bottom:1px solid #EDF2F1;width:100%;' + (dis ? 'opacity:.5' : '') + '"><span style="flex:1;min-width:0"><span class="blk" style="font-size:.9375em;font-weight:600">' + esc(o.name) + '</span><span class="blk" style="font-size:.75em;color:#4E605E">' + sub + '</span></span>' + radio(on) + '</button>';
+        }).join('');
+      } else if (s.sheet === 'schedule') {
+        title = 'Jadwal settlement'; note = 'Dana QRIS berhasil dicairkan otomatis lima kali sehari (WIB).';
+        var accts = scope.filter(function (o) { return o.pend > 0; }).map(function (o) { return o.acct; });
+        accts = accts.filter(function (a, i) { return accts.indexOf(a) === i; });
+        function row(k, v, last) { return '<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;' + (last ? '' : 'border-bottom:1px solid #EDF2F1;') + 'font-size:.8125em"><span style="color:#4E605E">' + k + '</span><b style="text-align:right">' + esc(v) + '</b></div>'; }
+        extra = '<div style="display:flex;flex-wrap:wrap;gap:6px">' + slotChips() + '</div>' +
+          '<div style="border:1px solid #DCE5E4;border-radius:14px;padding:2px 14px">' + row('Estimasi dana bersih', mask('± ' + rp(pend))) + row('Estimasi MDR', rp(sum('mdr'))) + row('Rekening tujuan', accts.length ? accts.join(', ') : '—', true) + '</div>' +
+          '<button ' + b('close') + ' style="min-height:48px;border-radius:999px;background:#3DD5D0;font-size:.9375em;font-weight:700;text-align:center">Mengerti</button>';
+      }
+      return '<div style="position:absolute;inset:0;background:rgba(18,48,45,.45);display:flex;flex-direction:column;justify-content:flex-end">' +
+        '<button ' + b('close') + ' aria-label="Tutup" style="flex:1;min-height:60px"></button>' +
+        '<div role="dialog" aria-label="' + esc(title) + '" class="sc" style="background:#fff;border-radius:22px 22px 0 0;padding:12px 16px 22px;display:flex;flex-direction:column;gap:10px;max-height:80%;overflow-y:auto">' +
+        '<div style="width:40px;height:4px;border-radius:2px;background:#CFDCDA;align-self:center"></div>' +
+        '<div style="font-size:1.0625em;font-weight:700">' + esc(title) + '</div>' + (note ? '<div style="font-size:.8125em;color:#4E605E">' + esc(note) + '</div>' : '') +
+        (opts ? '<div style="display:flex;flex-direction:column">' + opts + '</div>' : '') + extra + '</div></div>';
+    }
+  }
+
+  /* ---------- kondisi demo ---------- */
+  function bind(id, fn) { document.getElementById(id).addEventListener('change', fn); }
+  bind('cfg-skala', function (e) { cfg.fs = +e.target.value; render(); });
+  bind('cfg-outlet', function (e) { cfg.multi = e.target.value === '3'; set({ outletId: 'all', screen: 'home', sheet: null }); });
+  bind('cfg-pos', function (e) { cfg.pos = e.target.checked; render(); });
+  bind('cfg-susp', function (e) { cfg.susp = e.target.checked; render(); });
+  bind('cfg-fail', function (e) { cfg.fail = e.target.checked; set({ recovered: false }); });
+
+  render();
+})();
+</script>
+</body>
+</html>

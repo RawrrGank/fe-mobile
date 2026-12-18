@@ -6,6 +6,11 @@ export { Badge, Checkbox, Divider, EmptyState, ErrorView, Hero, LoadingView, Not
 export { PasswordRules } from "./molecules/password-rules";
 export { SelectField } from "./organisms/select-field";
 export { PhonePrefix, TextField, type TextFieldProps } from "./molecules/text-field";
+export { Segmented } from "./molecules/segmented";
+export { FlatRow } from "./molecules/flat-row";
+export { ScheduleStepper } from "./molecules/schedule-stepper";
+export { SummaryCard } from "./molecules/summary-card";
+export { Keypad, type KeypadKey } from "./organisms/keypad";
 export { Card, Chip, ChipRow, InfoRow, ListItem, PagedFooter, Stat, Stepper } from "./molecules/list";
 export { BottomSheet, SheetOption } from "./organisms/sheet";
 export { InAppBannerHost } from "./organisms/in-app-banner";

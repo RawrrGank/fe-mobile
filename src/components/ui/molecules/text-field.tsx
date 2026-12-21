@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { useState, type ReactNode, type Ref } from "react";
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from "react-native";
 
 import { colors, fonts, radius } from "@/theme";
 
@@ -16,10 +16,12 @@ export type TextFieldProps = Omit<TextInputProps, "style"> & {
   /** shows an eye button that toggles secureTextEntry */
   password?: boolean;
   counter?: boolean;
+  /** ref to the inner input, e.g. to move focus on "Berikutnya" */
+  inputRef?: Ref<TextInputInstance>;
 };
 
 /** Field with the label inside the box (prototype `.ff`). */
-export function TextField({ label, error, hint, prefix, right, disabled, password, counter, ...input }: TextFieldProps) {
+export function TextField({ label, error, hint, prefix, right, disabled, password, counter, inputRef, ...input }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
   const length = typeof input.value === "string" ? input.value.length : 0;
@@ -40,6 +42,7 @@ export function TextField({ label, error, hint, prefix, right, disabled, passwor
         <View style={styles.row}>
           {prefix}
           <TextInput
+            ref={inputRef}
             placeholderTextColor={colors.placeholder}
             editable={!disabled}
             secureTextEntry={password ? hidden : input.secureTextEntry}

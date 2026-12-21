@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -10,7 +10,7 @@ import { ManualQris } from "@/components/payments/qris";
 import { CartLines } from "@/components/pos/cart-lines";
 import { OrderRow } from "@/components/pos/order-row";
 import { OrderDateFilter, ProductCover, type OrderDateFilterValue } from "@/components/pos";
-import { AppText, BottomSheet, Button, Chip, ChipRow, EmptyState, FlatRow, Icon, PagedFooter, Segmented, SheetOption, SummaryCard } from "@/components/ui";
+import { AppText, BottomSheet, Button, Chip, ChipRow, EmptyState, FlatRow, Icon, Logo, PagedFooter, QrisFab, Segmented, SheetOption, SummaryCard } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { usePagedList } from "@/hooks/use-paged-list";
@@ -61,41 +61,43 @@ export default function Kasir() {
     ...(canUseNominal ? [{ value: "amount" as const, label: "Nominal", testID: "tab-kasir-amount" }] : []),
     { value: "history" as const, label: "Riwayat", testID: "tab-kasir-history" },
   ];
+  const staticQris = outlet && !suspended ? (
+    <QrisFab
+      label="QRIS Statis"
+      onPress={() => router.push({ pathname: "/kasir/qris", params: { outletId: outlet.id } })}
+      testID="btn-kasir-static-qris"
+    />
+  ) : null;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      {/* header ringkas: outlet + peran di kiri, Profil dan Keluar/X di kanan */}
       <View style={styles.top}>
-        <Pressable style={styles.outletBtn} disabled={cashier} onPress={() => setOutletSheet(true)} accessibilityRole={cashier ? "text" : "button"}
-          accessibilityLabel={cashier ? undefined : `Outlet ${outlet?.name ?? "belum dipilih"}. Ketuk untuk mengganti outlet`} testID="btn-kasir-outlet">
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <AppText style={{ fontFamily: fonts.extrabold, fontSize: 17, flexShrink: 1 }} numberOfLines={1}>{outlet?.name ?? (cashier ? "Outlet belum dimuat" : "Pilih outlet")}</AppText>
-            {!cashier ? <Icon name="down" size={18} /> : null}
-          </View>
-          <AppText variant="caption" color={colors.muted} numberOfLines={1}>{subtitle}</AppText>
-        </Pressable>
-        <Pressable style={styles.iconBtn} onPress={() => router.push("/kasir/profile")} accessibilityRole="button" accessibilityLabel="Profil" testID="btn-kasir-profile">
-          <Icon name="user" size={22} />
-        </Pressable>
-        {cashier ? (
-          // POS-16: logout selalu terlihat agar pergantian kasir cepat.
-          <Pressable style={styles.iconBtn} onPress={() => void logout()} accessibilityRole="button" accessibilityLabel="Keluar" testID="btn-kasir-logout">
-            <Icon name="out" size={22} />
+        <Logo />
+        <View style={styles.headerActions}>
+          <Pressable style={styles.iconBtn} onPress={() => router.push("/kasir/profile")} accessibilityRole="button" accessibilityLabel="Profil" testID="btn-kasir-profile">
+            <Icon name="user" size={22} />
           </Pressable>
-        ) : (
-          <Pressable style={styles.iconBtn} onPress={exit} accessibilityRole="button" accessibilityLabel="Keluar dari mode Kasir" testID="btn-kasir-exit">
-            <Icon name="x" size={22} />
-          </Pressable>
-        )}
+          {cashier ? (
+            <Pressable style={styles.iconBtn} onPress={() => void logout()} accessibilityRole="button" accessibilityLabel="Keluar" testID="btn-kasir-logout">
+              <Icon name="out" size={22} />
+            </Pressable>
+          ) : (
+            <Pressable style={styles.iconBtn} onPress={exit} accessibilityRole="button" accessibilityLabel="Keluar dari mode Kasir" testID="btn-kasir-exit">
+              <Icon name="x" size={22} />
+            </Pressable>
+          )}
+        </View>
       </View>
+      <Pressable style={styles.outletBtn} disabled={cashier} onPress={() => setOutletSheet(true)} accessibilityRole={cashier ? "text" : "button"}
+        accessibilityLabel={cashier ? undefined : `Outlet ${outlet?.name ?? "belum dipilih"}. Ketuk untuk mengganti outlet`} testID="btn-kasir-outlet">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <AppText style={{ fontFamily: fonts.extrabold, fontSize: 17, flexShrink: 1 }} numberOfLines={1}>{outlet?.name ?? (cashier ? "Outlet belum dimuat" : "Pilih outlet")}</AppText>
+          {!cashier ? <Icon name="down" size={18} /> : null}
+        </View>
+        <AppText variant="caption" color={colors.muted} numberOfLines={1}>{subtitle}</AppText>
+      </Pressable>
 
-      <View style={styles.controls}>
-        <Segmented<View_> style={styles.segment} value={view} onChange={setView} options={options} label="Tampilan Mode Kasir" />
-        {outlet && !suspended ? (
-          <Button title="QRIS Statis" icon="qr" variant="outline" size="sm" style={styles.staticButton}
-            onPress={() => router.push({ pathname: "/kasir/qris", params: { outletId: outlet.id } })} testID="btn-kasir-static-qris" />
-        ) : null}
-      </View>
+      <Segmented<View_> style={styles.segment} value={view} onChange={setView} options={options} label="Tampilan Mode Kasir" />
 
       {!cashier && !outlet ? (
         outletError ? <EmptyState title={outletError} action={<Button title="Coba lagi" onPress={retry} />} />
@@ -103,11 +105,11 @@ export default function Kasir() {
           : view !== "history" ? <EmptyState icon="store" title="Pilih outlet untuk mulai berjualan" action={<Button title="Pilih outlet" onPress={() => setOutletSheet(true)} />} /> : null
       ) : null}
       {view !== "history" && suspended ? <EmptyState title={suspendedMessage} /> : null}
-      {view === "catalog" && outlet && !suspended && <Catalog tablet={tablet} width={width} />}
+      {view === "catalog" && outlet && !suspended && <Catalog tablet={tablet} width={width} staticQris={staticQris} />}
       <View style={nominal ? styles.nominal : styles.hidden}>
         {outlet && !suspended && canUseNominal ? <ManualQris embedded visible={nominal} lockedOutletId={outlet.id} /> : null}
       </View>
-      {view === "history" && (cashier || outlet) ? <History showCashier={!cashier} outletId={cashier ? undefined : outlet?.id} /> : null}
+      {view === "history" && (cashier || outlet) ? <History showCashier={!cashier} outletId={cashier ? undefined : outlet?.id} staticQris={staticQris} /> : null}
 
       {/* ganti outlet (Pemilik); keranjang dikosongkan karena stok dan harga mengikuti outlet */}
       <BottomSheet visible={outletSheet} onClose={() => setOutletSheet(false)} title="Pilih outlet">
@@ -128,7 +130,7 @@ export default function Kasir() {
   );
 }
 
-function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
+function Catalog({ tablet, width, staticQris }: { tablet: boolean; width: number; staticQris: ReactNode }) {
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
@@ -179,7 +181,7 @@ function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
         numColumns={columns}
         keyExtractor={(item) => item.id}
         columnWrapperStyle={{ gap: 10 }}
-        contentContainerStyle={{ gap: 10, paddingBottom: totals.count && !tablet ? 96 : 16 }}
+        contentContainerStyle={[styles.gridContent, staticQris ? styles.qrisClearance : undefined]}
         keyboardShouldPersistTaps="handled"
         refreshing={false}
         onRefresh={list.refresh}
@@ -236,6 +238,7 @@ function Catalog({ tablet, width }: { tablet: boolean; width: number }) {
         ) : undefined}
         ListFooterComponent={<PagedFooter loading={list.loading} error={list.error} hasNext={list.hasNext} onRetry={list.retry} onMore={list.loadMore} />}
       />
+      {staticQris}
     </View>
   );
 
@@ -284,7 +287,7 @@ const STATUS_OPTIONS: { value: OrderStatus | "all"; label: string }[] = [
   { value: "REFUNDED", label: orderStatusLabel.REFUNDED },
 ];
 
-function History({ showCashier, outletId }: { showCashier: boolean; outletId?: string }) {
+function History({ showCashier, outletId, staticQris }: { showCashier: boolean; outletId?: string; staticQris: ReactNode }) {
   const [dateFilter, setDateFilter] = useState<OrderDateFilterValue>("today");
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const [statusSheet, setStatusSheet] = useState(false);
@@ -325,6 +328,7 @@ function History({ showCashier, outletId }: { showCashier: boolean; outletId?: s
     <View style={{ flex: 1, paddingHorizontal: 16, gap: 10 }}>
       <FlatList
         data={list.items}
+        contentContainerStyle={staticQris ? styles.qrisClearance : undefined}
         keyExtractor={(item) => item.id}
         refreshing={false}
         onRefresh={refresh}
@@ -379,6 +383,7 @@ function History({ showCashier, outletId }: { showCashier: boolean; outletId?: s
         ListEmptyComponent={!list.loading && !list.error ? <EmptyState icon="receipt" title="Belum ada transaksi" /> : undefined}
         ListFooterComponent={<PagedFooter loading={list.loading} error={list.error} hasNext={list.hasNext} onRetry={list.retry} onMore={list.loadMore} />}
       />
+      {staticQris}
       <BottomSheet visible={statusSheet} onClose={() => setStatusSheet(false)} title="Status transaksi">
         {STATUS_OPTIONS.map((option) => (
           <SheetOption key={option.value} label={option.label} selected={option.value === status}
@@ -393,12 +398,13 @@ const styles = StyleSheet.create({
   nominal: { flex: 1 },
   hidden: { display: "none" },
   safe: { flex: 1, backgroundColor: colors.white },
-  top: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 6, paddingTop: 6, paddingBottom: 6 },
-  outletBtn: { flex: 1, minHeight: 44, justifyContent: "center", paddingRight: 8 },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 16, paddingRight: 6, paddingTop: 6 },
+  headerActions: { flexDirection: "row", alignItems: "center" },
+  outletBtn: { alignSelf: "flex-start", maxWidth: "100%", minHeight: 44, justifyContent: "center", paddingHorizontal: 16, marginBottom: 6 },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  controls: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
-  segment: { flexGrow: 1, flexBasis: 200 },
-  staticButton: { paddingHorizontal: 14 },
+  segment: { marginHorizontal: 16, marginBottom: 12 },
+  gridContent: { gap: 10, paddingBottom: 16 },
+  qrisClearance: { paddingBottom: 104 },
   historyHeader: { gap: 10, paddingBottom: 10 },
   okLine: { flexDirection: "row", alignItems: "center", gap: 4 },
   split: { flexDirection: "row" },
@@ -418,7 +424,7 @@ const styles = StyleSheet.create({
   qtyMinus: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   qtyBadge: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: colors.tealDark, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   cbar: {
-    position: "absolute", left: 12, right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 12,
+    marginHorizontal: 12, marginBottom: 12, flexDirection: "row", alignItems: "center", gap: 12,
     backgroundColor: colors.dark, borderRadius: radius.xl, paddingVertical: 10, paddingLeft: 18, paddingRight: 10, ...shadow.floating,
   },
   panel: { width: "38%", borderLeftWidth: 1, borderLeftColor: colors.divider, padding: 16, gap: 10 },

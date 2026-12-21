@@ -11,6 +11,12 @@ export type InAppBannerInput = {
   onPress?: () => void;
   /** Auto-dismiss delay in ms. Defaults to 5 seconds. */
   duration?: number;
+  /** "payment": lime card with the amount as a large title (Part 7B). */
+  variant?: "default" | "payment";
+  /** Small line above the title, used by the payment variant. */
+  eyebrow?: string;
+  /** Extra line under the message, e.g. "dan 2 pembayaran lain". */
+  extra?: string;
 };
 
 export type InAppBanner = InAppBannerInput & { id: number };

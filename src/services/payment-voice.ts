@@ -1,8 +1,9 @@
 import * as Speech from "expo-speech";
+import { router } from "expo-router";
 import { AppState } from "react-native";
 
 import { rupiah, timeWib } from "@/lib/format";
-import { showBanner } from "@/store/in-app-banner-store";
+import { showBanner, useInAppBanner } from "@/store/in-app-banner-store";
 import { usePaymentVoice } from "@/store/payment-voice-store";
 
 const DIGITS = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan"];
@@ -77,14 +78,31 @@ export function announceDemoPayment(amount: number, outletId?: string) {
   }
 }
 
-/** Floating banner for a received payment, e.g. "Pembayaran Rp45.000 diterima". */
-export function showPaymentBanner(amount: number, source: string, at: Date | string = new Date()) {
-  showBanner({
-    title: `Pembayaran ${rupiah(amount)} diterima`,
+// Payments that arrive while a payment banner is still showing are folded into it ("dan N pembayaran lain").
+let paymentBannerId: number | undefined;
+let foldedPayments = 0;
+
+/**
+ * Lime banner for a received payment (Part 7B): amount as title, "sumber · jam WIB".
+ * With `open` (OWNER), a tap opens the payment detail, or Riwayat when several payments were folded in.
+ */
+export function showPaymentBanner(amount: number, source: string, at: Date | string = new Date(), open?: { paymentId?: string }) {
+  const stillShowing = paymentBannerId !== undefined && useInAppBanner.getState().current?.id === paymentBannerId;
+  foldedPayments = stillShowing ? foldedPayments + 1 : 0;
+  const others = foldedPayments;
+  paymentBannerId = showBanner({
+    variant: "payment",
+    eyebrow: "Pembayaran diterima",
+    title: rupiah(amount),
     message: `${source} · ${timeWib(typeof at === "string" ? at : at.toISOString())} WIB`,
+    extra: others ? `dan ${others} pembayaran lain` : undefined,
+    onPress: open ? () => {
+      if (others || !open.paymentId) router.push("/transactions");
+      else router.push({ pathname: "/transactions/[id]", params: { id: open.paymentId } });
+    } : undefined,
   });
 }
 
-export function bannerDemoPayment(amount: number, source: string, at?: string) {
-  if (AppState.currentState === "active" && usePaymentVoice.getState().banner) showPaymentBanner(amount, source, at);
+export function bannerDemoPayment(amount: number, source: string, at?: string, open?: { paymentId?: string }) {
+  if (AppState.currentState === "active" && usePaymentVoice.getState().banner) showPaymentBanner(amount, source, at, open);
 }

@@ -10,7 +10,7 @@ export type Status = "PENDING" | "SUCCESS" | "EXPIRED" | "CANCELLED" | "NEEDS_RE
 export type Source = "STATIC_QRIS" | "TERIMA_PEMBAYARAN" | "POS";
 export const sourceLabel: Record<Source, string> = {
   STATIC_QRIS: "QRIS Statis",
-  TERIMA_PEMBAYARAN: "QRIS Dinamis",
+  TERIMA_PEMBAYARAN: "Terima Pembayaran",
   POS: "Kasir (POS)",
 };
 export const statusLabel: Record<Status, string> = {
@@ -35,6 +35,12 @@ export type PaymentDetail = {
   referenceNo?: string | null;
   partnerReferenceNo?: string | null;
   mdr?: { tariffPercent?: number; mdrAmount?: number; netAmount?: number };
+  /**
+   * Hanya ada bila backend mengirimnya di GET /payments/{id} untuk PENDING (belum dikonfirmasi).
+   * UI tidak boleh bergantung padanya: tanpa field ini QR hanya bisa dibuka dari memori sesi.
+   */
+  qrString?: string | null;
+  validityPeriod?: string | null;
 };
 
 type StaticQr = { qrString: string; merchantName?: string; displayNameQris: string; nmid: string; outlet: OutletRef };

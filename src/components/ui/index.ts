@@ -11,6 +11,7 @@ export { FlatRow } from "./molecules/flat-row";
 export { ScheduleStepper } from "./molecules/schedule-stepper";
 export { SummaryCard } from "./molecules/summary-card";
 export { Keypad, type KeypadKey } from "./organisms/keypad";
+export { QrisFab } from "./molecules/qris-fab";
 export { Card, Chip, ChipRow, InfoRow, ListItem, PagedFooter, Stat, Stepper } from "./molecules/list";
 export { BottomSheet, SheetOption } from "./organisms/sheet";
 export { InAppBannerHost } from "./organisms/in-app-banner";

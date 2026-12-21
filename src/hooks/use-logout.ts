@@ -12,7 +12,7 @@ function confirmDiscardCart(count: number) {
   return new Promise<boolean>((resolve) => {
     Alert.alert(
       `Keluar dan buang ${count} item?`,
-      "Keranjang yang belum dibayar akan dihapus.",
+      "Keranjang belum dibayar. Order QRIS yang menunggu tetap bisa dibuka lagi setelah masuk.",
       [
         { text: "Tetap di sini", style: "cancel", onPress: () => resolve(false) },
         { text: "Buang & keluar", style: "destructive", onPress: () => resolve(true) },

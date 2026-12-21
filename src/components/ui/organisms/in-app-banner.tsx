@@ -32,7 +32,8 @@ export function InAppBannerHost() {
 }
 
 function BannerCard({ banner }: { banner: InAppBanner }) {
-  const { id, title, message, tone = "success", onPress, duration = DEFAULT_DURATION } = banner;
+  const { id, title, message, tone = "success", onPress, duration = DEFAULT_DURATION, variant = "default", eyebrow, extra } = banner;
+  const payment = variant === "payment";
   const [translateY] = useState(() => new Animated.Value(HIDDEN));
   const [opacity] = useState(() => new Animated.Value(0));
   const reduceMotion = useRef(false);
@@ -65,14 +66,14 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
       if (reduce) translateY.setValue(0);
       else Animated.spring(translateY, { toValue: 0, damping: 18, stiffness: 180, useNativeDriver: true }).start();
       Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
-      AccessibilityInfo.announceForAccessibility(message ? `${title}. ${message}` : title);
+      AccessibilityInfo.announceForAccessibility([eyebrow, title, message, extra].filter(Boolean).join(". "));
       schedule();
     });
     return () => {
       active = false;
       clearTimeout(timer.current);
     };
-  }, [message, opacity, schedule, title, translateY]);
+  }, [eyebrow, extra, message, opacity, schedule, title, translateY]);
 
   const settle = useCallback(() => {
     Animated.spring(translateY, { toValue: 0, damping: 18, stiffness: 180, useNativeDriver: true }).start();
@@ -80,7 +81,7 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
   }, [schedule, translateY]);
 
   const t = TONE[tone];
-  const label = message ? `${title}. ${message}` : title;
+  const label = [eyebrow, title, message, extra].filter(Boolean).join(". ");
 
   return (
     <Animated.View
@@ -91,7 +92,7 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
       onResponderMove={(e) => translateY.setValue(Math.min(0, e.nativeEvent.pageY - startY.current))}
       onResponderRelease={(e) => (e.nativeEvent.pageY - startY.current < -30 ? dismiss() : settle())}
       onResponderTerminate={settle}
-      style={[styles.card, { opacity, transform: [{ translateY }] }]}
+      style={[styles.card, payment && styles.paymentCard, { opacity, transform: [{ translateY }] }]}
       accessibilityLiveRegion="polite"
       testID="in-app-banner"
     >
@@ -108,18 +109,22 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
         accessibilityLabel={label}
         accessibilityHint={onPress ? "Buka detail" : undefined}
       >
-        <View style={[styles.icon, { backgroundColor: t.bg }]}>
-          <Icon name={t.icon} size={18} color={t.fg} strokeWidth={3} />
-        </View>
+        {payment ? null : (
+          <View style={[styles.icon, { backgroundColor: t.bg }]}>
+            <Icon name={t.icon} size={18} color={t.fg} strokeWidth={3} />
+          </View>
+        )}
         <View style={styles.text}>
-          <AppText style={styles.title} numberOfLines={2}>{title}</AppText>
-          {message ? <AppText style={styles.message} numberOfLines={1}>{message}</AppText> : null}
+          {eyebrow ? <AppText style={[styles.message, payment && styles.paymentSub]} numberOfLines={1}>{eyebrow}</AppText> : null}
+          <AppText style={[styles.title, payment && styles.paymentTitle]} numberOfLines={2}>{title}</AppText>
+          {message ? <AppText style={[styles.message, payment && styles.paymentSub]} numberOfLines={1}>{message}</AppText> : null}
+          {extra ? <AppText style={[styles.message, payment && styles.paymentExtra]} numberOfLines={1}>{extra}</AppText> : null}
         </View>
       </Pressable>
       <Pressable style={styles.close} onPress={dismiss} hitSlop={4} accessibilityRole="button" accessibilityLabel="Tutup notifikasi" testID="btn-banner-close">
-        <Icon name="x" size={18} color={colors.border} strokeWidth={2.2} />
+        <Icon name="x" size={18} color={payment ? colors.ink : colors.border} strokeWidth={2.2} />
       </Pressable>
-      <View style={styles.handle} pointerEvents="none" />
+      <View style={[styles.handle, payment && styles.paymentHandle]} pointerEvents="none" />
     </Animated.View>
   );
 }
@@ -145,5 +150,10 @@ const styles = StyleSheet.create({
   title: { color: colors.white, fontFamily: fonts.bold, fontSize: 14, lineHeight: 19 },
   message: { color: colors.placeholder, fontFamily: fonts.regular, fontSize: 12, lineHeight: 16 },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  paymentCard: { backgroundColor: colors.lime, paddingLeft: 16 },
+  paymentTitle: { color: colors.ink, fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 28 },
+  paymentSub: { color: colors.ink },
+  paymentExtra: { color: colors.ink, fontFamily: fonts.bold },
+  paymentHandle: { backgroundColor: "rgba(18,48,45,0.25)" },
   handle: { position: "absolute", bottom: 5, left: "50%", marginLeft: -16, width: 32, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.25)" },
 });

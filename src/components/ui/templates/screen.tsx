@@ -26,6 +26,8 @@ type Props = {
   back?: boolean | (() => void);
   /** onboarding step 1..10 → "Langkah x dari 10" + progress bar */
   step?: number;
+  /** total for `step`; defaults to the onboarding's 10 */
+  totalSteps?: number;
   title?: string;
   headerRight?: ReactNode;
   scroll?: boolean;
@@ -44,6 +46,7 @@ export function Screen({
   footer,
   back,
   step,
+  totalSteps = TOTAL_STEPS,
   title,
   headerRight,
   scroll = true,
@@ -86,13 +89,13 @@ export function Screen({
                 color={title ? colors.ink : colors.muted}
                 style={{ flex: 1, textAlign: title ? "center" : "right" }}
               >
-                {title ?? (step ? `Langkah ${step} dari ${TOTAL_STEPS}` : "")}
+                {title ?? (step ? `Langkah ${step} dari ${totalSteps}` : "")}
               </AppText>
               {headerRight ?? (title ? <View style={styles.iconBtn} /> : <View style={{ width: 8 }} />)}
             </View>
             {step ? (
               <View style={styles.bar} accessibilityElementsHidden>
-                <View style={[styles.barFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
+                <View style={[styles.barFill, { width: `${(step / totalSteps) * 100}%` }]} />
               </View>
             ) : null}
           </>

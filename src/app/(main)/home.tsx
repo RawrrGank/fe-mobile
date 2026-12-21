@@ -3,8 +3,9 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PendingQrRow } from "@/components/payments/pending-qr-row";
 import { PaymentRow, RevenueChart, SettlementGroups, SettlementUpcomingCard } from "@/components/home";
-import { AppText, BottomSheet, Button, EmptyState, FlatRow, Icon, Logo, Notice, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
+import { AppText, BottomSheet, Button, EmptyState, FlatRow, Icon, Logo, Notice, QrisFab, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useOutletStore } from "@/store/outlet-store";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
@@ -17,7 +18,7 @@ import { settlements, type SettlementUpcoming } from "@/services/settlements";
 import { setPosActive } from "@/store/pos-store";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
 import { useSession, withSession } from "@/store/session-store";
-import { colors, fonts, radius, shadow } from "@/theme";
+import { colors, fonts, radius } from "@/theme";
 
 type Tab = "trx" | "set";
 type Sheet = null | "outlet" | "setinfo";
@@ -183,6 +184,7 @@ export default function Home() {
                     subtitle={suspended ? "Tidak tersedia saat akun ditangguhkan" : "Ketik nominal · QR berlaku 15 menit"}
                     chevron disabled={suspended}
                     onPress={() => router.push({ pathname: "/qris", params: { mode: "amount" } })} testID="row-terima-pembayaran" />
+                  <PendingQrRow outletId={outletId} />
                   <FlatRow icon="clock" title={upcoming ? `Settlement berikutnya · ${nextLabel}` : "Settlement berikutnya"}
                     subtitle={upcoming ? (upcoming.pendingNet > 0 ? (hide ? "Rp••••••" : `± ${rupiah(upcoming.pendingNet)}`) : "Tidak ada dana yang menunggu") : upcomingError ? "Belum bisa dimuat" : "Memuat jadwal…"}
                     chevron bottomBorder={false} onPress={() => setTab("set")} testID="row-settlement-berikutnya" />
@@ -226,7 +228,7 @@ export default function Home() {
                 payments.slice(0, 5).map((p) => (
                   <Pressable key={p.id} accessibilityRole="button"
                     onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: p.id } })}>
-                    <PaymentRow payment={p} fallbackTitle={useMock ? "QR Dinamis" : undefined} />
+                    <PaymentRow payment={p} fallbackTitle={useMock ? "Terima Pembayaran" : undefined} />
                   </Pressable>
                 ))
               ) : loadFailed ? (
@@ -260,6 +262,7 @@ export default function Home() {
             </View>
 
             <SummaryCard
+              variant="arc"
               top={
                 <>
                   {useMock ? <AppText variant="caption" weight="bold">Demo settlement</AppText> : null}
@@ -291,7 +294,6 @@ export default function Home() {
 
             {settlementError ? <EmptyState title={settlementError} action={<Button title="Coba lagi" onPress={retrySettlements} />} />
               : !history ? <ActivityIndicator /> : null}
-            {history ? <AppText variant="h2">Settlement terakhir</AppText> : null}
             {history ? <SettlementGroups items={history.items.slice(0, 6)}
               onPress={(item) => router.push({ pathname: "/settlements/[id]", params: { id: item.id } })} />
               : null}
@@ -301,11 +303,7 @@ export default function Home() {
         {/* ruang di bawah daftar agar tombol QRIS mengambang tidak menutup isi (T-17) */}
         <View style={{ height: 112 }} />
       </ScrollView>
-      {/* .fab */}
-      <Pressable style={styles.fab} onPress={() => router.push("/qris")} accessibilityRole="button" accessibilityLabel="QRIS" testID="fab-qris">
-        <Icon name="qr" size={20} color={colors.white} />
-        <AppText style={{ color: colors.white, fontFamily: fonts.bold, fontSize: 16 }}>QRIS</AppText>
-      </Pressable>
+      <QrisFab label="QRIS" onPress={() => router.push("/qris")} testID="fab-qris" />
 
       {/* outlet sheet */}
       <BottomSheet visible={sheet === "outlet"} onClose={() => setSheet(null)} title="Pilih outlet">
@@ -409,17 +407,4 @@ const styles = StyleSheet.create({
   sth: { flexDirection: "row", alignItems: "center", gap: 2 },
   kvs: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },
   kv: { flexDirection: "row", justifyContent: "space-between", gap: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  fab: {
-    position: "absolute",
-    alignSelf: "center",
-    bottom: 30,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    height: 52,
-    paddingHorizontal: 28,
-    borderRadius: radius.pill,
-    backgroundColor: colors.dark,
-    ...shadow.floating,
-  },
 });

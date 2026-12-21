@@ -1,54 +1,70 @@
 import { router } from "expo-router";
-import { Alert, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Alert, View } from "react-native";
 
-import { AppText, ListItem, Notice, Screen } from "@/components/ui";
+import { MenuSection, ProfileHead } from "@/components/account";
+import { AppText, FlatRow, Screen, Segmented } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { isCashier, useSession } from "@/store/session-store";
-import { colors, fonts } from "@/theme";
+import { colors } from "@/theme";
 
-/** Profil kasir — prototype `M.kakun` (AUTH-11, POS-16). */
+type Tab = "profile" | "security";
+
+/** Profil kasir (AUTH-11, POS-16), Part 7A Arah C: tab Profil | Keamanan. */
 export default function KasirProfile() {
   const user = useSession((s) => s.user);
   const logout = useLogout();
   const cashier = isCashier(user);
+  const [tab, setTab] = useState<Tab>("profile");
   const name = user?.fullName ?? "";
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
 
   return (
-    <Screen title="Profil" back={() => (router.canGoBack() ? router.back() : router.replace("/kasir"))}>
-      <View style={styles.prof}>
-        <View style={styles.avatar}>
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 18 }} color={colors.tealDeep}>{initials}</AppText>
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="title">{name}</AppText>
-          <AppText variant="caption" color={colors.muted}>{cashier ? "Kasir" : "Pemilik · Mode Kasir"}</AppText>
-          {user?.username ? <AppText variant="caption" color={colors.muted}>Username: {user.username}</AppText> : null}
-        </View>
-      </View>
-      <View>
-        {!cashier ? <ListItem icon="store" title="Kembali ke beranda pemilik" onPress={() => router.replace("/home")} /> : null}
-        <ListItem icon="bell" title="Notifikasi pembayaran" subtitle="Banner, suara, dan tes notifikasi"
-          onPress={() => router.push("/payment-voice")} testID="menu-payment-voice" />
-        <ListItem icon="lock" title="Ubah password" onPress={() => router.push("/change-password")} />
-        <ListItem
-          icon="help"
-          title="Bantuan"
-          subtitle={cashier ? "Hubungi pemilik usaha" : undefined}
-          onPress={() => Alert.alert("Bantuan", cashier ? "Lupa password atau akun bermasalah? Minta pemilik usaha mengatur ulang akunmu." : "Pusat bantuan belum tersedia di aplikasi.")}
-        />
-        <ListItem icon="out" title="Keluar" onPress={() => void logout()} testID="btn-profile-logout" />
-      </View>
+    <Screen title="Profil" back={() => (router.canGoBack() ? router.back() : router.replace("/kasir"))} contentStyle={{ gap: 10 }}>
+      <ProfileHead
+        name={name}
+        role={cashier ? "Kasir" : "Pemilik · Mode Kasir"}
+        sub={user?.username ? `Username: ${user.username}` : undefined}
+      />
       {cashier ? (
-        <Notice tone="info" icon="info">
-          Akun kasir hanya untuk checkout dan melihat transaksi milikmu. Produk, stok, dan laporan dikelola pemilik usaha. Order QRIS yang menunggu pembayaran tetap bisa dibuka lagi setelah keluar.
-        </Notice>
+        <AppText variant="small" color={colors.muted}>Produk, stok, dan laporan dikelola pemilik usaha.</AppText>
       ) : null}
+      <Segmented
+        label="Bagian profil"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "profile", label: "Profil", testID: "tab-profile" },
+          { value: "security", label: "Keamanan", testID: "tab-security" },
+        ]}
+      />
+      {tab === "profile" ? (
+        <MenuSection band={false}>
+          {!cashier ? <FlatRow title="Kembali ke beranda pemilik" chevron onPress={() => router.replace("/home")} /> : null}
+          <FlatRow
+            title="Notifikasi pembayaran"
+            subtitle="Banner dan suara saat uang masuk"
+            chevron
+            onPress={() => router.push("/payment-voice")}
+            testID="menu-payment-voice"
+          />
+          <FlatRow
+            title="Bantuan"
+            subtitle={cashier ? "Lupa password? Minta pemilik usaha" : "Pusat bantuan dan Merchant Care"}
+            chevron
+            onPress={() => Alert.alert("Bantuan", cashier ? "Lupa password atau akun bermasalah? Minta pemilik usaha mengatur ulang akunmu." : "Pusat bantuan belum tersedia di aplikasi.")}
+          />
+        </MenuSection>
+      ) : (
+        <View>
+          <MenuSection band={false}>
+            <FlatRow title="Ubah password" chevron onPress={() => router.push("/change-password")} testID="menu-change-password" />
+          </MenuSection>
+          <MenuSection>
+            {/* useLogout asks "Keluar dan buang N item?" when the cart has items; an empty cart logs out right away. */}
+            <FlatRow title="Keluar" danger onPress={() => void logout()} testID="btn-profile-logout" />
+          </MenuSection>
+        </View>
+      )}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  prof: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.tealSoft, alignItems: "center", justifyContent: "center" },
-});

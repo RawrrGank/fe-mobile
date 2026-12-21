@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
@@ -7,7 +7,7 @@ import { AppText, Button, Checkbox, ErrorView, LoadingView, Notice, Screen, Sele
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
-import { MAX_PRODUCT_IMAGES, pos, type Category, type Product, type ProductImage, type ProductInput } from "@/services/pos";
+import { pos, type Category, type Product, type ProductImage, type ProductInput } from "@/services/pos";
 import { colors } from "@/theme";
 import type { Photo } from "@/types";
 
@@ -55,12 +55,14 @@ export default function ProductForm() {
   const [busy, setBusy] = useState(false);
   const [pickingPhoto, setPickingPhoto] = useState(false);
   const [savedImages, setSavedImages] = useState<ProductImage[]>([]);
-  const [pendingPhotos, setPendingPhotos] = useState<Photo[]>([]);
+  const [pendingPhoto, setPendingPhoto] = useState<Photo>();
   const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
   const [createdId, setCreatedId] = useState<string>();
   const [photoError, setPhotoError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const locked = useRef(false);
+  // Snapshot of the form as loaded, to tell whether leaving would drop changes (T-13).
+  const [baseline, setBaseline] = useState<string>();
 
   useEffect(() => {
     let alive = true;
@@ -71,8 +73,13 @@ export default function ProductForm() {
         setLoadError("");
         if (product) {
           setForm(fromProduct(product));
+          setBaseline(JSON.stringify(fromProduct(product)));
           setSavedImages(product.images ?? []);
-        } else setForm((current) => (current.categoryId || !items[0] ? current : { ...current, categoryId: items[0].id }));
+        } else {
+          const start = { ...empty, categoryId: items[0]?.id ?? "" };
+          setForm((current) => (current.categoryId || !items[0] ? current : { ...current, categoryId: items[0].id }));
+          setBaseline(JSON.stringify(start));
+        }
       })
       .catch((error: unknown) => alive && setLoadError(errorMessage(error)));
     return () => { alive = false; };
@@ -83,20 +90,18 @@ export default function ProductForm() {
     setErrors((current) => ({ ...current, [key]: "" }));
   };
 
-  const photos = [
-    ...savedImages.filter((image) => !removedImageIds.includes(image.id)),
-    ...pendingPhotos.map((photo) => ({ id: photo.uri, url: photo.uri })),
-  ];
+  const visiblePhoto = savedImages.find((image) => !removedImageIds.includes(image.id))
+    ?? (pendingPhoto && { id: pendingPhoto.uri, url: pendingPhoto.uri });
 
   const addPhoto = async () => {
-    if (locked.current || photos.length >= MAX_PRODUCT_IMAGES) return;
+    if (locked.current || visiblePhoto) return;
     locked.current = true;
     setPickingPhoto(true);
     try {
       const photo = await pickProductPhoto();
       if (!photo) return;
       setPhotoError("");
-      setPendingPhotos((current) => current.some((item) => item.uri === photo.uri) ? current : [...current, photo]);
+      setPendingPhoto(photo);
     } catch (error) {
       setPhotoError(errorMessage(error));
     } finally {
@@ -109,7 +114,7 @@ export default function ProductForm() {
     if (locked.current) return;
     setPhotoError("");
     if (savedImages.some((image) => image.id === imageId)) setRemovedImageIds((current) => [...current, imageId]);
-    else setPendingPhotos((current) => current.filter((photo) => photo.uri !== imageId));
+    else if (pendingPhoto?.uri === imageId) setPendingPhoto(undefined);
   };
 
   const submit = async () => {
@@ -152,9 +157,9 @@ export default function ProductForm() {
           setRemovedImageIds((current) => current.filter((value) => value !== imageId));
           setSavedImages((current) => current.filter((image) => image.id !== imageId));
         }
-        for (const photo of pendingPhotos) {
-          const image = await pos.uploadImage(saved.id, photo);
-          setPendingPhotos((current) => current.filter((item) => item !== photo));
+        if (pendingPhoto) {
+          const image = await pos.uploadImage(saved.id, pendingPhoto);
+          setPendingPhoto(undefined);
           setSavedImages((current) => [...current, image]);
         }
       } catch (error) {
@@ -173,6 +178,16 @@ export default function ProductForm() {
       setBusy(false);
     }
   };
+
+  const dirty = baseline !== undefined && !busy
+    && (JSON.stringify(form) !== baseline || !!pendingPhoto || removedImageIds.length > 0);
+  // Header back, Android back, and swipe all pass through here while there are unsaved changes.
+  usePreventRemove(dirty, ({ repeat }) => {
+    Alert.alert("Buang perubahan?", "Isian produk yang belum disimpan akan hilang.", [
+      { text: "Lanjut mengisi", style: "cancel" },
+      { text: "Buang", style: "destructive", onPress: repeat },
+    ]);
+  });
 
   const back = () => {
     if (locked.current) return;
@@ -216,7 +231,7 @@ export default function ProductForm() {
         </View>
       </View>
       <TextField label="Deskripsi (opsional)" value={form.description} onChangeText={(v) => set("description", v)} maxLength={200} multiline />
-      <ProductPhotos images={photos} disabled={busy || pickingPhoto} onAdd={() => void addPhoto()} onRemove={removePhoto} />
+      <ProductPhotos image={visiblePhoto} disabled={busy || pickingPhoto} onAdd={() => void addPhoto()} onRemove={removePhoto} />
       {photoError ? <Notice tone="err">{photoError}</Notice> : null}
 
       <AppText variant="h2">Stok</AppText>

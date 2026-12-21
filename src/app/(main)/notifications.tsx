@@ -1,52 +1,91 @@
-import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Button, EmptyState, Icon, PagedFooter, Screen, type IconName } from "@/components/ui";
+import { AppText, Button, EmptyState, Icon, PagedFooter, Screen, Segmented } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { errorMessage } from "@/lib/errors";
 import { dateLong, timeHM, wibDay } from "@/lib/format";
 import { notifications, notificationTarget, type AppNotification, type NotificationType } from "@/services/notifications";
 import { colors, fonts } from "@/theme";
 
-const ICON: Record<NotificationType, IconName> = {
-  APPLICATION_SUBMITTED: "file",
-  APPLICATION_IN_REVIEW: "clock",
-  APPLICATION_NEED_REVISION: "edit",
-  APPLICATION_APPROVED: "check",
-  APPLICATION_REJECTED: "alert",
-  PAYMENT_RECEIVED: "qr",
-  LOW_STOCK: "box",
-  SETTLEMENT_SUCCESS: "wallet",
-  OUTLET_CHANGED: "store",
-};
+type Tab = "payments" | "others";
+type Row = { kind: "head"; key: string; label: string } | { kind: "item"; key: string; item: AppNotification };
 
-const when = (iso: string) => (wibDay(new Date(iso)) === wibDay(new Date()) ? timeHM(iso) : dateLong(iso));
+/** Types that ask the owner to act; their unread dot is amber instead of teal. */
+const NEEDS_ACTION: readonly NotificationType[] = ["APPLICATION_NEED_REVISION", "APPLICATION_REJECTED", "LOW_STOCK"];
+const tabOf = (item: AppNotification): Tab => (item.type === "PAYMENT_RECEIVED" ? "payments" : "others");
 
-/** Pusat notifikasi — prototype `M.notif` (NOTIF-04). */
+function dayLabel(day: string, today: string) {
+  const yesterday = wibDay(new Date(Date.parse(`${today}T00:00:00+07:00`) - 24 * 60 * 60 * 1000));
+  if (day === today) return "Hari ini";
+  if (day === yesterday) return "Kemarin";
+  return dateLong(`${day}T12:00:00+07:00`, "Asia/Jakarta");
+}
+
+/** Pusat notifikasi (NOTIF-04), Part 7B Arah C: tab Pembayaran | Lainnya, grouped by WIB day. */
 export default function Notifications() {
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const requested = params.tab === "payments" || params.tab === "others" ? params.tab : undefined;
+  const [tab, setTab] = useState<Tab | undefined>(requested);
   const [busy, setBusy] = useState(false);
   const load = useCallback((page: number) => notifications.list({ page }), []);
   const list = usePagedList(load, (item: AppNotification) => item.id);
-  const unread = list.items.filter((item) => !item.read).length;
 
-  const markRead = (id: string) =>
-    list.setItems((items) => items.map((item) => (item.id === id ? { ...item, read: true } : item)));
+  // Counts cover the pages loaded so far (the API has no per-type unread total).
+  const unread = useMemo(() => {
+    const count = { payments: 0, others: 0 };
+    for (const item of list.items) if (!item.read) count[tabOf(item)] += 1;
+    return count;
+  }, [list.items]);
 
-  const open = async (item: AppNotification) => {
+  // Without a requested tab, open where the news is: Lainnya when something there is unread, so it is not missed.
+  useEffect(() => {
+    if (tab || list.loading) return;
+    const timer = setTimeout(() => setTab(unread.others > 0 || unread.payments === 0 ? "others" : "payments"), 0);
+    return () => clearTimeout(timer);
+  }, [tab, list.loading, unread]);
+
+  const active: Tab = tab ?? "others";
+  const today = wibDay(new Date());
+  const rows = useMemo<Row[]>(() => {
+    const result: Row[] = [];
+    let last = "";
+    for (const item of list.items) {
+      if (tabOf(item) !== active) continue;
+      const day = wibDay(new Date(item.createdAt));
+      if (day !== last) {
+        result.push({ kind: "head", key: `head-${day}`, label: dayLabel(day, today) });
+        last = day;
+      }
+      result.push({ kind: "item", key: item.id, item });
+    }
+    return result;
+  }, [list.items, active, today]);
+
+  const markRead = (ids: string[]) =>
+    list.setItems((items) => items.map((item) => (ids.includes(item.id) ? { ...item, read: true } : item)));
+
+  const open = (item: AppNotification) => {
     if (!item.read) {
-      markRead(item.id);
+      markRead([item.id]);
       // Badge sync is best-effort; navigation should not wait on it.
       notifications.read(item.id).catch(() => undefined);
     }
-    router.push(notificationTarget(item));
+    const target = notificationTarget(item);
+    if (target) router.push(target);
+    else Alert.alert("Detail tidak tersedia", "Notifikasi ini tidak memiliki tautan detail yang bisa dibuka.");
   };
 
-  const readAll = async () => {
+  // "Tandai semua dibaca" covers the open tab only. When every unread item is in this tab, one read-all call is enough.
+  const readTab = async () => {
+    const ids = list.items.filter((item) => !item.read && tabOf(item) === active).map((item) => item.id);
+    const other = active === "payments" ? unread.others : unread.payments;
     setBusy(true);
     try {
-      await notifications.readAll();
-      list.setItems((items) => items.map((item) => ({ ...item, read: true })));
+      if (other === 0) await notifications.readAll();
+      else await Promise.all(ids.map((id) => notifications.read(id)));
+      markRead(ids);
     } catch (error) {
       Alert.alert("Gagal menandai notifikasi", errorMessage(error));
     } finally {
@@ -54,42 +93,49 @@ export default function Notifications() {
     }
   };
 
+  const count = unread[active];
+
   return (
     <Screen
       title="Notifikasi"
       scroll={false}
       back={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
+      headerRight={
+        <Pressable onPress={() => router.push("/payment-voice")} style={styles.iconBtn} hitSlop={6}
+          accessibilityRole="button" accessibilityLabel="Pengaturan notifikasi pembayaran" testID="btn-notification-settings">
+          <Icon name="settings" size={22} color={colors.ink} />
+        </Pressable>
+      }
       contentStyle={{ paddingBottom: 0 }}
     >
-      {unread ? (
-        <Button title={`Tandai semua dibaca (${unread})`} variant="link" loading={busy} onPress={readAll} style={{ alignSelf: "flex-end" }} />
+      <Segmented
+        label="Jenis notifikasi"
+        value={active}
+        onChange={setTab}
+        options={[
+          { value: "payments", label: unread.payments ? `Pembayaran · ${unread.payments}` : "Pembayaran", testID: "tab-notif-payments" },
+          { value: "others", label: unread.others ? `Lainnya · ${unread.others}` : "Lainnya", testID: "tab-notif-others" },
+        ]}
+      />
+      {count ? (
+        <View style={styles.bar}>
+          <AppText variant="small" color={colors.muted}>{`${count} belum dibaca`}</AppText>
+          <Button title="Tandai semua dibaca" variant="link" loading={busy} onPress={() => void readTab()} />
+        </View>
       ) : null}
       <FlatList
-        data={list.items}
-        keyExtractor={(item) => item.id}
+        data={rows}
+        keyExtractor={(row) => row.key}
         refreshing={false}
         onRefresh={list.refresh}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => void open(item)}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.read ? "" : "Belum dibaca. "}${item.title}`}
-            style={({ pressed }) => [styles.row, !item.read && styles.unread, pressed && { opacity: 0.8 }]}
-          >
-            <View style={styles.av}>
-              <Icon name={ICON[item.type] ?? "bell"} size={18} color={colors.tealDark} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <AppText style={{ fontFamily: item.read ? fonts.semibold : fonts.bold, fontSize: 14 }}>{item.title}</AppText>
-              {item.body ? <AppText variant="caption" color={colors.muted}>{item.body}</AppText> : null}
-            </View>
-            <View style={{ alignItems: "flex-end", gap: 6 }}>
-              <AppText variant="caption" color={colors.muted}>{when(item.createdAt)}</AppText>
-              {!item.read ? <View style={styles.dot} /> : null}
-            </View>
-          </Pressable>
+        renderItem={({ item: row }) => row.kind === "head" ? (
+          <AppText variant="caption" color={colors.muted} style={styles.day}>{row.label}</AppText>
+        ) : (
+          <NotificationRow item={row.item} onPress={() => open(row.item)} />
         )}
-        ListEmptyComponent={!list.loading && !list.error ? <EmptyState icon="bell" title="Belum ada notifikasi" /> : undefined}
+        ListEmptyComponent={!list.loading && !list.error ? (
+          <EmptyState icon="bell" title={active === "payments" ? "Belum ada notifikasi pembayaran" : "Belum ada kabar lain"} />
+        ) : undefined}
         ListFooterComponent={
           <PagedFooter loading={list.loading} error={list.error} hasNext={list.hasNext} onRetry={list.retry} onMore={list.loadMore} />
         }
@@ -98,9 +144,29 @@ export default function Notifications() {
   );
 }
 
+function NotificationRow({ item, onPress }: { item: AppNotification; onPress: () => void }) {
+  const action = NEEDS_ACTION.includes(item.type);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.read ? "" : action ? "Perlu tindakan, belum dibaca. " : "Belum dibaca. "}${item.title}`}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+    >
+      <View style={[styles.dot, !item.read && { backgroundColor: action ? colors.warning : colors.tealDark }]} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText style={{ fontFamily: item.read ? fonts.medium : fonts.bold, fontSize: 14 }}>{item.title}</AppText>
+        {item.body ? <AppText variant="caption" color={colors.muted}>{item.body}</AppText> : null}
+      </View>
+      <AppText variant="caption" color={colors.muted}>{timeHM(item.createdAt)}</AppText>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 12, paddingVertical: 12, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: colors.divider, borderRadius: 8 },
-  unread: { backgroundColor: colors.tealSoft },
-  av: { width: 38, height: 38, borderRadius: 11, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.borderSoft },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.orange },
+  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  bar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: -4 },
+  day: { paddingTop: 14, paddingBottom: 4 },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: "transparent" },
 });

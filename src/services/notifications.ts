@@ -26,6 +26,7 @@ export type AppNotification = {
   body?: string;
   read: boolean;
   link?: string | null;
+  paymentId?: string | null;
   createdAt: string;
 };
 
@@ -49,19 +50,41 @@ const real: NotificationService = {
 
 export const notifications = useMock ? mockNotifications : real;
 
-/**
- * Where a notification opens (NOTIF-02/04).
- * TODO(BE): format `link` belum didefinisikan kontrak; saat ini dibaca `/payments/{id}` dan `/pos/products/{id}`.
- */
-export function notificationTarget(item: Pick<AppNotification, "type" | "link">): Href {
-  const id = (prefix: string) => item.link?.match(new RegExp(`^${prefix}/([A-Za-z0-9_-]+)$`))?.[1];
+function validPaymentId(value: unknown): string | undefined {
+  return typeof value === "string" && /^[A-Za-z0-9_-]+$/.test(value) ? value : undefined;
+}
+
+function paymentIdFromLink(link: AppNotification["link"]): string | undefined {
+  if (typeof link !== "string" || !link.trim()) return;
+
+  try {
+    // With the app scheme, the first segment may be written as the URL host.
+    const url = new URL(link.trim().replace(/^wondrmerchant:\/\/(?=[^/])/i, "wondrmerchant:///"), "https://notification.invalid");
+    if (!["https:", "http:", "wondrmerchant:"].includes(url.protocol)) return;
+
+    const route = url.pathname.match(/\/(?:payments|transactions|mutasi)(?:\/([^/]+))?\/?$/);
+    if (!route) return;
+
+    const segment = route[1] ? decodeURIComponent(route[1]) : undefined;
+    if (segment && segment !== "detail") return validPaymentId(segment);
+    return validPaymentId(url.searchParams.get("paymentId")) ?? validPaymentId(url.searchParams.get("id"));
+  } catch {
+    return undefined;
+  }
+}
+
+/** Maps notification links to their corresponding app screens. */
+export function notificationTarget(item: Pick<AppNotification, "type" | "link" | "paymentId">): Href | null {
+  const id = (prefix: string) => item.link?.match(new RegExp(`^${prefix}/([A-Za-z0-9_-]+)/?$`))?.[1];
   switch (item.type) {
     case "PAYMENT_RECEIVED": {
-      const payment = id("/payments");
-      return payment ? { pathname: "/transactions/[id]", params: { id: payment } } : "/transactions";
+      const payment = validPaymentId(item.paymentId) ?? paymentIdFromLink(item.link);
+      return payment ? { pathname: "/transactions/[id]", params: { id: payment } } : null;
     }
-    case "SETTLEMENT_SUCCESS":
-      return { pathname: "/settlements", params: { scope: "all" } };
+    case "SETTLEMENT_SUCCESS": {
+      const settlement = id("/settlements");
+      return settlement ? { pathname: "/settlements/[id]", params: { id: settlement } } : null;
+    }
     case "OUTLET_CHANGED": {
       useOutletStore.getState().invalidate();
       const outlet = id("/outlets");

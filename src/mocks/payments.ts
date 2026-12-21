@@ -9,6 +9,7 @@ import { pushMockNotification } from "./notifications";
 import { mockActor, type MockActor } from "./session";
 
 const pageSize = 20;
+const MOCK_QR_IN_DETAIL = process.env.EXPO_PUBLIC_MOCK_QR_IN_DETAIL === "true";
 const sourceMap = { STATIC_QR: "STATIC_QRIS", DYNAMIC_MANUAL: "TERIMA_PEMBAYARAN", POS: "POS" } satisfies Record<string, Source>;
 const refunded = new Map<string, string>();
 const generated = new Map<string, PaymentDetail & { expires?: number; creator?: Pick<MockActor, "id" | "role"> }>();
@@ -30,11 +31,28 @@ const seed = fixtures.map<PaymentDetail>((item) => ({
   method: "QRIS",
 }));
 
+/**
+ * Contoh pembayaran dari "perangkat lain" (tidak ada di memori sesi), supaya jalur QR tanpa
+ * qrString, status Dalam pemeriksaan, dan Dibatalkan bisa dicoba di mock.
+ */
+(() => {
+  const now = Date.now();
+  const outlet = OUTLETS[1] ?? OUTLETS[0];
+  const base = { outlet, source: "TERIMA_PEMBAYARAN", method: "QRIS" } as const;
+  generated.set("other-pending", { ...base, id: "other-pending", amount: 60_000, status: "PENDING", createdAt: new Date(now - 4 * 60_000).toISOString(), expires: now + 11 * 60_000 });
+  generated.set("other-review", { ...base, id: "other-review", amount: 35_000, status: "NEEDS_REVIEW", createdAt: new Date(now - 50 * 60_000).toISOString() });
+  generated.set("other-cancelled", { ...base, id: "other-cancelled", amount: 28_000, status: "CANCELLED", createdAt: new Date(now - 90 * 60_000).toISOString() });
+})();
+
 function detail(id: string): PaymentDetail {
   const entry = generated.get(id);
   if (entry) {
     if (entry.status === "PENDING" && entry.expires != null && Date.now() >= entry.expires) entry.status = "EXPIRED";
-    const { expires: _expires, creator: _creator, ...detail } = entry;
+    const { expires, creator: _creator, ...detail } = entry;
+    // Uji jalur "dengan backend": EXPO_PUBLIC_MOCK_QR_IN_DETAIL=true meniru qrString + validityPeriod di detail PENDING.
+    if (MOCK_QR_IN_DETAIL && detail.status === "PENDING" && expires != null) {
+      return { ...detail, qrString: `WONDR-MERCHANT-DEMO:${id}:${detail.amount}`, validityPeriod: new Date(expires).toISOString() };
+    }
     return withMdr(detail);
   }
   const fixture = seed.find((item) => item.id === id);
@@ -79,7 +97,7 @@ export function simulateMockStaticPayment(outletId: string, amount: number) {
   notifyMockPayment(item);
 }
 
-const paymentLabels = { STATIC_QRIS: "QRIS Statis", TERIMA_PEMBAYARAN: "QRIS Dinamis", POS: "Kasir (POS)" } as const;
+const paymentLabels = { STATIC_QRIS: "QRIS Statis", TERIMA_PEMBAYARAN: "Terima Pembayaran", POS: "Kasir (POS)" } as const;
 
 function notifyMockPayment(item: PaymentDetail) {
   const source = paymentLabels[item.source];
@@ -91,7 +109,7 @@ function notifyMockPayment(item: PaymentDetail) {
     link: `/payments/${item.id}`,
   });
   announceDemoPayment(item.amount, item.outlet?.id);
-  bannerDemoPayment(item.amount, description, item.completedAt ?? item.createdAt);
+  bannerDemoPayment(item.amount, description, item.completedAt ?? item.createdAt, { paymentId: item.id });
 }
 
 /** QR for a POS checkout; the order reads the payment status back (POS-04). */

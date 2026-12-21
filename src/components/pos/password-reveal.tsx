@@ -71,7 +71,8 @@ export function PasswordReveal({
   password?: string;
 }) {
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={title}>
+    // Not dismissable by tapping outside or Android back: the password is shown only once (T-9).
+    <BottomSheet visible={visible} onClose={onClose} title={title} dismissable={false}>
       <Notice tone="warn" icon="lock">Catat dan berikan ke kasir sekarang. Password ini tidak bisa dilihat lagi.</Notice>
       {visible && (
         <View style={styles.box}>
@@ -80,7 +81,7 @@ export function PasswordReveal({
         </View>
       )}
       <AppText variant="caption" color={colors.muted}>Kasir wajib mengganti password ini saat login pertama.</AppText>
-      <Button title="Selesai" onPress={onClose} />
+      <Button title="Sudah dicatat" onPress={onClose} testID="btn-password-noted" />
     </BottomSheet>
   );
 }

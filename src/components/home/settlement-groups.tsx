@@ -1,60 +1,49 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import type { Settlement } from "@/types";
-import { AppText, EmptyState, Icon } from "@/components/ui";
+import { AppText, EmptyState } from "@/components/ui";
 import { dateLong, rupiah, timeWib } from "@/lib/format";
 import { colors, fonts } from "@/theme";
 
-/** Prototype `setGroups`: settlements grouped by transaction date. */
-export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPress?: (s: Settlement) => void }) {
+const timeLabel = (iso: string) => timeWib(iso).replace(":", ".");
+
+export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPress: (item: Settlement) => void }) {
   if (!items.length) return <EmptyState title="Belum ada settlement" />;
 
+  const today = dateLong(new Date(), "Asia/Jakarta");
   const groups = new Map<string, Settlement[]>();
-  for (const s of items) {
-    const key = dateLong(s.periodEnd, "Asia/Jakarta");
-    groups.set(key, [...(groups.get(key) ?? []), s]);
+  for (const item of items) {
+    const date = dateLong(item.periodEnd, "Asia/Jakarta");
+    const group = groups.get(date);
+    if (group) group.push(item);
+    else groups.set(date, [item]);
   }
 
   return (
-    <View>
+    <View style={styles.groups}>
       {[...groups].map(([date, list]) => (
         <View key={date}>
-          <AppText style={styles.h3}>Transaksi {date}</AppText>
-          {list.map((s) => (
-            <Pressable key={s.id} style={styles.item} onPress={() => onPress?.(s)} accessibilityRole="button">
-              <View style={styles.period}>
-                <AppText style={styles.muted13}>
-                  Jam transaksi: {timeWib(s.periodStart)} – {timeWib(s.periodEnd)}
+          <AppText variant="h2">Settlement {date === today ? "hari ini" : date}</AppText>
+          {list.map((item) => (
+            <Pressable
+              key={item.id}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              onPress={() => onPress(item)}
+              accessibilityRole="button"
+              accessibilityHint="Buka detail settlement"
+            >
+              <View style={styles.description}>
+                <AppText style={styles.title}>Settlement {timeLabel(item.periodEnd)} WIB</AppText>
+                <AppText variant="caption" color={colors.muted}>
+                  Transaksi {timeLabel(item.periodStart)}–{timeLabel(item.periodEnd)}
                 </AppText>
-                <Icon name="chev" size={18} color={colors.muted} />
+                <AppText variant="caption" color={colors.muted}>{item.outlet?.name ?? "Outlet tidak diketahui"}</AppText>
               </View>
-              <View style={styles.row}>
-                <View style={styles.icon}>
-                  <Icon name="qr" size={20} color={colors.subtle} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <AppText style={{ fontFamily: fonts.semibold, fontSize: 15 }}>{s.outlet?.name ?? "—"}</AppText>
-                  <AppText variant="caption" color={colors.muted}>
-                    {s.transactionCount} transaksi
-                  </AppText>
-                </View>
-                <View style={{ alignItems: "flex-end", gap: 4 }}>
-                  <AppText style={{ fontFamily: fonts.semibold, fontSize: 13 }} color={s.status === "SUCCESS" ? colors.success : colors.danger}>
-                    {s.status === "SUCCESS" ? "Berhasil" : "Gagal"}
-                  </AppText>
-                  <AppText style={{ fontFamily: fonts.bold, fontSize: 16 }}>{rupiah(s.netAmount)}</AppText>
-                </View>
-              </View>
-              <View style={[styles.kv, styles.kvFirst]}>
-                <AppText style={styles.muted13}>Tanggal settlement</AppText>
-                <AppText style={styles.muted13}>{dateLong(s.createdAt, "Asia/Jakarta")}</AppText>
-              </View>
-              <View style={styles.kv}><AppText style={styles.muted13}>Bruto</AppText><AppText>{rupiah(s.grossAmount)}</AppText></View>
-              <View style={styles.kv}><AppText style={styles.muted13}>MDR</AppText><AppText>{rupiah(s.mdrAmount)}</AppText></View>
-              <View style={styles.kv}><AppText style={styles.muted13}>Rekening</AppText><AppText>{s.accountNumberMasked ?? "—"}</AppText></View>
-              <View style={styles.kv}>
-                <AppText style={styles.muted13}>Waktu</AppText>
-                <AppText style={styles.muted13}>{timeWib(s.createdAt)} WIB</AppText>
+              <View style={styles.result}>
+                <AppText style={styles.amount}>{rupiah(item.netAmount)}</AppText>
+                <AppText variant="caption" style={styles.status} color={item.status === "SUCCESS" ? colors.success : colors.danger}>
+                  {item.status === "SUCCESS" ? "Berhasil" : "Gagal"}
+                </AppText>
               </View>
             </Pressable>
           ))}
@@ -65,19 +54,19 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
 }
 
 const styles = StyleSheet.create({
-  h3: {
-    fontFamily: fonts.bold,
-    fontSize: 15,
-    paddingTop: 4,
-    paddingBottom: 10,
+  groups: { gap: 16 },
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderSoft,
+    borderBottomColor: colors.divider,
   },
-  item: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  period: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 10 },
-  row: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  icon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  kv: { flexDirection: "row", justifyContent: "space-between", marginLeft: 58, paddingTop: 4 },
-  kvFirst: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border, borderStyle: "dashed" },
-  muted13: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  pressed: { backgroundColor: colors.surface },
+  description: { flex: 1, gap: 2 },
+  result: { flexShrink: 1, maxWidth: "48%", gap: 2 },
+  title: { fontFamily: fonts.semibold },
+  amount: { fontFamily: fonts.bold, textAlign: "right" },
+  status: { fontFamily: fonts.semibold, textAlign: "right" },
 });

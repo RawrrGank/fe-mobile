@@ -1,8 +1,9 @@
 import { router } from "expo-router";
-import { useCallback } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Alert, View } from "react-native";
 
-import { AppText, Badge, Card, InfoRow, ListItem, Screen } from "@/components/ui";
+import { CopyRow, MenuSection, ProfileHead, SuspendedRow } from "@/components/account";
+import { AppText, Button, FlatRow, Screen, Segmented } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { useOutlets } from "@/hooks/use-outlets";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
@@ -12,88 +13,117 @@ import { usePos } from "@/store/pos-store";
 import { useSession, withSession } from "@/store/session-store";
 import { colors, fonts } from "@/theme";
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
+type Tab = "profile" | "security";
 
-/** Akun pemilik — prototype `M.akun` (AUTH-10). */
+/**
+ * Akun pemilik (AUTH-10), Part 7A Arah C: tab Profil | Keamanan.
+ * The tab is local state on purpose, so Akun always opens on Profil (Keluar lives in Keamanan).
+ */
 export default function Account() {
   const user = useSession((s) => s.user);
   const posActive = usePos((s) => s.active);
   const logout = useLogout();
+  const [tab, setTab] = useState<Tab>("profile");
   const loadMe = useCallback(() => withSession((token) => auth.me(token)), []);
   const me = usePaymentRequest(loadMe);
   const { value: outlets } = useOutlets();
   const merchant = usePaymentRequest(account.merchant);
   const name = me.value?.name ?? user?.fullName ?? "";
+  const email = me.value?.email ?? user?.email ?? undefined;
+  const business = merchant.value?.businessName;
 
   const confirmLogout = (all: boolean) =>
     Alert.alert(
       all ? "Keluar dari semua perangkat?" : "Keluar dari akun?",
-      all ? "Semua sesi aktif akunmu akan dicabut, termasuk di perangkat ini." : "Kamu perlu masuk lagi untuk membuka aplikasi.",
+      all
+        ? "Semua sesi aktif akunmu dicabut, termasuk di HP ini. Pakai bila HP hilang atau pernah dipinjam orang lain."
+        : "Kamu perlu masuk lagi untuk membuka aplikasi.",
       [
         { text: "Batal", style: "cancel" },
-        { text: "Keluar", style: "destructive", onPress: () => void logout(all) },
+        { text: all ? "Keluar dari semua" : "Keluar", style: "destructive", onPress: () => void logout(all) },
       ],
     );
 
   return (
-    <Screen title="Akun" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))}>
-      <View style={styles.prof}>
-        <View style={styles.avatar}>
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 18 }} color={colors.tealDeep}>{initials(name)}</AppText>
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="title">{name}</AppText>
-          <AppText variant="caption" color={colors.muted}>
-            Pemilik{merchant.value ? ` · ${merchant.value.businessName}` : ""}
-          </AppText>
-          {me.value?.email ?? user?.email ? <AppText variant="caption" color={colors.muted}>{me.value?.email ?? user?.email}</AppText> : null}
-        </View>
-      </View>
+    <Screen title="Akun" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 10 }}>
+      <ProfileHead name={name} role={business ? `Pemilik · ${business}` : "Pemilik"} sub={email} />
+      {merchant.value && merchant.value.status !== "ACTIVE" ? <SuspendedRow /> : null}
+      <Segmented
+        label="Bagian akun"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "profile", label: "Profil", testID: "tab-account-profile" },
+          { value: "security", label: "Keamanan", testID: "tab-account-security" },
+        ]}
+      />
 
-      {merchant.value ? (
-        <Card>
-          <InfoRow label="Status merchant" value={<Badge label={merchant.value.status === "ACTIVE" ? "Aktif" : "Ditangguhkan"} tone={merchant.value.status === "ACTIVE" ? "ok" : "err"} />} />
-          {merchant.value.merchantCode ? <InfoRow label="Kode merchant" value={merchant.value.merchantCode} /> : null}
-          {merchant.value.mid ? <InfoRow label="MID" value={merchant.value.mid} /> : null}
-          <InfoRow label="Kota" value={merchant.value.city ?? "—"} last />
-        </Card>
-      ) : merchant.error ? (
-        <AppText variant="caption" color={colors.muted}>Profil bisnis belum tersedia: {merchant.error}</AppText>
-      ) : null}
-
-      <View>
-        <ListItem
-          icon="grid"
-          title="Kasir (POS)"
-          subtitle={posActive ? "Produk, stok, akun kasir, dan laporan" : "Jualan dari katalog produk"}
-          right={<Badge label={posActive ? "Aktif" : "Nonaktif"} tone={posActive ? "ok" : "mut"} />}
-          onPress={() => router.push("/pos")}
-          testID="menu-pos"
-        />
-        <ListItem icon="store" title="Outlet" subtitle={outlets ? `${outlets.length} outlet` : undefined}
-          onPress={() => router.push("/outlets")} />
-        {outlets?.map((outlet) => <ListItem key={outlet.id} icon="qr" title={outlet.name}
-          subtitle={`NMID ${outlet.nmid ?? "—"} · ${outlet.settlementAccount?.accountNumberMasked ?? "—"}`}
-          onPress={() => router.push({ pathname: "/outlets/[id]", params: { id: outlet.id } })} />)}
-        {posActive ? <ListItem icon="box" title="Produk & Stok" onPress={() => router.push("/pos/products")} /> : null}
-        <ListItem icon="bell" title="Notifikasi pembayaran" subtitle="Banner, suara, dan tes notifikasi"
-          onPress={() => router.push("/payment-voice")} testID="menu-payment-voice" />
-        <ListItem icon="lock" title="Ubah password" onPress={() => router.push("/change-password")} />
-        <ListItem
-          icon="help"
-          title="Bantuan"
-          subtitle="Pusat bantuan & Merchant Care"
-          // TODO(PM): tautan pusat bantuan dan kontak Merchant Care belum ditetapkan.
-          onPress={() => Alert.alert("Bantuan", "Pusat bantuan belum tersedia di aplikasi. Hubungi Merchant Care melalui kanal resmi BNI.")}
-        />
-        <ListItem icon="out" title="Keluar" onPress={() => confirmLogout(false)} />
-        <ListItem icon="shield" title="Keluar dari semua perangkat" muted onPress={() => confirmLogout(true)} />
-      </View>
+      {tab === "profile" ? (
+        <View>
+          <MenuSection title="Usaha" band={false}>
+            {merchant.value?.merchantCode ? <CopyRow label="Kode merchant" value={merchant.value.merchantCode} testID="row-merchant-code" /> : null}
+            {merchant.value?.mid ? <CopyRow label="MID" value={merchant.value.mid} testID="row-mid" /> : null}
+            {merchant.error ? (
+              <View style={{ paddingVertical: 10, gap: 2 }}>
+                <AppText variant="small" color={colors.muted}>Profil usaha belum bisa dimuat.</AppText>
+                <Button title="Coba lagi" variant="link" onPress={merchant.retry} style={{ alignSelf: "flex-start" }} />
+              </View>
+            ) : null}
+            <FlatRow
+              title="Outlet"
+              right={outlets ? <RightText>{`${outlets.length} outlet`}</RightText> : undefined}
+              chevron
+              onPress={() => router.push("/outlets")}
+              testID="menu-outlets"
+            />
+            <FlatRow
+              title="Kasir (POS)"
+              right={<RightText color={posActive ? colors.success : colors.muted}>{posActive ? "Aktif" : "Nonaktif"}</RightText>}
+              chevron
+              onPress={() => router.push("/pos")}
+              testID="menu-pos"
+            />
+          </MenuSection>
+          <MenuSection title="Pengaturan">
+            <FlatRow
+              title="Notifikasi pembayaran"
+              subtitle="Banner dan suara saat uang masuk"
+              chevron
+              onPress={() => router.push("/payment-voice")}
+              testID="menu-payment-voice"
+            />
+          </MenuSection>
+          <MenuSection>
+            <FlatRow
+              title="Bantuan"
+              subtitle="Pusat bantuan dan Merchant Care"
+              chevron
+              // TODO(PM): tautan pusat bantuan dan kontak Merchant Care belum ditetapkan.
+              onPress={() => Alert.alert("Bantuan", "Pusat bantuan belum tersedia di aplikasi. Hubungi Merchant Care melalui kanal resmi BNI.")}
+            />
+          </MenuSection>
+        </View>
+      ) : (
+        <View>
+          <MenuSection band={false}>
+            <FlatRow title="Ubah password" chevron onPress={() => router.push("/change-password")} testID="menu-change-password" />
+            <FlatRow
+              title="Keluar dari semua perangkat"
+              subtitle="Pakai bila HP hilang atau dipinjam"
+              chevron
+              onPress={() => confirmLogout(true)}
+              testID="menu-logout-all"
+            />
+          </MenuSection>
+          <MenuSection>
+            <FlatRow title="Keluar" danger onPress={() => confirmLogout(false)} testID="menu-logout" />
+          </MenuSection>
+        </View>
+      )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  prof: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.tealSoft, alignItems: "center", justifyContent: "center" },
-});
+function RightText({ children, color = colors.muted }: { children: string; color?: string }) {
+  return <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={color}>{children}</AppText>;
+}

@@ -115,14 +115,19 @@ function AndroidPush({ registrationPath }: { registrationPath: string }) {
     handled.current = response;
     Notifications.clearLastNotificationResponse();
     if (!ownerId || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
-    const { recipientUserId, type, link, notificationId } = response.notification.request.content.data ?? {};
+    const { recipientUserId, type, link, notificationId, paymentId } = response.notification.request.content.data ?? {};
     if (recipientUserId !== ownerId) return;
     const knownType = notificationTypes.find((candidate) => candidate === type);
     if (!knownType) return;
     if (typeof notificationId === "string" && notificationId) {
       void notifications.read(notificationId).catch(() => undefined);
     }
-    router.push(notificationTarget({ type: knownType, link: typeof link === "string" ? link : null }));
+    const target = notificationTarget({
+      type: knownType,
+      link: typeof link === "string" ? link : null,
+      paymentId: typeof paymentId === "string" ? paymentId : null,
+    });
+    if (target) router.push(target);
   }, [navigationKey, ownerId, pathname, response, user]);
 
   return null;

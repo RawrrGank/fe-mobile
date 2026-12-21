@@ -1,12 +1,13 @@
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { router } from "expo-router";
+import { useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
-import { AppText, Badge, Button, Hero, Icon, ListItem, Notice, Screen, type IconName } from "@/components/ui";
+import { PosHomeContent } from "@/components/pos/pos-home";
+import { AppText, Button, Hero, Icon, Screen, type IconName } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { pos } from "@/services/pos";
 import { setPosActive, usePos } from "@/store/pos-store";
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts } from "@/theme";
 
 const BENEFITS: [IconName, string, string][] = [
   ["grid", "Checkout dari katalog", "Pilih produk, total terhitung otomatis. Bayar tunai atau QRIS."],
@@ -15,20 +16,11 @@ const BENEFITS: [IconName, string, string][] = [
   ["chart", "Laporan penjualan", "Penjualan kotor, bersih, refund, dan rincian per kasir."],
 ];
 
-/** Kasir (POS) — prototype `M.pos`: aktivasi, menu POS, dan penonaktifan (FEAT-01–04, HOME-03). */
+/** Kasir (POS): aktivasi, Beranda POS (Part 4 Arah B), dan penonaktifan (FEAT-01–04, HOME-03). */
 export default function PosHome() {
   const active = usePos((s) => s.active);
   const [busy, setBusy] = useState(false);
-  const [guide, setGuide] = useState(false);
-  const [lowStock, setLowStock] = useState<number>();
   const locked = useRef(false);
-
-  useFocusEffect(useCallback(() => {
-    if (!active) return;
-    let alive = true;
-    pos.lowStock().then((items) => alive && setLowStock(items.length)).catch(() => alive && setLowStock(undefined));
-    return () => { alive = false; };
-  }, [active]));
 
   const run = async (action: () => Promise<void>, title: string) => {
     if (locked.current) return;
@@ -48,13 +40,12 @@ export default function PosHome() {
     run(async () => {
       const result = await pos.activate();
       setPosActive(result.posActive !== false);
-      setGuide(true);
     }, "Gagal mengaktifkan Kasir (POS)");
 
   const deactivate = () =>
     Alert.alert(
       "Nonaktifkan Kasir (POS)?",
-      "Menu POS akan hilang, semua akun kasir dinonaktifkan, dan sesi kasir dicabut. Data produk dan penjualan tetap tersimpan.",
+      "Mode Kasir dan login kasir berhenti; semua akun kasir dinonaktifkan dan sesinya dicabut. Produk, stok, dan riwayat transaksi tetap tersimpan dan kembali saat diaktifkan lagi.",
       [
         { text: "Batal", style: "cancel" },
         {
@@ -64,7 +55,6 @@ export default function PosHome() {
             void run(async () => {
               const result = await pos.deactivate();
               setPosActive(!!result.posActive);
-              setGuide(false);
             }, "Tidak bisa menonaktifkan"),
         },
       ],
@@ -103,36 +93,8 @@ export default function PosHome() {
   }
 
   return (
-    <Screen title="Kasir (POS)" back={back}>
-      <Notice tone="ok" icon="check">Kasir (POS) sudah aktif</Notice>
-
-      {guide ? (
-        // FEAT-04: panduan singkat, boleh dilewati.
-        <View style={styles.guide}>
-          <AppText variant="h2">Mulai dalam 3 langkah</AppText>
-          {([
-            ["1", "Buat kategori", "/pos/categories"],
-            ["2", "Tambah produk pertama", "/pos/products/form"],
-            ["3", "Buat akun kasir (opsional)", "/pos/cashiers"],
-          ] as const).map(([n, label, href]) => (
-            <ListItem key={n} title={`${n}. ${label}`} onPress={() => router.push(href)} />
-          ))}
-          <Button title="Lewati panduan" variant="link" onPress={() => setGuide(false)} />
-        </View>
-      ) : null}
-
-      <View>
-        <ListItem icon="grid" title="Mode Kasir" subtitle="Checkout tunai atau QRIS dari katalog" onPress={() => router.push("/kasir")} testID="menu-kasir" />
-        <ListItem icon="box" title="Produk & Stok" subtitle="Daftar produk, foto, stok masuk, dan koreksi" onPress={() => router.push("/pos/products")}
-          right={lowStock ? <Badge label={`${lowStock} menipis`} tone="warn" /> : undefined} testID="menu-products" />
-        <ListItem icon="tag" title="Kategori" onPress={() => router.push("/pos/categories")} />
-        <ListItem icon="users" title="Akun Kasir" subtitle="Buat akun, reset password, riwayat login" onPress={() => router.push("/pos/cashiers")} testID="menu-cashiers" />
-        <ListItem icon="receipt" title="Transaksi POS" subtitle="Order semua kasir dan refund" onPress={() => router.push("/pos/orders")} testID="menu-orders" />
-        <ListItem icon="chart" title="Laporan Penjualan" subtitle="Kotor, bersih, refund, dan per kasir" onPress={() => router.push("/pos/reports")} testID="menu-reports" />
-      </View>
-
-      <View style={{ flex: 1 }} />
-      <Button title="Nonaktifkan Kasir (POS)" variant="danger" loading={busy} onPress={deactivate} testID="btn-pos-deactivate" />
+    <Screen title="Kasir (POS)" back={back} contentStyle={{ gap: 0 }}>
+      <PosHomeContent onDeactivate={deactivate} busy={busy} />
     </Screen>
   );
 }
@@ -140,5 +102,4 @@ export default function PosHome() {
 const styles = StyleSheet.create({
   benefit: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   av: { width: 38, height: 38, borderRadius: 11, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  guide: { borderWidth: 1, borderColor: colors.promoBorder, backgroundColor: colors.promoBg, borderRadius: radius.lg, padding: 14, gap: 4 },
 });

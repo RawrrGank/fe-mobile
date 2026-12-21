@@ -77,7 +77,7 @@ export function usePaymentVoiceFeed(ready: boolean) {
               if (!canRun()) break;
               if (isQris === undefined) continue;
               if (isQris) {
-                if (usePaymentVoice.getState().banner) showPaymentBanner(amount, outletName ? `${label} · ${outletName}` : label, new Date(createdAt));
+                if (usePaymentVoice.getState().banner) showPaymentBanner(amount, outletName ? `${label} · ${outletName}` : label, new Date(createdAt), cashier ? undefined : { paymentId: id });
                 if (canSpeak()) await speakPayment(amount, usePaymentVoice.getState().speakAmount, undefined, canSpeak);
               }
             }

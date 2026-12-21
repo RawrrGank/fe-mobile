@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, ListItem, LoadingView, Screen, TextField } from "@/components/ui";
+import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { pos, type Category } from "@/services/pos";
-import { colors } from "@/theme";
+import { colors, fonts } from "@/theme";
 
 /** Kategori produk (PRD-01): nama unik, kategori berisi produk tidak bisa dihapus. */
 export default function Categories() {
@@ -76,23 +76,13 @@ export default function Categories() {
       {error ? <ErrorView message={error} onRetry={retry} /> : !value ? <LoadingView /> : value.length ? (
         <View>
           {value.map((item) => (
-            <ListItem
-              key={item.id}
-              icon="tag"
-              title={item.name}
-              subtitle={`${item.productCount ?? 0} produk`}
-              chevron={false}
-              right={
-                <View style={{ flexDirection: "row", gap: 4 }}>
-                  <Pressable onPress={() => open(item)} hitSlop={6} style={{ padding: 8 }} accessibilityRole="button" accessibilityLabel={`Ubah ${item.name}`}>
-                    <Icon name="edit" size={18} color={colors.muted} />
-                  </Pressable>
-                  <Pressable onPress={() => remove(item)} hitSlop={6} style={{ padding: 8 }} accessibilityRole="button" accessibilityLabel={`Hapus ${item.name}`}>
-                    <Icon name="trash" size={18} color={colors.danger} />
-                  </Pressable>
-                </View>
-              }
-            />
+            // Part 4: flat row — name, product count, chevron. Tap to rename; delete lives in the sheet.
+            <Pressable key={item.id} onPress={() => open(item)} accessibilityRole="button" accessibilityLabel={`Ubah ${item.name}`}
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
+              <AppText style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15 }} numberOfLines={1}>{item.name}</AppText>
+              <AppText variant="small" color={colors.muted}>{`${item.productCount ?? 0} produk`}</AppText>
+              <Icon name="chev" size={18} color={colors.ink} />
+            </Pressable>
           ))}
         </View>
       ) : (
@@ -105,7 +95,18 @@ export default function Categories() {
           error={nameError || undefined} maxLength={50} autoFocus placeholder="Contoh: Kopi" />
         <AppText variant="caption" color={colors.muted}>Nama kategori harus unik.</AppText>
         <Button title="Simpan" loading={busy} onPress={() => void save()} testID="btn-category-save" />
+        {editing && editing !== "new" ? (
+          <Pressable accessibilityRole="button" style={styles.remove} disabled={busy}
+            onPress={() => { const item = editing; setEditing(null); remove(item); }}>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.danger}>Hapus kategori</AppText>
+          </Pressable>
+        ) : null}
       </BottomSheet>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  remove: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
+});

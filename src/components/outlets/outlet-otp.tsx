@@ -7,6 +7,7 @@ import { mmss, useCountdown } from "@/hooks/use-countdown";
 import { errorMessage } from "@/lib/errors";
 import { ApiError, useMock } from "@/services/http";
 import { outlets, type OutletDetail, type PendingOutletChange } from "@/services/outlets";
+import { colors, fonts } from "@/theme";
 
 export function OutletOtp({ initial, onDone, onCancel, onConflict }: {
   initial: PendingOutletChange;
@@ -51,11 +52,12 @@ export function OutletOtp({ initial, onDone, onCancel, onConflict }: {
 
   return (
     <Screen title="Verifikasi perubahan outlet" back={cancel}>
-      <AppText>{pending.summary}</AppText>
-      <AppText>Kode OTP dikirim ke {pending.emailMasked}.</AppText>
+      <AppText variant="small" color={colors.muted}>Yang akan berubah</AppText>
+      <AppText style={{ fontFamily: fonts.bold }}>{pending.summary}</AppText>
+      <AppText>{`Masukkan 6 digit kode yang dikirim ke ${pending.emailMasked}.`}</AppText>
       {useMock ? <Notice tone="info">Kode OTP demo 123456</Notice> : null}
       <OtpInput value={otp} onChange={(value) => setOtp(value.replace(/\D/g, ""))} />
-      <AppText>{remaining ? `Kode berlaku ${mmss(remaining)}` : "Kode OTP kedaluwarsa."}</AppText>
+      <AppText variant="small" color={remaining ? colors.muted : colors.danger}>{remaining ? `Kode berlaku ${mmss(remaining)}` : "Kode OTP kedaluwarsa. Kirim ulang kode."}</AppText>
       {error ? <Notice tone="err">{error}</Notice> : null}
       <Button title="Konfirmasi perubahan" disabled={busy || otp.length !== 6 || remaining === 0}
         onPress={() => void run(async () => {
@@ -64,11 +66,11 @@ export function OutletOtp({ initial, onDone, onCancel, onConflict }: {
           allowNavigation();
           onDone(outlet);
         })} />
-      <Button title="Kirim ulang OTP" variant="outline" disabled={busy} onPress={() => void run(async () => {
+      <Button title="Kirim ulang kode" variant="link" disabled={busy} onPress={() => void run(async () => {
         setPending(await outlets.resend(pending.changeId));
         setOtp("");
       })} />
-      <Button title="Batal" variant="outline" disabled={busy} onPress={cancel} />
+      <Button title="Batalkan perubahan" variant="link" disabled={busy} onPress={cancel} />
     </Screen>
   );
 }

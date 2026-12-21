@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { StockBadge } from "@/components/pos/stock-badge";
@@ -19,7 +19,7 @@ type StockSheet = null | "IN" | "ADJUSTMENT";
 
 /** Detail produk: status, foto, stok masuk/koreksi, dan riwayat stok (PRD-02–05). */
 export default function ProductDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, stock: stockAction } = useLocalSearchParams<{ id: string; stock?: string }>();
   const [product, setProduct] = useState<Product>();
   const [category, setCategory] = useState<Category>();
   const [error, setError] = useState("");
@@ -30,6 +30,8 @@ export default function ProductDetail() {
   const [sheetErrors, setSheetErrors] = useState<Record<string, string>>({});
   const [historyVersion, setHistoryVersion] = useState(0);
   const locked = useRef(false);
+  // "+ Stok" from Beranda POS (Part 4 B) opens the Stok masuk sheet once the product is loaded.
+  const autoOpened = useRef(false);
 
   const reload = useCallback(() => {
     if (!id) return;
@@ -43,6 +45,18 @@ export default function ProductDetail() {
   }, [id]);
 
   useFocusEffect(reload);
+
+  useEffect(() => {
+    if (stockAction !== "in" || autoOpened.current || !product || product.unlimitedStock) return;
+    autoOpened.current = true;
+    const timer = setTimeout(() => {
+      setSheet("IN");
+      setQuantity("");
+      setNote("");
+      setSheetErrors({});
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [stockAction, product]);
 
   const loadHistory = useCallback(
     (page: number) => pos.stockHistory(id ?? "", page),
@@ -88,13 +102,15 @@ export default function ProductDetail() {
       },
     ]);
 
-  const addPhoto = () =>
-    run(async () => {
+  const addPhoto = () => {
+    if (images.length) return;
+    return run(async () => {
       const photo = await pickProductPhoto();
       if (!photo) return;
       const image = await pos.uploadImage(id, photo);
       setProduct((current) => current && { ...current, images: [...(current.images ?? []), image] });
     }, "Gagal mengunggah foto");
+  };
 
   const removePhoto = (imageId: string) =>
     run(async () => {
@@ -162,7 +178,7 @@ export default function ProductDetail() {
         <InfoRow label="Batas stok menipis" value={product.minStockThreshold == null ? "—" : String(product.minStockThreshold)} last />
       </Card>
 
-      <ProductPhotos images={images} disabled={busy} onAdd={() => void addPhoto()} onRemove={(imageId) => void removePhoto(imageId)} />
+      <ProductPhotos image={images[0]} disabled={busy} onAdd={() => void addPhoto()} onRemove={(imageId) => void removePhoto(imageId)} />
 
       <View style={styles.stockCard}>
         <View style={{ flex: 1 }}>

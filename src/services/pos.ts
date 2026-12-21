@@ -59,7 +59,6 @@ export type ProductQuery = { search?: string; categoryId?: string; active?: bool
 export type StockChange = { type: "IN" | "ADJUSTMENT"; quantity: number; note?: string };
 
 export const PRODUCT_PAGE_SIZE = 20;
-export const MAX_PRODUCT_IMAGES = 3;
 
 export const stockMoveLabel: Record<StockMoveType, string> = {
   IN: "Stok masuk",

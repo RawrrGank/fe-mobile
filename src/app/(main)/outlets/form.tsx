@@ -1,24 +1,59 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
 import { LocationPicker } from "@/components/onboarding";
 import { OutletOtp } from "@/components/outlets";
-import { AppText, Button, EmptyState, Notice, Screen, SelectField, TextField } from "@/components/ui";
+import { AppText, Button, EmptyState, Icon, Notice, Screen, SelectField, TextField } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { errorMessage } from "@/lib/errors";
 import { ApiError, useMock } from "@/services/http";
 import { onboarding } from "@/services/onboarding";
+import { rupiah, timeWib } from "@/lib/format";
 import { outlets, type OutletChange, type OutletDetail, type OutletFields, type PendingOutletChange } from "@/services/outlets";
+import { payments } from "@/services/payments";
+import { settlements } from "@/services/settlements";
+import { colors, fonts } from "@/theme";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
-import { withSession } from "@/store/session-store";
+import { useSession, withSession } from "@/store/session-store";
 
 const titles = {
   CREATE: "Tambah outlet", UPDATE: "Ubah outlet", CHANGE_ACCOUNT: "Ganti rekening",
   ACTIVATE: "Aktifkan outlet", DEACTIVATE: "Nonaktifkan outlet",
 };
 type Mode = keyof typeof titles;
+
+/**
+ * Part 3 P2: show the effect of a change, and block a deactivation that would be refused, BEFORE asking for OTP.
+ * TODO(backend): no preflight endpoint yet — pending QR comes from GET /payments?status=PENDING&outletId=.
+ * Each check is best-effort; the server still validates on request.
+ */
+type Preflight = { pendingNet?: number; nextAt?: string; onlyActive?: boolean; pendingQr?: number };
+async function loadPreflight(id: string, mode: Mode): Promise<Preflight> {
+  if (mode === "CHANGE_ACCOUNT") {
+    const upcoming = await settlements.upcoming(id).catch(() => undefined);
+    return { pendingNet: upcoming?.pendingNet, nextAt: upcoming?.nextSettlementAt };
+  }
+  if (mode === "DEACTIVATE") {
+    const [list, pending] = await Promise.all([
+      outlets.list().catch(() => undefined),
+      payments.list({ outletId: id, page: 1, status: "PENDING" }).catch(() => undefined),
+    ]);
+    return {
+      onlyActive: list ? list.filter((item) => item.status === "ACTIVE").length <= 1 : undefined,
+      pendingQr: pending?.data.length,
+    };
+  }
+  return {};
+}
+
+/** "rina@kopisenja.id" → "r•••@kopisenja.id" for the OTP button. */
+function maskEmail(email?: string | null) {
+  if (!email || !email.includes("@")) return undefined;
+  const [name, domain] = email.split("@");
+  return `${name.slice(0, 1)}•••@${domain}`;
+}
 
 export default function OutletFormRoute() {
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
@@ -27,12 +62,13 @@ export default function OutletFormRoute() {
   const load = useCallback(async () => {
     const editFields = mode === "CREATE" || mode === "UPDATE";
     const pickAccount = mode === "CREATE" || mode === "CHANGE_ACCOUNT";
-    const [outlet, cities, accounts] = await Promise.all([
+    const [outlet, cities, accounts, preflight] = await Promise.all([
       id ? outlets.detail(id) : undefined,
       editFields ? (useMock ? onboarding.cities("") : withSession(onboarding.cities)) : [],
       pickAccount ? outlets.eligibleAccounts() : [],
+      id ? loadPreflight(id, mode) : undefined,
     ]);
-    return { outlet, cities, accounts };
+    return { outlet, cities, accounts, preflight };
   }, [id, mode]);
   const { value, error, retry } = usePaymentRequest(load);
   const [conflict, setConflict] = useState("");
@@ -44,9 +80,10 @@ export default function OutletFormRoute() {
     onConflict={(message) => { setConflict(message); retry(); }} />;
 }
 
-function OutletForm({ mode, outlet, cities, accounts, conflict, onConflict }: {
+function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onConflict }: {
   mode: Mode;
   outlet?: OutletDetail;
+  preflight?: Preflight;
   cities: Awaited<ReturnType<typeof onboarding.cities>>;
   accounts: Awaited<ReturnType<typeof outlets.eligibleAccounts>>;
   conflict: string;
@@ -60,6 +97,8 @@ function OutletForm({ mode, outlet, cities, accounts, conflict, onConflict }: {
   const [accountId, setAccountId] = useState(outlet?.settlementAccount?.id ?? "");
   const [mapOpen, setMapOpen] = useState(false);
   const [pending, setPending] = useState<PendingOutletChange>();
+  const [done, setDone] = useState<{ outlet: OutletDetail; summary: string }>();
+  const email = maskEmail(useSession((state) => state.user?.email));
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<{ message: string; field?: "name" | "account"; pending?: boolean }>();
@@ -133,13 +172,52 @@ function OutletForm({ mode, outlet, cities, accounts, conflict, onConflict }: {
     }
   }
 
+  if (done) {
+    const leave = () => {
+      if (outlet && router.canGoBack()) router.back();
+      else router.replace({ pathname: "/outlets/[id]", params: { id: done.outlet.id } });
+    };
+    return (
+      <Screen title={titles[mode]} footer={<Button title="Kembali ke outlet" onPress={leave} testID="btn-outlet-done" />}>
+        <View style={{ alignItems: "center", gap: 10, paddingTop: 32 }}>
+          <View style={styles.doneIcon}><Icon name="check" size={30} color={colors.white} strokeWidth={3} /></View>
+          <AppText variant="h1" center>Perubahan diterapkan</AppText>
+          <AppText variant="small" color={colors.muted} center>{done.summary}</AppText>
+        </View>
+        {mode === "CHANGE_ACCOUNT" && done.outlet.settlementAccount ? (
+          <AppText variant="small" center>{`Settlement berikutnya masuk ke ${done.outlet.settlementAccount.accountNumberMasked}.`}</AppText>
+        ) : null}
+        {mode === "UPDATE" || mode === "CREATE" ? (
+          <AppText variant="small" color={colors.muted} center>Bila nama atau kota QRIS berubah, cetak ulang QRIS statis dari menu QRIS.</AppText>
+        ) : null}
+      </Screen>
+    );
+  }
+
   if (pending) return <OutletOtp initial={pending} onCancel={() => setPending(undefined)}
     onConflict={onConflict} onDone={(updated) => {
       useOutletStore.getState().invalidate();
-      Alert.alert("Perubahan tersimpan");
-      if (outlet && router.canGoBack()) router.back();
-      else router.replace({ pathname: "/outlets/[id]", params: { id: updated.id } });
+      setDone({ outlet: updated, summary: pending.summary });
     }} />;
+
+  const selectedAccount = accounts.find((account) => account.id === accountId);
+  const blocked = mode === "DEACTIVATE" && (preflight?.onlyActive || !!preflight?.pendingQr);
+  const impact: string[] =
+    mode === "CHANGE_ACCOUNT" ? [
+      selectedAccount && selectedAccount.id !== outlet?.settlementAccount?.id
+        ? `Rekening ${outlet?.settlementAccount?.accountNumberMasked ?? "—"} → ${selectedAccount.accountNumberMasked}`
+        : "Pilih rekening lain untuk outlet ini.",
+      preflight?.pendingNet != null && preflight.nextAt
+        ? `Dana menunggu ${rupiah(preflight.pendingNet)} masuk ke rekening baru pada ${timeWib(preflight.nextAt).replace(":", ".")} WIB.`
+        : "Dana yang belum dicairkan masuk ke rekening baru pada jadwal berikutnya.",
+    ]
+    : mode === "DEACTIVATE" ? [
+      "QRIS statis tetap menerima pembayaran.",
+      `Kasir di outlet ini tidak bisa login${outlet?.cashiers.length ? ` (${outlet.cashiers.length} kasir)` : ""}.`,
+      "Terima Pembayaran dan Mode Kasir tidak tersedia untuk outlet ini.",
+    ]
+    : mode === "ACTIVATE" ? ["Kasir outlet ini bisa login lagi.", "Terima Pembayaran dan Mode Kasir tersedia lagi."]
+    : [];
 
   return (
     <Screen title={titles[mode]} back>
@@ -168,15 +246,45 @@ function OutletForm({ mode, outlet, cities, accounts, conflict, onConflict }: {
       {mapOpen ? <LocationPicker value={location} onClose={() => setMapOpen(false)}
         onConfirm={(point) => { setLocation(point); setMapOpen(false); }} /> : null}
       {pickAccount ? <>
-        {mode === "CHANGE_ACCOUNT" ? <Notice tone="info">Dana yang belum dicairkan akan masuk ke rekening baru pada jadwal berikutnya.</Notice> : null}
         <SelectField label="Rekening pencairan" value={accountId} onChange={setAccountId}
           error={error?.field === "account" ? error.message : undefined}
           options={accounts.map(({ id, holderName, accountNumberMasked }) => ({ value: id, label: `${accountNumberMasked} · ${holderName}` }))} />
         {!accounts.length ? <Notice tone="info">Belum ada rekening aktif yang dapat dipilih.</Notice> : null}
       </> : null}
-      {mode === "DEACTIVATE" ? <Notice tone="info">QRIS statis tetap menerima pembayaran. Kasir tidak dapat bertransaksi di outlet ini.</Notice> : null}
-      <Button title="Kirim OTP" disabled={busy || (pickAccount && (!accounts.length || (mode === "CHANGE_ACCOUNT" && accountId === outlet?.settlementAccount?.id)))}
+      {impact.length ? (
+        <View style={styles.impact}>
+          <AppText style={{ fontFamily: fonts.extrabold, fontSize: 15 }}>Yang akan berubah</AppText>
+          {impact.map((line) => (
+            <View key={line} style={{ flexDirection: "row", gap: 8 }}>
+              <AppText color={colors.muted}>•</AppText>
+              <AppText variant="small" style={{ flex: 1 }}>{line}</AppText>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {mode === "DEACTIVATE" && preflight?.onlyActive ? (
+        <Notice tone="warn" title="Belum bisa dinonaktifkan">Ini satu-satunya outlet aktif. Aktifkan atau tambah outlet lain dulu.</Notice>
+      ) : null}
+      {mode === "DEACTIVATE" && preflight?.pendingQr && outlet ? (
+        <Notice tone="warn" title="Belum bisa dinonaktifkan">
+          {`Masih ada ${preflight.pendingQr} QR menunggu pembayaran. Selesaikan atau batalkan dulu.`}
+        </Notice>
+      ) : null}
+      {mode === "DEACTIVATE" && preflight?.pendingQr && outlet ? (
+        <Button title={`Lihat ${preflight.pendingQr} QR menunggu`} variant="link" onPress={() => {
+          useOutletStore.getState().select(outlet.id);
+          router.push({ pathname: "/transactions", params: { status: "PENDING" } });
+        }} />
+      ) : null}
+      <Button title={email ? `Kirim kode ke ${email}` : "Kirim kode OTP"} testID="btn-outlet-send-otp"
+        variant={mode === "DEACTIVATE" ? "danger" : "primary"}
+        disabled={busy || blocked || (pickAccount && (!accounts.length || (mode === "CHANGE_ACCOUNT" && accountId === outlet?.settlementAccount?.id)))}
         onPress={submit} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  impact: { gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider },
+  doneIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.success, alignItems: "center", justifyContent: "center" },
+});

@@ -1,3 +1,4 @@
+import { rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
 import type { AppNotification, NotificationService } from "@/services/notifications";
 import type { Application } from "@/services/onboarding";
@@ -17,12 +18,16 @@ export const mockApprovedApplication: Application = {
   ],
 };
 
+const settlementNotification: AppNotification = {
+  id: "ntf-4",
+  type: "SETTLEMENT_SUCCESS",
+  title: "Settlement QRIS berhasil",
+  read: false,
+  createdAt: minutesAgo(0),
+};
+
 const items: AppNotification[] = [
-  {
-    id: "ntf-4", type: "SETTLEMENT_SUCCESS", title: "Settlement QRIS",
-    body: "Lihat ringkasan pencairan per outlet dan rekening tujuan.", read: false,
-    link: "/settlements", createdAt: minutesAgo(60),
-  },
+  settlementNotification,
   {
     id: "ntf-3",
     type: "PAYMENT_RECEIVED",
@@ -36,7 +41,7 @@ const items: AppNotification[] = [
     id: "ntf-2",
     type: "PAYMENT_RECEIVED",
     title: "Pembayaran QRIS diterima",
-    body: "Rp45.000 dari QRIS Dinamis.",
+    body: "Rp45.000 dari Terima Pembayaran.",
     read: false,
     link: "/payments/TRX1",
     createdAt: minutesAgo(50),
@@ -53,6 +58,24 @@ const items: AppNotification[] = [
 ];
 let sequence = items.length;
 
+async function linkSettlementNotification() {
+  // The settlement mock reads payments, which also publish to this inbox.
+  const { mockSettlements } = await import("./settlements");
+  const { data: [settlement] } = await mockSettlements.list({
+    status: "SUCCESS",
+    size: 1,
+    now: new Date(settlementNotification.createdAt),
+  });
+  if (!settlement) return;
+  Object.assign(settlementNotification, {
+    body: `${rupiah(settlement.netAmount)} dicairkan untuk ${settlement.outlet?.name ?? "outlet kamu"}.`,
+    link: `/settlements/${settlement.id}`,
+    createdAt: settlement.createdAt,
+  });
+}
+
+let settlementLink: Promise<void> | undefined;
+
 export function pushMockNotification(item: Pick<AppNotification, "type" | "title" | "body" | "link">) {
   sequence += 1;
   items.unshift({ ...item, id: `ntf-${sequence}`, read: false, createdAt: new Date().toISOString() });
@@ -62,8 +85,10 @@ export const mockUnreadCount = () => items.filter((item) => !item.read).length;
 
 export const mockNotifications: NotificationService = {
   async list({ page, unreadOnly }) {
+    await (settlementLink ??= linkSettlementNotification());
     const size = 20;
-    const list = items.filter((item) => !unreadOnly || !item.read);
+    const list = items.filter((item) => !unreadOnly || !item.read)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return {
       data: list.slice((page - 1) * size, page * size).map((item) => ({ ...item })),
       meta: { page, perPage: size, total: list.length, totalPages: Math.ceil(list.length / size) },
@@ -73,6 +98,7 @@ export const mockNotifications: NotificationService = {
     const item = items.find((entry) => entry.id === id);
     if (!item) throw new ApiError(404, "Notifikasi tidak ditemukan.", "NOT_FOUND");
     item.read = true;
+    if (item === settlementNotification) await (settlementLink ??= linkSettlementNotification());
     return { ...item };
   },
   async readAll() {

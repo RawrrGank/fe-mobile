@@ -7,22 +7,27 @@ import { colors, fonts } from "@/theme";
 import { AppText } from "../atoms/app-text";
 import { Icon } from "../atoms/icon";
 
-/** Bottom sheet with grab handle (prototype `.ov` + `.sh`). Tap the dim area to close. */
+/**
+ * Bottom sheet with grab handle (prototype `.ov` + `.sh`). Tap the dim area to close,
+ * unless `dismissable` is false (e.g. a one-time password that must be acknowledged, T-9).
+ */
 export function BottomSheet({
   visible,
   onClose,
   title,
   children,
+  dismissable = true,
 }: {
   visible: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  dismissable?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.overlay} onPress={onClose} accessibilityLabel="Tutup">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={dismissable ? onClose : () => undefined} statusBarTranslucent>
+      <Pressable style={styles.overlay} onPress={dismissable ? onClose : undefined} accessibilityLabel={dismissable ? "Tutup" : undefined}>
         <Pressable style={[styles.sheet, { paddingBottom: 28 + insets.bottom }]} onPress={() => undefined} accessibilityViewIsModal>
           <View style={styles.grab} />
           <AppText style={{ fontFamily: fonts.bold, fontSize: 17 }}>{title}</AppText>

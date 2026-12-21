@@ -23,6 +23,7 @@ export function FlatRow({
   disabled,
   topBorder,
   bottomBorder = true,
+  danger,
   testID,
 }: {
   icon?: IconName;
@@ -39,13 +40,15 @@ export function FlatRow({
   disabled?: boolean;
   topBorder?: boolean;
   bottomBorder?: boolean;
+  /** red title, e.g. "Keluar" */
+  danger?: boolean;
   testID?: string;
 }) {
   const body = (
     <>
       {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : icon ? <Icon name={icon} size={20} color={disabled ? colors.disabledText : iconColor} /> : null}
       <View style={{ flex: 1, gap: 1 }}>
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={disabled ? colors.disabledText : colors.ink}>{title}</AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={disabled ? colors.disabledText : danger ? colors.danger : colors.ink}>{title}</AppText>
         {subtitle ? <AppText variant="caption" color={disabled ? colors.disabledText : colors.muted}>{subtitle}</AppText> : null}
       </View>
       {link ? <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{link}</AppText> : null}

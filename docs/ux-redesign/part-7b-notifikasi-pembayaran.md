@@ -1,6 +1,6 @@
 # Part 7B — Notifikasi dan Pengaturan Notifikasi Pembayaran
 
-Status: Tahap 1 analisis, menunggu persetujuan · 18 Des 2026
+Status: Arah C dipilih; Part 7B selesai · 18 Des 2026
 
 Sumber: [Laporan audit](../mobile-ux-audit.md) (inventaris `/notifications`, `/payment-voice`), PRD v2.2 (NOTIF-01–07, tabel pemicu notifikasi), [`(main)/notifications.tsx`](../../src/app/%28main%29/notifications.tsx), [`payment-voice.tsx`](../../src/app/payment-voice.tsx), [`in-app-banner.tsx`](../../src/components/ui/organisms/in-app-banner.tsx), [`services/payment-voice.ts`](../../src/services/payment-voice.ts), [`services/notifications.ts`](../../src/services/notifications.ts).
 
@@ -76,3 +76,26 @@ Satu kanvas Part 7B, 3 arah pembanding, mobile 390×844, Bahasa Indonesia, data 
 
 - Apakah kasir perlu Pusat Notifikasi sendiri? PRD hanya menyebut OWNER; usulan: tidak.
 - Apakah pengelompokan notifikasi pembayaran per jam diinginkan, atau setiap pembayaran tetap satu baris?
+
+## 7. Tiga arah pembanding (kanvas)
+
+Kanvas: https://claude.ai/artifact/TEoEMzpWAHyVFgs8ZAdyYc (slug d47ac3c0-537e-4649-9681-901a524e79f9). `Alur.dc.html` dengan prop `varian` A/B/C; `ArahB`/`ArahC` membungkusnya. Tweaks: peran (Pemilik/Kasir — Kasir langsung membuka pengaturan), kondisi Normal/Kosong/Gagal, 3 outlet, ukuran huruf.
+
+Sama di ketiga arah:
+- Baris notifikasi datar: titik tosca (belum dibaca) atau kuning tua (perlu tindakan), judul tebal bila belum dibaca, tanpa latar berwarna. Notifikasi pembayaran berjudul "Rp… masuk" dengan "sumber · outlet".
+- Dikelompokkan per hari; "N belum dibaca" + "Tandai semua dibaca" (berlaku untuk filter/tab aktif).
+- Ikon roda gigi di header → pengaturan.
+- Pengaturan: sakelar Banner, Suara, Sebutkan nominal (menjorok, nonaktif + "Nyalakan Suara dulu" bila Suara mati), Outlet yang dibunyikan (Pemilik, >1 outlet); satu tombol "Coba notifikasi" yang memutar banner + menampilkan teks suara; batasan "hanya saat aplikasi terbuka" sebagai satu kalimat.
+- Banner lime: nominal besar, "sumber · outlet · jam WIB", bisa diketuk, tombol ×; pembayaran beruntun digabung "dan N pembayaran lain". Tombol demo "simulasikan pembayaran masuk" di bawah daftar.
+
+| Arah | Struktur | Kelebihan | Risiko |
+|---|---|---|---|
+| A · Chip filter | Semua / Pembayaran · N / Perlu tindakan · N / Info · N | Satu daftar, mudah dipindai; hitungan per jenis | Pemilik harus memilih filter untuk melihat yang penting |
+| B · Perlu tindakan disematkan | Bagian "Perlu tindakan · N" (maks. 3, yang belum dibaca) selalu di atas, dipisah pita; pembayaran dalam jam yang sama digabung "N pembayaran · Rp…" | Yang butuh tindakan tidak mungkin terlewat; daftar pembayaran jauh lebih pendek | Butuh logika penggabungan; detail satu pembayaran satu ketukan lebih jauh |
+| C · Tab Pembayaran \| Lainnya | Segmen lime dengan hitungan belum dibaca per tab | Pemisahan paling tegas | Kabar "Lainnya" tersembunyi di tab kedua |
+
+Catatan cek: membaca kode dan uji logika dengan node (tiap varian × kondisi, simulasi pembayaran beruntun, peran Kasir); belum dilihat tampilannya.
+
+## 8. Keputusan — Arah C (18 Des 2026)
+
+Pemilik repo memilih **C · tab Pembayaran | Lainnya** tanpa revisi tambahan. Catatan untuk implementasi: lonceng di Beranda sebaiknya membuka tab yang punya notifikasi belum dibaca, dengan prioritas **Lainnya** bila ada kabar yang perlu tindakan, supaya kabar penting di tab kedua tidak terlewat.

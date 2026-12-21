@@ -7,8 +7,8 @@ import { colors } from "@/theme";
 
 const SOURCE_LABEL: Record<PaymentSource, string> = {
   STATIC_QR: "QRIS Statis",
-  DYNAMIC_MANUAL: "QR Dinamis",
-  POS: "QR Dinamis · Katalog",
+  DYNAMIC_MANUAL: "Terima Pembayaran",
+  POS: "Kasir (POS)",
 };
 
 const STATUS: Record<PaymentStatus, { text: string; color: string }> = {
@@ -21,7 +21,7 @@ const STATUS: Record<PaymentStatus, { text: string; color: string }> = {
 export function PaymentRow({ payment, fallbackTitle }: { payment: Payment; fallbackTitle?: string }) {
   const ok = payment.status === "SUCCESS";
   const st = STATUS[payment.status];
-  // prototype trxRowM: issuer when paid, otherwise "QR Dinamis"
+  // prototype trxRowM: issuer when paid, otherwise the source label
   const title = ok && payment.payer ? payment.payer.issuer : (fallbackTitle ?? SOURCE_LABEL[payment.source]);
   const sub = [timeHM(payment.paidAt ?? payment.createdAt), payment.outlet?.name ?? "—", SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
 

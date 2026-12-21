@@ -36,6 +36,19 @@ function validateNewPassword(password: string) {
   }
 }
 
+function verifyResetCode(email: string, otp: string) {
+  const address = email.trim().toLowerCase();
+  const expiresAt = resetCodes.get(address);
+  if (expiresAt !== undefined && Date.now() >= expiresAt) {
+    resetCodes.delete(address);
+    throw new ApiError(422, "Kode OTP sudah kedaluwarsa. Minta kode baru.", "OTP_EXPIRED");
+  }
+  if (expiresAt === undefined || otp !== DEMO_RESET_OTP) {
+    throw new ApiError(422, "Kode OTP salah atau sudah digunakan.", "OTP_INVALID");
+  }
+  return address;
+}
+
 export const mockAuth: AuthService = {
   login: async ({ identifier, password }) => {
     const address = identifier.trim().toLowerCase();
@@ -75,18 +88,14 @@ export const mockAuth: AuthService = {
     const address = email.trim().toLowerCase();
     if (ownerPasswords.has(address)) resetCodes.set(address, Date.now() + RESET_WINDOW);
   },
+  verifyPasswordResetOtp: async (email, otp) => {
+    validateEmail(email);
+    verifyResetCode(email, otp);
+  },
   resetPassword: async ({ email, otp, newPassword }) => {
     validateEmail(email);
     validateNewPassword(newPassword);
-    const address = email.trim().toLowerCase();
-    const expiresAt = resetCodes.get(address);
-    if (expiresAt !== undefined && Date.now() >= expiresAt) {
-      resetCodes.delete(address);
-      throw new ApiError(422, "Kode OTP sudah kedaluwarsa. Minta kode baru.", "OTP_EXPIRED");
-    }
-    if (expiresAt === undefined || otp !== DEMO_RESET_OTP) {
-      throw new ApiError(422, "Kode OTP salah atau sudah digunakan.", "OTP_INVALID");
-    }
+    const address = verifyResetCode(email, otp);
     resetCodes.delete(address);
     ownerPasswords.set(address, newPassword);
     clearMockLogin(address);

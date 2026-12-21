@@ -1,16 +1,16 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { OutletFilter, OutletSelect } from "@/components/outlets";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useOutletStore } from "@/store/outlet-store";
 import { PasswordReveal } from "@/components/pos";
-import { AppText, Badge, BottomSheet, Button, EmptyState, ErrorView, Icon, ListItem, LoadingView, Screen, TextField } from "@/components/ui";
+import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField } from "@/components/ui";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { dateTime } from "@/lib/format";
 import { cashiers, type Cashier } from "@/services/cashiers";
-import { colors } from "@/theme";
+import { colors, fonts } from "@/theme";
 
 /** Akun kasir (CSH-01, AUTH-05). */
 export default function Cashiers() {
@@ -76,14 +76,21 @@ export default function Cashiers() {
       {error ? <ErrorView message={error} onRetry={retryList} /> : !items ? <LoadingView /> : items.length ? (
         <>
           {items.map((item) => (
-            <ListItem
-              key={item.id}
-              icon="user"
-              title={item.name}
-              subtitle={`${item.username} · ${item.outlet ? `${item.outlet.name} (${item.outlet.code})` : "—"} · ${item.lastLoginAt ? `Login ${dateTime(item.lastLoginAt)}` : "Belum pernah login"}`}
-              right={<Badge label={item.active ? "Aktif" : "Nonaktif"} tone={item.active ? "ok" : "mut"} />}
-              onPress={() => router.push({ pathname: "/pos/cashiers/[id]", params: { id: item.id } })}
-            />
+            // Part 4: flat row — name, username · outlet, last login; status as neutral text.
+            <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/pos/cashiers/[id]", params: { id: item.id } })}
+              style={({ pressed }) => [styles.row, !item.active && { opacity: 0.6 }, pressed && { backgroundColor: colors.surface }]}>
+              <View style={{ flex: 1, gap: 1 }}>
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }} numberOfLines={1}>{item.name}</AppText>
+                <AppText variant="caption" color={colors.muted} numberOfLines={1}>{`${item.username} · ${item.outlet?.name ?? "—"}`}</AppText>
+                <AppText variant="caption" color={item.lastLoginAt ? colors.muted : colors.warning}
+                  style={item.lastLoginAt ? undefined : { fontFamily: fonts.semibold }}>
+                  {item.lastLoginAt ? `Login terakhir ${dateTime(item.lastLoginAt)}` : "Belum pernah login"}
+                </AppText>
+              </View>
+              <AppText variant="small" style={{ fontFamily: fonts.semibold }} color={item.active ? colors.success : colors.muted}>
+                {item.active ? "Aktif" : "Nonaktif"}
+              </AppText>
+            </Pressable>
           ))}
           <AppText variant="caption" color={colors.muted}>Username dibuat otomatis dengan format kodemerchant.nama dan tidak bisa diubah.</AppText>
         </>
@@ -105,3 +112,7 @@ export default function Cashiers() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.divider },
+});

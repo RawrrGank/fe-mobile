@@ -1,6 +1,4 @@
-> Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-17.
->
-> **Usang untuk stok per outlet:** scrape ini sudah memuat kontrak multi-outlet (backend M9), tetapi dibuat sebelum stok per outlet (backend M10, PRD v2.3). Endpoint produk dan stok di sini belum memuat `outletId`, `stockOutletId`, `stockTotal`, `outletStocks`, maupun `outlet` di riwayat dan stok menipis. Sumber kebenaran adalah `../be-wondr-merchant/docs/openapi.yaml`; ringkasan perubahan stok ada di [`../stock-per-outlet-handoff.md`](../stock-per-outlet-handoff.md).
+> Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-21.
 
 # wondr Merchant API
 
@@ -55,8 +53,8 @@
 - Backoffice [Detail outlet merchant (backoffice)](endpoints/detail-outlet-merchant-backoffice-48647667e0.md): Detail outlet + lokasi, QRIS statis, dan kasir (OUT-02). Outlet milik merchant lain → 404 OUTLET_NOT_FOUND. VERIFIER & SUPER_ADMIN.
 - Backoffice [Riwayat perubahan outlet (backoffice)](endpoints/riwayat-perubahan-outlet-backoffice-48647668e0.md): Perubahan outlet yang diterapkan, terbaru dulu (OUT-08), termasuk perubahan status oleh admin (`otpVerifiedAt` null). VERIFIER & SUPER_ADMIN.
 - Backoffice [Nonaktifkan / aktifkan outlet (backoffice)](endpoints/nonaktifkan-aktifkan-outlet-backoffice-48647669e0.md): SUPER_ADMIN menonaktifkan atau mengaktifkan kembali outlet tanpa OTP (pengecualian OUT-06/07 untuk penanganan operasional). Aturan tetap berlaku: minimal satu outlet aktif (409 LAST_ACTIVE_OUTLET, BC-47) dan tidak ada transaksi PENDING (409 OUTLET_HAS_PENDING_PAYMENTS). Status sama → 409 CONFLICT. Dicatat di riwayat outlet dengan alasan dan `otpVerifiedAt` null; sesi kasir outlet dicabut saat dinonaktifkan; OWNER menerima email + notifikasi OUTLET_CHANGED.
-- QRIS [QRIS statis outlet](endpoints/qris-statis-outlet-48166715e0.md): QR statis outlet + nama tampilan QRIS + NMID outlet (QR-02 v2.2). Tiap outlet punya QR & NMID sendiri (BC-48). 404 bila merchant belum ACTIVE atau outlet tidak ditemukan (OUTLET_NOT_FOUND).
-- QRIS [Unduh QRIS statis (PDF siap cetak)](endpoints/unduh-qris-statis-pdf-siap-cetak-48166716e0.md): PDF per outlet berisi QR outlet + logo QRIS + nama tampilan QRIS + nama outlet + NMID outlet (QR-12 v2.2).
+- QRIS [QRIS statis outlet](endpoints/qris-statis-outlet-48166715e0.md): QR statis outlet + nama tampilan QRIS + NMID outlet (QR-02 v2.2). Tiap outlet punya QR & NMID sendiri (BC-48). 404 bila merchant belum ACTIVE atau outlet tidak ditemukan (OUTLET_NOT_FOUND). Peran OWNER dan CASHIER; CASHIER selalu mendapat QR outlet penempatannya (`outletId` diabaikan).
+- QRIS [Unduh QRIS statis (PDF siap cetak)](endpoints/unduh-qris-statis-pdf-siap-cetak-48166716e0.md): PDF per outlet berisi QR outlet + logo QRIS + nama tampilan QRIS + nama outlet + NMID outlet (QR-12 v2.2). Peran OWNER dan CASHIER; CASHIER selalu mendapat QR outlet penempatannya (`outletId` diabaikan).
 - QRIS [Terima Pembayaran (QRIS dinamis)](endpoints/terima-pembayaran-qris-dinamis-48166717e0.md): OWNER input nominal → QR dinamis 15 menit (QR-09/03). Membuat Payment PENDING (source=TERIMA_PEMBAYARAN, tanpa order) di outlet terpilih (`outletId`, kosong = outlet utama; BC-48). Outlet nonaktif → 409 OUTLET_INACTIVE; outlet tak dikenal → 404 OUTLET_NOT_FOUND.
 - Payments [Mutasi pembayaran](endpoints/mutasi-pembayaran-48166718e0.md): Daftar pembayaran; filter outlet/sumber/status/tanggal; default hanya SUCCESS (QR-10 v2.2). Setiap item membawa `outlet`. Rentang maks 6 bulan (BC-39).
 - Payments [Detail pembayaran](endpoints/detail-pembayaran-48166719e0.md): Nominal, waktu, referenceNo, partnerReferenceNo (dinamis), sumber, status, order# (bila POS), estimasi MDR (QR-11).
@@ -71,18 +69,18 @@
 - POS - Catalog [Buat kategori](endpoints/buat-kategori-48166728e0.md): Nama unik per merchant (PRD-01).
 - POS - Catalog [Ubah kategori](endpoints/ubah-kategori-48166729e0.md): Ubah nama kategori. Nama kategori harus unik per merchant (PRD-01).
 - POS - Catalog [Hapus kategori](endpoints/hapus-kategori-48166730e0.md): Ditolak bila masih berisi produk (CATEGORY_NOT_EMPTY, BC-25).
-- POS - Catalog [Daftar produk](endpoints/daftar-produk-48166731e0.md): Cari nama/SKU; filter kategori & status; paginasi 20 (PRD-07). OWNER & CASHIER (kasir baca saja untuk transaksi).
+- POS - Catalog [Daftar produk](endpoints/daftar-produk-48166731e0.md): Cari nama/SKU; filter kategori & status; paginasi 20 (PRD-07). OWNER & CASHIER (kasir baca saja untuk transaksi). `stockCurrent` adalah stok outlet acuan (stok per outlet); OWNER juga mendapat `stockTotal`.
 - POS - Catalog [Buat produk](endpoints/buat-produk-48166732e0.md): Nama unik per merchant; SKU unik bila diisi; harga jual ≥ Rp1 (PRD-02).
-- POS - Catalog [Impor produk via CSV (web)](endpoints/impor-produk-via-csv-web-48166733e0.md): Kolom wajib CSV: categoryId, name, sellPrice, unit. Kolom opsional: sku, costPrice, description, unlimitedStock, initialStock, minStockThreshold. Baris gagal dilaporkan tanpa membatalkan baris valid (PRD-09).
-- POS - Catalog [Detail produk](endpoints/detail-produk-48166734e0.md): Detail produk termasuk stok, batas stok minimum, dan foto (PRD-02). OWNER & CASHIER (kasir baca saja).
+- POS - Catalog [Impor produk via CSV (web)](endpoints/impor-produk-via-csv-web-48166733e0.md): Kolom wajib CSV: categoryId, name, sellPrice, unit. Kolom opsional: sku, costPrice, description, unlimitedStock, initialStock, minStockThreshold. `initialStock` masuk ke outlet utama. Baris gagal dilaporkan tanpa membatalkan baris valid (PRD-09).
+- POS - Catalog [Detail produk](endpoints/detail-produk-48166734e0.md): Detail produk termasuk stok outlet acuan, batas stok minimum, dan foto (PRD-02). OWNER & CASHIER (kasir baca saja, hanya stok outletnya). OWNER juga mendapat `stockTotal` dan `outletStocks`.
 - POS - Catalog [Ubah produk](endpoints/ubah-produk-48166735e0.md): Ubah field yang dikirim saja; field lain tetap. initialStock hanya berlaku saat create. Perubahan tidak memengaruhi order, struk, atau riwayat yang sudah ada (BC-24).
 - POS - Catalog [Hapus produk](endpoints/hapus-produk-48166736e0.md): Produk yang pernah terjual tak bisa dihapus (nonaktifkan saja) (BC-25).
 - POS - Catalog [Aktif/nonaktifkan produk](endpoints/aktifnonaktifkan-produk-48166737e0.md): Nonaktif tak muncul di grid POS, tetap di riwayat (PRD-03).
 - POS - Catalog [Unggah foto produk](endpoints/unggah-foto-produk-48166738e0.md): Maks 3 foto, masing-masing ≤2MB (PRD-02). PRODUCT_IMAGE_LIMIT bila melebihi.
 - POS - Catalog [Hapus foto produk](endpoints/hapus-foto-produk-48166739e0.md): Hapus satu foto produk (PRD-02).
-- POS - Stock [Tambah / koreksi stok](endpoints/tambah-koreksi-stok-48166740e0.md): IN atau ADJUSTMENT dengan catatan wajib untuk ADJUSTMENT; hasil tak boleh negatif (PRD-04). Produk tanpa stok tidak dapat disesuaikan. Tercatat di riwayat stok.
-- POS - Stock [Riwayat stok produk](endpoints/riwayat-stok-produk-48166741e0.md): Setiap perubahan mencatat tipe, jumlah, sebelum/sesudah, pelaku, waktu, ref order (PRD-05). Immutable (BC-33).
-- POS - Stock [Produk stok menipis](endpoints/produk-stok-menipis-48166742e0.md): Produk dengan stok ≤ ambang minimum (PRD-06).
+- POS - Stock [Tambah / koreksi stok](endpoints/tambah-koreksi-stok-48166740e0.md): IN atau ADJUSTMENT dengan catatan wajib untuk ADJUSTMENT; stok outlet hasilnya tak boleh negatif (PRD-04). Stok per outlet — OWNER memilih outlet lewat `outletId` (kosong = outlet utama) dan boleh IN/ADJUSTMENT; CASHIER hanya boleh IN di outlet penempatannya (ADJUSTMENT → 403). Produk tanpa stok tidak dapat disesuaikan. Tercatat di riwayat stok dengan outletnya. Respons berisi produk dengan `stockCurrent` outlet tersebut.
+- POS - Stock [Riwayat stok produk](endpoints/riwayat-stok-produk-48166741e0.md): Setiap perubahan mencatat tipe, jumlah, sebelum/sesudah (stok outlet), pelaku, waktu, ref order, dan outlet (PRD-05). Immutable (BC-33). OWNER bisa filter `outletId` (kosong = semua outlet); CASHIER hanya riwayat outlet penempatannya.
+- POS - Stock [Produk stok menipis](endpoints/produk-stok-menipis-48166742e0.md): Produk dengan stok outlet ≤ ambang minimum, satu baris per produk per outlet (PRD-06). OWNER tanpa `outletId` = semua outlet aktif; dengan `outletId` = outlet itu. CASHIER hanya outlet penempatannya.
 - POS - Cashier [Daftar kasir](endpoints/daftar-kasir-48166743e0.md): Nama, username, outlet penempatan + kodenya, status, login terakhir (CSH-01 v2.2); filter `outletId`.
 - POS - Cashier [Buat akun kasir](endpoints/buat-akun-kasir-48166744e0.md): Sistem generate username (kodemerchant.nama, unik global); password awal wajib diganti saat login pertama (AUTH-05). Kasir ditempatkan di `outletId` (outlet ACTIVE; CSH-04) — 404 OUTLET_NOT_FOUND / 409 OUTLET_INACTIVE.
 - POS - Cashier [Detail kasir](endpoints/detail-kasir-48166745e0.md): Detail akun kasir: nama, username, status, dan waktu login terakhir (CSH-01).
@@ -90,7 +88,7 @@
 - POS - Cashier [Reset password kasir](endpoints/reset-password-kasir-48166747e0.md): OWNER reset; password baru wajib diganti kasir saat login berikutnya (CSH-02).
 - POS - Cashier [Aktif/nonaktifkan kasir](endpoints/aktifnonaktifkan-kasir-48166748e0.md): Nonaktif = tak bisa login, sesi dicabut; username tak bisa dipakai ulang (CSH-03).
 - POS - Cashier [Riwayat login kasir](endpoints/riwayat-login-kasir-48166749e0.md): Waktu & perangkat tiap login (CSH-01).
-- POS - Orders [Validasi keranjang](endpoints/validasi-keranjang-48166750e0.md): Ambil harga/stok terkini; tolak bila berubah; stok = stok − reservasi QRIS PENDING (POS-02/03). Stok bersama semua outlet (BC-51). OWNER boleh kirim `outletId`; CASHIER memakai outlet dari token.
+- POS - Orders [Validasi keranjang](endpoints/validasi-keranjang-48166750e0.md): Ambil harga/stok terkini; tolak bila berubah; stok = stok outlet − reservasi QRIS PENDING (POS-02/03). Stok dihitung per outlet, stok outlet lain tidak ikut dihitung. OWNER boleh kirim `outletId`; CASHIER memakai outlet dari token.
 - POS - Orders [Checkout tunai](endpoints/checkout-tunai-48166751e0.md): Bayar tunai ≥ total; hitung kembalian; order langsung PAID (POS-03). Konkurensi stok di-handle server. Order dicatat di outlet kasir (token) atau outlet pilihan OWNER (`outletId`, kosong = outlet utama; BC-48). Outlet nonaktif → 409 OUTLET_INACTIVE.
 - POS - Orders [Checkout QRIS](endpoints/checkout-qris-48166752e0.md): Buat order PENDING + QR dinamis 15 menit; stok direservasi (POS-04). Outlet diambil dari token kasir atau `outletId` OWNER (kosong = outlet utama; BC-48). Outlet nonaktif → 409 OUTLET_INACTIVE.
 - POS - Orders [Riwayat transaksi](endpoints/riwayat-transaksi-48166753e0.md): OWNER lihat semua kasir & outlet (POS-07 v2.2, filter `outletId`); CASHIER hanya miliknya (POS-13, `outletId` diabaikan). Filter outlet/tanggal/status/metode/kasir; rentang maks 6 bulan (BC-39). Item membawa `outlet` tempat order dibuat.
@@ -101,11 +99,11 @@
 - POS - Orders [Refund order (OWNER)](endpoints/refund-order-owner-48166758e0.md): Order penuh; alasan wajib; ≤7 hari WIB; stok dikembalikan; dicatat di riwayat. QRIS = log saja (tanpa reversal dana) (POS-10).
 - POS - Orders [Laporan penjualan](endpoints/laporan-penjualan-48166759e0.md): Per hari/rentang & per outlet atau semua outlet — kotor, diskon, bersih, jumlah transaksi, tunai vs QRIS, 5 produk teratas, estimasi laba kotor (POS-08/11 v2.2). Tanpa `outletId` ditambah `byOutlet[]`.
 - POS - Orders [Penjualan per kasir](endpoints/penjualan-per-kasir-48166760e0.md): Penjualan bersih, jumlah transaksi, total tunai per kasir per outlet untuk rekonsiliasi (POS-12 v2.2). Dihitung dari outlet tempat order dibuat, sehingga kasir yang dipindah bisa muncul di dua baris.
-- Analytics [Dashboard pendapatan](endpoints/dashboard-pendapatan-48166761e0.md): Total hari ini/7/30 hari (SUCCESS), jumlah transaksi, rata-rata, grafik harian (ANL-01), per outlet atau semua outlet (OUT-09). Hanya pembayaran SUCCESS (BC-40).
-- Analytics [Jam sibuk](endpoints/jam-sibuk-48166762e0.md): Distribusi transaksi per jam selama 7 hari (ANL-02), per outlet atau semua outlet (OUT-09).
-- Analytics [Rincian per sumber](endpoints/rincian-per-sumber-48166763e0.md): Total & jumlah per sumber (QRIS statis, Terima Pembayaran, POS bila aktif) (ANL-04), per outlet atau semua outlet (OUT-09).
-- Analytics [Unduh rekap bulanan](endpoints/unduh-rekap-bulanan-48166764e0.md): Rekap pemasukan + penjualan (bila POS aktif) sebagai PDF/CSV (ANL-03), per outlet atau semua outlet (dengan kolom outlet).
-- Analytics [Perbandingan antaroutlet](endpoints/perbandingan-antaroutlet-48578214e0.md): Total uang masuk & jumlah transaksi SUCCESS per outlet untuk periode terpilih, terbesar dulu (ANL-06). Outlet nonaktif tetap tampil bila punya transaksi di periode itu. Jumlah semua baris = angka "Semua outlet". Hanya OWNER.
+- Analytics [Dashboard pendapatan](endpoints/dashboard-pendapatan-48166761e0.md): Total hari ini/7/30 hari, jumlah transaksi, rata-rata, dan grafik harian (ANL-01), per outlet atau semua outlet (OUT-09). Hanya pembayaran QRIS berstatus SUCCESS (BC-40); pembayaran TUNAI tidak dihitung (POS-03). dateFrom/dateTo hanya mengatur rentang `daily` (bawaan 7 hari terakhir, N = 7). Filter dateFrom/dateTo: inklusif, batas hari WIB (BC-38), dateFrom paling jauh 6 bulan ke belakang (BC-39), dateTo tidak boleh melewati hari ini dan tidak boleh sebelum dateFrom (422). Bila hanya dateTo dikirim, dateFrom = dateTo − (N−1) hari; bila hanya dateFrom, dateTo = hari ini.
+- Analytics [Jam sibuk](endpoints/jam-sibuk-48166762e0.md): Distribusi jumlah transaksi QRIS SUCCESS per jam WIB (ANL-02), per outlet atau semua outlet (OUT-09); tunai tidak dihitung (POS-03). Bawaan 7 hari terakhir (hari ini + 6 hari sebelumnya, N = 7). Filter dateFrom/dateTo: inklusif, batas hari WIB (BC-38), dateFrom paling jauh 6 bulan ke belakang (BC-39), dateTo tidak boleh melewati hari ini dan tidak boleh sebelum dateFrom (422). Bila hanya dateTo dikirim, dateFrom = dateTo − (N−1) hari; bila hanya dateFrom, dateTo = hari ini.
+- Analytics [Rincian per sumber](endpoints/rincian-per-sumber-48166763e0.md): Total & jumlah per sumber (QRIS statis, Terima Pembayaran, POS bila aktif) (ANL-04), per outlet atau semua outlet (OUT-09). Hanya QRIS SUCCESS; tunai tidak dihitung (POS-03). Bawaan 30 hari terakhir (hari ini + 29 hari sebelumnya, N = 30). Filter dateFrom/dateTo: inklusif, batas hari WIB (BC-38), dateFrom paling jauh 6 bulan ke belakang (BC-39), dateTo tidak boleh melewati hari ini dan tidak boleh sebelum dateFrom (422). Bila hanya dateTo dikirim, dateFrom = dateTo − (N−1) hari; bila hanya dateFrom, dateTo = hari ini.
+- Analytics [Unduh rekap bulanan](endpoints/unduh-rekap-bulanan-48166764e0.md): Rekap pemasukan + penjualan (bila POS aktif) sebagai PDF/CSV (ANL-03), per outlet atau semua outlet (dengan kolom outlet). Total, rincian per sumber, per outlet, dan harian hanya menghitung QRIS SUCCESS; pembayaran TUNAI hanya tampil di bagian ringkasan order POS (POS-03).
+- Analytics [Perbandingan antaroutlet](endpoints/perbandingan-antaroutlet-48578214e0.md): Total uang masuk & jumlah transaksi QRIS SUCCESS per outlet untuk periode terpilih, terbesar dulu (ANL-06); tunai tidak dihitung (POS-03). Outlet nonaktif tetap tampil bila punya transaksi di periode itu. Jumlah semua baris = angka "Semua outlet". Hanya OWNER. Bawaan 30 hari terakhir (N = 30). Filter dateFrom/dateTo: inklusif, batas hari WIB (BC-38), dateFrom paling jauh 6 bulan ke belakang (BC-39), dateTo tidak boleh melewati hari ini dan tidak boleh sebelum dateFrom (422). Bila hanya dateTo dikirim, dateFrom = dateTo − (N−1) hari; bila hanya dateFrom, dateTo = hari ini.
 - Notifications [Pusat notifikasi](endpoints/pusat-notifikasi-48166765e0.md): Daftar notifikasi read/unread (NOTIF-04).
 - Notifications [Tandai semua dibaca](endpoints/tandai-semua-dibaca-48166766e0.md): Tandai semua notifikasi milik pengguna sebagai sudah dibaca (NOTIF-04).
 - Notifications [Tandai satu notifikasi dibaca](endpoints/tandai-satu-notifikasi-dibaca-48166767e0.md): Tandai satu notifikasi sebagai sudah dibaca (NOTIF-04).
@@ -220,7 +218,6 @@
 - [OutletChangeAccountData](schemas/outletchangeaccountdata-19364239d0.md): 
 - [ProductImage](schemas/productimage-19213384d0.md): 
 - [OutletChangeAccountRequest](schemas/outletchangeaccountrequest-19364240d0.md): 
-- [Product](schemas/product-19213385d0.md): 
 - [OutletChangeStatusRequest](schemas/outletchangestatusrequest-19364241d0.md): 
 - [OutletChangeRequest](schemas/outletchangerequest-19364242d0.md): 
 - [CsvImportError](schemas/csvimporterror-19213387d0.md): 
@@ -229,8 +226,6 @@
 - [OutletChangeConfirmRequest](schemas/outletchangeconfirmrequest-19364244d0.md): 
 - [ProductStatusRequest](schemas/productstatusrequest-19213389d0.md): 
 - [StockMovementType](schemas/stockmovementtype-19213391d0.md): 
-- [StockHistoryItem](schemas/stockhistoryitem-19213392d0.md): 
-- [LowStockItem](schemas/lowstockitem-19213393d0.md): 
 - [NasabahListItem](schemas/nasabahlistitem-19364245d0.md): 
 - [OutletStatusRequest](schemas/outletstatusrequest-19388777d0.md): 
 - [CashierCreateResult](schemas/cashiercreateresult-19213396d0.md): 
@@ -245,7 +240,6 @@
 - [CartLineCheck](schemas/cartlinecheck-19213402d0.md): 
 - [SimAccountAdmin](schemas/simaccountadmin-19346448d0.md): 
 - [CartValidateResult](schemas/cartvalidateresult-19213403d0.md): 
-- [ProductRequest](schemas/productrequest-19213386d0.md): 
 - [DiscountInput](schemas/discountinput-19213404d0.md): 
 - [SimAccountListItem](schemas/simaccountlistitem-19346445d0.md): 
 - [SimAccountUpdateRequest](schemas/simaccountupdaterequest-19346449d0.md): 
@@ -254,7 +248,6 @@
 - [SimAccountMutation](schemas/simaccountmutation-19346452d0.md): 
 - [ProductUpdateRequest](schemas/productupdaterequest-19346457d0.md): 
 - [OrderPayment](schemas/orderpayment-19213408d0.md): 
-- [StockAdjustRequest](schemas/stockadjustrequest-19213390d0.md): 
 - [SettlementListItem](schemas/settlementlistitem-19346454d0.md): 
 - [SettlementRunRequest](schemas/settlementrunrequest-19346455d0.md): 
 - [SettlementRunResult](schemas/settlementrunresult-19346456d0.md): 
@@ -266,10 +259,8 @@
 - [DailyPoint](schemas/dailypoint-19213416d0.md): 
 - [PaymentListItem](schemas/paymentlistitem-19213374d0.md): 
 - [HourBucket](schemas/hourbucket-19213418d0.md): 
-- [BusyHours](schemas/busyhours-19213419d0.md): 
 - [Payment](schemas/payment-19213376d0.md): 
 - [SourceAmount](schemas/sourceamount-19213420d0.md): 
-- [SourceBreakdown](schemas/sourcebreakdown-19213421d0.md): 
 - [NotificationItem](schemas/notificationitem-19213423d0.md): 
 - [BusinessType](schemas/businesstype-19213424d0.md): 
 - [BusinessTypeRequest](schemas/businesstyperequest-19213425d0.md): 
@@ -278,8 +269,13 @@
 - [MdrTariff](schemas/mdrtariff-19213428d0.md): 
 - [MdrTariffRequest](schemas/mdrtariffrequest-19213429d0.md): 
 - [NominalLimit](schemas/nominallimit-19213430d0.md): 
-- [RevenueSummary](schemas/revenuesummary-19213417d0.md): 
+- [ProductOutletStock](schemas/productoutletstock-19434955d0.md): 
+- [Product](schemas/product-19213385d0.md): 
+- [ProductRequest](schemas/productrequest-19213386d0.md): 
+- [StockAdjustRequest](schemas/stockadjustrequest-19213390d0.md): 
+- [StockHistoryItem](schemas/stockhistoryitem-19213392d0.md): 
 - [Cashier](schemas/cashier-19213394d0.md): 
+- [LowStockItem](schemas/lowstockitem-19213393d0.md): 
 - [CashierCreateRequest](schemas/cashiercreaterequest-19213395d0.md): 
 - [CashierUpdateRequest](schemas/cashierupdaterequest-19213397d0.md): 
 - [CheckoutOutletId](schemas/checkoutoutletid-19364251d0.md): 
@@ -294,6 +290,9 @@
 - [OutletSalesItem](schemas/outletsalesitem-19364252d0.md): 
 - [SalesReport](schemas/salesreport-19213414d0.md): 
 - [CashierSalesReportItem](schemas/cashiersalesreportitem-19213415d0.md): 
+- [RevenueSummary](schemas/revenuesummary-19213417d0.md): 
+- [BusyHours](schemas/busyhours-19213419d0.md): 
+- [SourceBreakdown](schemas/sourcebreakdown-19213421d0.md): 
 - [OutletRevenueItem](schemas/outletrevenueitem-19364253d0.md): 
 - [NotificationType](schemas/notificationtype-19213422d0.md): 
 - [SettlementAccountRef](schemas/settlementaccountref-19364254d0.md): 

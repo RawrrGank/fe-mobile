@@ -1,10 +1,8 @@
 # Handoff — Stok per outlet (PRD v2.3)
 
-> Ditulis 21 Des 2026. **Status: backend M10 selesai di branch `feat/stock-per-outlet` (`be-wondr-merchant`) dan belum dirilis;
-> implementasi mobile (M11) belum dikerjakan.** Kontrak ada di `../be-wondr-merchant/docs/openapi.yaml` dan itulah sumber
-> kebenaran (skema `Product`, `ProductOutletStock`, `StockAdjustRequest`, `StockHistoryItem`, `LowStockItem`, parameter
-> `StockOutletParam`). Pekerjaan mobile: milestone **M11** di [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). Dokumen ini
-> melanjutkan [handoff multi-outlet](multi-outlet-handoff.md).
+> Mobile M11 sudah diimplementasikan. Verifikasi perangkat dan staging mengikuti rollout backend M10.
+> Per 21 Desember 2026, handoff backend mencatat M10 selesai di branch `feat/stock-per-outlet` dan belum dirilis.
+> Kontrak rujukan mobile tersedia di [ekspor Apidog](apidog/README.md). Dokumen ini melanjutkan [handoff multi-outlet](multi-outlet-handoff.md).
 
 ## Ringkasan perubahan produk
 
@@ -32,18 +30,18 @@
 | `POST /pos/cart/validate`, checkout tunai/QRIS | `available` dan `INSUFFICIENT_STOCK` dihitung dari stok outlet transaksi | Respons tidak berubah |
 | `outletId` milik merchant lain | **404 OUTLET_NOT_FOUND** | |
 
-## Perubahan layar mobile (rencana, belum dikerjakan)
+## Implementasi layar mobile (M11)
 
 | Area | File terkait | Perubahan |
 |---|---|---|
 | Service & tipe | `src/services/pos.ts` (`changeStock`, `stockHistory`, `lowStock`, daftar/detail produk), tipe `Product`/`StockMove`/`LowStock` | Parameter `outletId` di daftar, detail, riwayat, stok menipis, dan perubahan stok; field `stockOutletId`, `stockTotal`, `outletStocks`, `outlet` |
 | Mock | `src/mocks/pos.ts` (`stockCurrent`, `available`, `moveStock`, `lowStock`) | Simpan stok per outlet (dua outlet mock dari handoff multi-outlet); reservasi, release, dan refund per outlet |
-| Menu POS | `src/app/(main)/pos/index.tsx` (badge "menipis") | Hitung dari stok menipis outlet terpilih, atau semua outlet aktif bila "Semua outlet" |
+| Menu POS | `src/components/pos/pos-home.tsx` | Hitung dari stok menipis outlet terpilih, atau semua outlet aktif bila "Semua outlet" |
 | Daftar produk | `src/app/(main)/pos/products/index.tsx`, `src/components/pos/stock-badge.tsx` | Pemilih outlet (memakai pilihan outlet Zustand dari M10; bawaan outlet utama karena stok tidak punya "Semua outlet"). Ringkasan stok menipis menampilkan nama outlet |
 | Detail produk | `src/app/(main)/pos/products/[id].tsx` | Stok outlet terpilih, `stockTotal`, daftar `outletStocks` dengan tanda menipis dan label outlet nonaktif. Form stok masuk/koreksi mengirim `outletId`. Riwayat stok menampilkan outlet dan filter outlet |
 | Form produk | `src/app/(main)/pos/products/form.tsx` (`initialStock`) | Pilihan outlet stok awal bila merchant punya lebih dari satu outlet |
 | Mode Kasir | `src/app/kasir/index.tsx` (`item.stockCurrent`) | OWNER memuat produk dengan `outletId` outlet Kasir agar grid sesuai outlet (POS-01). CASHIER otomatis memakai outlet token |
-| Stok masuk kasir | `src/app/kasir/*` (layar baru) | Aksi "Stok masuk" untuk CASHIER (POS-18): pilih produk, jumlah > 0, catatan opsional; lihat riwayat dan stok menipis outletnya. Tanpa opsi koreksi |
+| Stok masuk kasir | `src/app/kasir/stock.tsx` | Aksi "Stok masuk" untuk CASHIER (POS-18): pilih produk, jumlah > 0, catatan opsional; lihat riwayat dan stok menipis outletnya. Tanpa opsi koreksi |
 | Keranjang | `src/store/cart-store.ts` | Tidak berubah; `available` dari server sudah per outlet |
 
 ## Galat
@@ -51,11 +49,11 @@
 | Kode | Kapan | Penanganan |
 |---|---|---|
 | `403 FORBIDDEN` | CASHIER mengirim ADJUSTMENT | Sembunyikan opsi koreksi untuk CASHIER; tampilkan pesan server bila tetap terjadi |
-| `404 OUTLET_NOT_FOUND` | `outletId` bukan milik merchant | Reset pilihan outlet ke outlet utama |
+| `404 OUTLET_NOT_FOUND` | `outletId` bukan milik merchant | Pemilih stok OWNER kembali ke outlet utama jika pilihan sudah tidak tersedia |
 | `409 INSUFFICIENT_STOCK` | Koreksi membuat stok outlet negatif | Tampilkan pesan; batasi input ke stok outlet |
 | `422 INSUFFICIENT_STOCK` | Checkout melebihi stok outlet | Sama seperti sebelumnya (validasi ulang keranjang) |
 
-## Checklist uji (saat dikerjakan)
+## Checklist uji penerimaan
 
 - Ganti outlet mengubah angka stok di daftar dan detail produk; `stockTotal` = jumlah `outletStocks`.
 - Stok masuk/koreksi di outlet B tidak mengubah outlet A; riwayat menampilkan outlet yang benar.

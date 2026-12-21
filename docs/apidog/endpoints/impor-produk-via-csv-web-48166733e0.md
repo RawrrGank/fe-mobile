@@ -16,7 +16,8 @@ paths:
       description: >-
         Kolom wajib CSV: categoryId, name, sellPrice, unit. Kolom opsional: sku,
         costPrice, description, unlimitedStock, initialStock, minStockThreshold.
-        Baris gagal dilaporkan tanpa membatalkan baris valid (PRD-09).
+        `initialStock` masuk ke outlet utama. Baris gagal dilaporkan tanpa
+        membatalkan baris valid (PRD-09).
       operationId: importProductsCsv
       tags:
         - POS - Catalog
@@ -184,14 +185,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: beJGAq4Uc5Trxj9GWbcfA
+              - id: fzkZDv-jA6b8Vxi_JFJyi
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: beJGAq4Uc5Trxj9GWbcfA
+              id: fzkZDv-jA6b8Vxi_JFJyi
             scopes:
-              beJGAq4Uc5Trxj9GWbcfA:
+              fzkZDv-jA6b8Vxi_JFJyi:
                 bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released

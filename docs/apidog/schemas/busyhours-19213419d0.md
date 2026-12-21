@@ -14,12 +14,24 @@ components:
     BusyHours:
       type: object
       properties:
+        dateFrom:
+          type: string
+          format: date
+          description: Awal rentang yang dipakai (WIB, inklusif).
+        dateTo:
+          type: string
+          format: date
+          description: Akhir rentang yang dipakai (WIB, inklusif).
         hours:
           type: array
           items:
             $ref: '#/components/schemas/HourBucket'
-          description: Distribusi 7 hari (ANL-02).
+          description: >-
+            Selalu 24 bucket jam WIB 0..23 (ANL-02). Hanya QRIS SUCCESS; tunai
+            tidak dihitung.
       x-apidog-orders:
+        - dateFrom
+        - dateTo
         - hours
       x-apidog-folder: ''
     HourBucket:

@@ -91,8 +91,13 @@ export function notificationTarget(item: Pick<AppNotification, "type" | "link" |
       return outlet ? { pathname: "/outlets/[id]", params: { id: outlet } } : "/outlets";
     }
     case "LOW_STOCK": {
-      const product = id("/pos/products");
-      return product ? { pathname: "/pos/products/[id]", params: { id: product } } : "/pos/products";
+      const [path, query] = item.link?.split("?", 2) ?? [];
+      const product = path?.match(/^\/pos\/products\/([A-Za-z0-9_-]+)\/?$/)?.[1];
+      const outletId = new URLSearchParams(query).get("outletId");
+      return product ? {
+        pathname: "/pos/products/[id]",
+        params: { id: product, outletId: outletId && /^[A-Za-z0-9_-]+$/.test(outletId) ? outletId : undefined },
+      } : "/pos/products";
     }
     default:
       return { pathname: "/onboarding/status", params: { source: "notification" } };

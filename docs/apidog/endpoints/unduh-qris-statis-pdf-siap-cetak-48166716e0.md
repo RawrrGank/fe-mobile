@@ -15,7 +15,8 @@ paths:
       deprecated: false
       description: >-
         PDF per outlet berisi QR outlet + logo QRIS + nama tampilan QRIS + nama
-        outlet + NMID outlet (QR-12 v2.2).
+        outlet + NMID outlet (QR-12 v2.2). Peran OWNER dan CASHIER; CASHIER
+        selalu mendapat QR outlet penempatannya (`outletId` diabaikan).
       operationId: downloadStaticQrisPdf
       tags:
         - QRIS
@@ -64,6 +65,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -102,14 +120,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: w4grsaySVFCBe5WhCMpgD
+              - id: ulEu8v83YMGAbdn7P0ZpT
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: w4grsaySVFCBe5WhCMpgD
+              id: ulEu8v83YMGAbdn7P0ZpT
             scopes:
-              w4grsaySVFCBe5WhCMpgD:
+              ulEu8v83YMGAbdn7P0ZpT:
                 bearerAuth: []
       x-apidog-folder: QRIS
       x-apidog-status: released

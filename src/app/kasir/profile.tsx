@@ -26,7 +26,7 @@ export default function KasirProfile() {
         sub={user?.username ? `Username: ${user.username}` : undefined}
       />
       {cashier ? (
-        <AppText variant="small" color={colors.muted}>Produk, stok, dan laporan dikelola pemilik usaha.</AppText>
+        <AppText variant="small" color={colors.muted}>Produk dan laporan dikelola pemilik usaha.</AppText>
       ) : null}
       <Segmented
         label="Bagian profil"

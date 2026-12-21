@@ -97,6 +97,11 @@ export default function Kasir() {
         <AppText variant="caption" color={colors.muted} numberOfLines={1}>{subtitle}</AppText>
       </Pressable>
 
+      {cashier && outlet && view === "catalog" ? (
+        <View style={{ paddingHorizontal: 16, alignItems: "flex-start" }}>
+          <Button title="Stok masuk" size="sm" variant="outline" icon="plus" onPress={() => router.push("/kasir/stock")} />
+        </View>
+      ) : null}
       <Segmented<View_> style={styles.segment} value={view} onChange={setView} options={options} label="Tampilan Mode Kasir" />
 
       {!cashier && !outlet ? (
@@ -105,7 +110,7 @@ export default function Kasir() {
           : view !== "history" ? <EmptyState icon="store" title="Pilih outlet untuk mulai berjualan" action={<Button title="Pilih outlet" onPress={() => setOutletSheet(true)} />} /> : null
       ) : null}
       {view !== "history" && suspended ? <EmptyState title={suspendedMessage} /> : null}
-      {view === "catalog" && outlet && !suspended && <Catalog tablet={tablet} width={width} staticQris={staticQris} />}
+      {view === "catalog" && outlet && !suspended && <Catalog key={outlet.id} outletId={cashier ? undefined : outlet.id} tablet={tablet} width={width} staticQris={staticQris} />}
       <View style={nominal ? styles.nominal : styles.hidden}>
         {outlet && !suspended && canUseNominal ? <ManualQris embedded visible={nominal} lockedOutletId={outlet.id} /> : null}
       </View>
@@ -130,7 +135,7 @@ export default function Kasir() {
   );
 }
 
-function Catalog({ tablet, width, staticQris }: { tablet: boolean; width: number; staticQris: ReactNode }) {
+function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; tablet: boolean; width: number; staticQris: ReactNode }) {
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
@@ -157,9 +162,9 @@ function Catalog({ tablet, width, staticQris }: { tablet: boolean; width: number
   }, []));
 
   const load = useCallback(
-    (page: number) => pos.products({ page, size: 60, active: true, search, categoryId: categoryId === "all" ? undefined : categoryId }),
+    (page: number) => pos.products({ page, size: 60, active: true, search, outletId, categoryId: categoryId === "all" ? undefined : categoryId }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [search, categoryId, version],
+    [search, categoryId, outletId, version],
   );
   const list = usePagedList(load, (item: Product) => item.id);
   const gridWidth = tablet ? width * 0.62 : width;

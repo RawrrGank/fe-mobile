@@ -2,6 +2,8 @@
 
 Diuji 16 Desember 2026 ke `https://be.merchnt.my.id/api/v1` dengan akun demo OWNER, hanya request `GET`. Acuan: [docs API live](https://mn3ubhb30i.apidog.io/), [PRD](<PRD - wondr Merchant.md>), dan [desain Dashboard](https://claude.ai/artifact/Rxz54KD6nGBe1ubdqaKqXt) (privat, perlu dibagikan oleh pemiliknya).
 
+**Pembaruan kontrak 21 Desember 2026.** Ekspor terbaru mendokumentasikan filter tanggal, default tujuh hari untuk `daily` dan jam sibuk, serta cakupan QRIS SUCCESS pada analitik uang masuk. Hasil di bawah berasal dari pengujian sebelum pembaruan kontrak. Perilaku staging setelah rollout perlu diuji ulang. [Ekspor Apidog](apidog/README.md)
+
 ## Ringkasan
 
 | No. | Prioritas | Kebutuhan | Endpoint | Bagian yang terhambat |

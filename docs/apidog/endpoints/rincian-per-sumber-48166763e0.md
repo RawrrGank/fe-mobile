@@ -15,7 +15,13 @@ paths:
       deprecated: false
       description: >-
         Total & jumlah per sumber (QRIS statis, Terima Pembayaran, POS bila
-        aktif) (ANL-04), per outlet atau semua outlet (OUT-09).
+        aktif) (ANL-04), per outlet atau semua outlet (OUT-09). Hanya QRIS
+        SUCCESS; tunai tidak dihitung (POS-03). Bawaan 30 hari terakhir (hari
+        ini + 29 hari sebelumnya, N = 30). Filter dateFrom/dateTo: inklusif,
+        batas hari WIB (BC-38), dateFrom paling jauh 6 bulan ke belakang
+        (BC-39), dateTo tidak boleh melewati hari ini dan tidak boleh sebelum
+        dateFrom (422). Bila hanya dateTo dikirim, dateFrom = dateTo − (N−1)
+        hari; bila hanya dateFrom, dateTo = hari ini.
       operationId: getRevenueBySource
       tags:
         - Analytics
@@ -172,14 +178,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 5zlfJljIMaBmFzpWqCq3b
+              - id: cayVkM-dISUFkvwj_4o_L
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 5zlfJljIMaBmFzpWqCq3b
+              id: cayVkM-dISUFkvwj_4o_L
             scopes:
-              5zlfJljIMaBmFzpWqCq3b:
+              cayVkM-dISUFkvwj_4o_L:
                 bearerAuth: []
       x-apidog-folder: Analytics
       x-apidog-status: released
@@ -188,7 +194,9 @@ components:
   schemas:
     SourceBreakdown:
       type: object
-      description: Rincian per sumber (ANL-04).
+      description: >-
+        Rincian per sumber (ANL-04). Hanya QRIS SUCCESS; pembayaran TUNAI di POS
+        tidak dihitung (POS-03).
       properties:
         staticQris: &ref_1
           $ref: '#/components/schemas/SourceAmount'

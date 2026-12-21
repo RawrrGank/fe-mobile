@@ -13,29 +13,49 @@ components:
   schemas:
     RevenueSummary:
       type: object
+      description: >-
+        Hanya pembayaran QRIS berstatus SUCCESS (BC-40, ANL-01); pembayaran
+        TUNAI tidak dihitung (POS-03). Angka today/last7Days/last30Days selalu
+        relatif ke hari ini (WIB) dan tidak dipengaruhi dateFrom/dateTo.
       properties:
         todayTotal:
           type: integer
         todayCount:
           type: integer
-          description: Jumlah transaksi SUCCESS hari ini (WIB).
+          description: Jumlah transaksi QRIS SUCCESS hari ini (WIB).
         last7DaysTotal:
           type: integer
+          description: Total hari ini + 6 hari sebelumnya (WIB).
         last7DaysCount:
           type: integer
-          description: Jumlah transaksi SUCCESS 7 hari.
+          description: Jumlah transaksi QRIS SUCCESS 7 hari (hari ini + 6 hari sebelumnya).
         last30DaysTotal:
           type: integer
+          description: Total hari ini + 29 hari sebelumnya (WIB).
         transactionCount:
           type: integer
-          description: Jumlah transaksi SUCCESS 30 hari.
+          description: >-
+            Jumlah transaksi QRIS SUCCESS 30 hari (hari ini + 29 hari
+            sebelumnya).
         avgAmount:
           type: integer
+          description: Rata-rata nominal 30 hari.
+        dateFrom:
+          type: string
+          format: date
+          description: Awal rentang `daily` yang dipakai (WIB, inklusif).
+        dateTo:
+          type: string
+          format: date
+          description: Akhir rentang `daily` yang dipakai (WIB, inklusif).
         daily:
           type: array
           items:
             $ref: '#/components/schemas/DailyPoint'
-          description: Grafik harian (ANL-01/05).
+          description: >-
+            Grafik harian (ANL-01/05): satu titik per tanggal dari dateFrom s.d.
+            dateTo, berurutan; tanggal tanpa transaksi bernilai 0. Bawaan 7 hari
+            terakhir (hari ini + 6 hari sebelumnya).
       x-apidog-orders:
         - todayTotal
         - todayCount
@@ -44,6 +64,8 @@ components:
         - last30DaysTotal
         - transactionCount
         - avgAmount
+        - dateFrom
+        - dateTo
         - daily
       x-apidog-folder: ''
     DailyPoint:

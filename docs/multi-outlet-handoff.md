@@ -1,7 +1,6 @@
 # Handoff — Multi-outlet, OTP outlet, kasir per outlet (PRD v2.2 §3.15)
 
-> Ditulis 15 Des 2026, diperbarui 17 Des 2026. **Status: backend M9 sudah dirilis ke production (17 Des 2026); implementasi mobile
-> (M10) belum.** Kontrak ada di `../be-wondr-merchant/docs/openapi.yaml` dan itulah sumber kebenaran. Bagian "Kondisi backend"
+> Ditulis 15 Des 2026, diperbarui 17 Des 2026. **Status: backend M9 dirilis 17 Des 2026 dan integrasi mobile M10 sudah tersedia.** Kontrak ada di `../be-wondr-merchant/docs/openapi.yaml` dan itulah sumber kebenaran. Bagian "Kondisi backend"
 > di bawah mencatat perilaku nyata server yang perlu ditangani; bagian "Kontrak final" merangkum selisih kontrak dari rencana
 > awal. Pekerjaan mobile: milestone **M10** di [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
 

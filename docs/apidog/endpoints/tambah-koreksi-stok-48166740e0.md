@@ -14,9 +14,13 @@ paths:
       summary: Tambah / koreksi stok
       deprecated: false
       description: >-
-        IN atau ADJUSTMENT dengan catatan wajib untuk ADJUSTMENT; hasil tak
-        boleh negatif (PRD-04). Produk tanpa stok tidak dapat disesuaikan.
-        Tercatat di riwayat stok.
+        IN atau ADJUSTMENT dengan catatan wajib untuk ADJUSTMENT; stok outlet
+        hasilnya tak boleh negatif (PRD-04). Stok per outlet — OWNER memilih
+        outlet lewat `outletId` (kosong = outlet utama) dan boleh IN/ADJUSTMENT;
+        CASHIER hanya boleh IN di outlet penempatannya (ADJUSTMENT → 403).
+        Produk tanpa stok tidak dapat disesuaikan. Tercatat di riwayat stok
+        dengan outletnya. Respons berisi produk dengan `stockCurrent` outlet
+        tersebut.
       operationId: adjustStock
       tags:
         - POS - Stock
@@ -187,14 +191,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 0n2fH8M1C1ujc0qVp0fSZ
+              - id: jwSHrdvfCJKcLfbiEueSt
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 0n2fH8M1C1ujc0qVp0fSZ
+              id: jwSHrdvfCJKcLfbiEueSt
             scopes:
-              0n2fH8M1C1ujc0qVp0fSZ:
+              jwSHrdvfCJKcLfbiEueSt:
                 bearerAuth: []
       x-apidog-folder: POS - Stock
       x-apidog-status: released
@@ -223,6 +227,12 @@ components:
           type: string
           maxLength: 500
           description: Wajib dan tidak boleh kosong untuk ADJUSTMENT (PRD-04).
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet yang stoknya diubah (OWNER; kosong = outlet utama). CASHIER
+            selalu outlet penempatannya (field diabaikan).
       allOf:
         - type: string
         - type: string
@@ -230,6 +240,7 @@ components:
         - type
         - quantity
         - note
+        - outletId
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     Product:
@@ -280,6 +291,25 @@ components:
           description: Nonaktif = tak muncul di grid POS, tetap di riwayat (PRD-03).
         stockCurrent:
           type: integer
+          description: >-
+            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
+            Selalu 0 untuk produk tanpa stok.
+        stockOutletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
+            utama) atau outlet penempatan CASHIER.
+        stockTotal:
+          type: integer
+          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+        outletStocks:
+          type: array
+          description: >-
+            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
+            untuk OWNER (GET/PATCH produk, adjust stok).
+          items:
+            $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
           type: boolean
           description: true untuk jasa/stok tak terbatas (PRD-04).
@@ -305,10 +335,82 @@ components:
         - images
         - active
         - stockCurrent
+        - stockOutletId
+        - stockTotal
+        - outletStocks
         - unlimitedStock
         - minStockThreshold
         - createdAt
         - updatedAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ProductOutletStock:
+      type: object
+      required:
+        - outlet
+        - stockCurrent
+        - low
+      properties:
+        outlet:
+          allOf:
+            - $ref: '#/components/schemas/OutletRef'
+            - type: object
+              properties:
+                status:
+                  $ref: '#/components/schemas/OutletStatus'
+              x-apidog-orders:
+                - status
+              x-apidog-ignore-properties: []
+        stockCurrent:
+          type: integer
+          description: Outlet tanpa catatan stok = 0.
+        low:
+          type: boolean
+          description: true bila stok ≤ `minStockThreshold` produk.
+      x-apidog-orders:
+        - outlet
+        - stockCurrent
+        - low
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    OutletStatus:
+      type: string
+      description: >-
+        Status outlet (BC-50), terpisah dari status merchant. INACTIVE = tidak
+        bisa membuat QRIS dinamis, checkout POS, atau menerima login kasir;
+        pembayaran ke QRIS statis-nya tetap dicatat & disettle.
+      enum:
+        - ACTIVE
+        - INACTIVE
+      x-apidog-folder: ''
+    OutletRef:
+      type: object
+      description: >-
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
+      x-apidog-orders:
+        - id
+        - code
+        - name
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     ProductImage:

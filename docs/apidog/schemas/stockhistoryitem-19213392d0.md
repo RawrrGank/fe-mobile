@@ -11,6 +11,35 @@ info:
 paths: {}
 components:
   schemas:
+    OutletRef:
+      type: object
+      description: >-
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
+      x-apidog-orders:
+        - id
+        - code
+        - name
+      x-apidog-folder: ''
     StockHistoryItem:
       type: object
       required:
@@ -42,6 +71,13 @@ components:
           type: string
           format: uuid
           nullable: true
+        outlet:
+          description: >-
+            Outlet tempat stok berubah; `stockBefore`/`stockAfter` adalah stok
+            outlet ini. null hanya untuk data lama tanpa outlet.
+          oneOf:
+            - $ref: '#/components/schemas/OutletRef'
+            - type: 'null'
         createdAt:
           type: string
           format: date-time
@@ -54,6 +90,7 @@ components:
         - actor
         - note
         - orderId
+        - outlet
         - createdAt
       x-apidog-folder: ''
     StockMovementType:

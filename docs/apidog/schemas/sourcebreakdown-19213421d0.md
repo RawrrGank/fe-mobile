@@ -13,7 +13,9 @@ components:
   schemas:
     SourceBreakdown:
       type: object
-      description: Rincian per sumber (ANL-04).
+      description: >-
+        Rincian per sumber (ANL-04). Hanya QRIS SUCCESS; pembayaran TUNAI di POS
+        tidak dihitung (POS-03).
       properties:
         staticQris: &ref_0
           $ref: '#/components/schemas/SourceAmount'

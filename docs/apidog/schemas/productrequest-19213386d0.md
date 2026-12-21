@@ -59,6 +59,12 @@ components:
           type: integer
           minimum: 0
           maximum: 9999999999
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet tujuan `initialStock`; kosong = outlet utama. Outlet milik
+            merchant lain → 404.
       x-apidog-orders:
         - categoryId
         - name
@@ -70,6 +76,7 @@ components:
         - unlimitedStock
         - initialStock
         - minStockThreshold
+        - outletId
       x-apidog-folder: ''
   securitySchemes: {}
 servers:

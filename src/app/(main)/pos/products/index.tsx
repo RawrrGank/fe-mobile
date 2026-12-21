@@ -2,11 +2,14 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import { OutletSelect } from "@/components/outlets";
 import { ProductCover } from "@/components/pos";
-import { AppText, BottomSheet, Chip, EmptyState, Icon, PagedFooter, Screen, SheetOption } from "@/components/ui";
+import { AppText, BottomSheet, Chip, EmptyState, Icon, LoadingView, PagedFooter, Screen, SheetOption } from "@/components/ui";
+import { useStockOutlet } from "@/hooks/use-stock-outlet";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { rupiah } from "@/lib/format";
-import { pos, type Category, type LowStock, type Product } from "@/services/pos";
+import { pos, type Category, type Product } from "@/services/pos";
 import { colors, fonts, radius } from "@/theme";
 
 type Status = "all" | "active" | "inactive";
@@ -24,7 +27,9 @@ function stockText(product: Pick<Product, "active" | "unlimitedStock" | "stockCu
 
 /** Produk & Stok (PRD-03/06/07), Part 4: search, one filter row, flat low-stock row, stock as text. */
 export default function Products() {
-  const params = useLocalSearchParams<{ filter?: string }>();
+  const params = useLocalSearchParams<{ filter?: string; lowScope?: string }>();
+  const { outlets, outlet, outletId, choose, recover, error: outletError, retry: retryOutlets } = useStockOutlet();
+  const [allLow, setAllLow] = useState(params.lowScope === "all");
   const [lowOnly, setLowOnly] = useState(params.filter === "low");
   const [sheet, setSheet] = useState<"category" | "status" | null>(null);
   const [term, setTerm] = useState("");
@@ -32,7 +37,6 @@ export default function Products() {
   const [categoryId, setCategoryId] = useState("all");
   const [status, setStatus] = useState<Status>("all");
   const [categories, setCategories] = useState<Category[]>([]);
-  const [low, setLow] = useState<LowStock[]>([]);
   const [version, setVersion] = useState(0);
   const seen = useRef(false);
 
@@ -44,23 +48,36 @@ export default function Products() {
   useFocusEffect(useCallback(() => {
     let alive = true;
     pos.categories().then((items) => alive && setCategories(items)).catch(() => undefined);
-    pos.lowStock().then((items) => alive && setLow(items)).catch(() => undefined);
     if (seen.current) setVersion((n) => n + 1);
     seen.current = true;
     return () => { alive = false; };
   }, []));
 
-  const load = useCallback(
-    (page: number) => pos.products({
-      page,
-      search,
-      categoryId: categoryId === "all" ? undefined : categoryId,
-      active: status === "all" ? undefined : status === "active",
-    }),
-    // `version` reloads after returning from the form/detail screen.
+  const loadLow = useCallback(async () => {
+    if (!outletId) return [];
+    try {
+      return await pos.lowStock(allLow ? undefined : outletId);
+    } catch (failure) {
+      if (!allLow) recover(failure, outletId);
+      throw failure;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [search, categoryId, status, version],
-  );
+  }, [outletId, allLow, recover, version]);
+  const { value: low, error: lowError, retry: retryLow } = usePaymentRequest(loadLow);
+  const load = useCallback(async (page: number) => {
+    if (!outletId) return { data: [], meta: { page, perPage: 0, total: 0, totalPages: 0 } };
+    try {
+      return await pos.products({
+        page, search, outletId,
+        categoryId: categoryId === "all" ? undefined : categoryId,
+        active: status === "all" ? undefined : status === "active",
+      });
+    } catch (failure) {
+      recover(failure, outletId);
+      throw failure;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, categoryId, status, version, outletId, recover]);
   const list = usePagedList(load, (item: Product) => item.id);
   const categoryName = (id: string) => categories.find((item) => item.id === id)?.name ?? "";
 
@@ -77,6 +94,8 @@ export default function Products() {
       }
       contentStyle={{ paddingBottom: 0, gap: 10 }}
     >
+      <OutletSelect items={outlets} value={outletId ?? null} onChange={(id) => { setAllLow(false); choose(id); }}
+        label="Outlet stok" error={outletError} retry={retryOutlets} />
       <View style={styles.search}>
         <Icon name="search" size={18} color={colors.muted} />
         <TextInput value={term} onChangeText={setTerm} placeholder="Cari nama atau SKU" placeholderTextColor={colors.placeholder}
@@ -87,16 +106,16 @@ export default function Products() {
           onPress={() => setSheet("category")} testID="chip-category" />
         <Chip dropdown selected={status !== "all"} label={STATUS_LABEL[status]} onPress={() => setSheet("status")} testID="chip-status" />
         {categoryId !== "all" || status !== "all" || lowOnly ? (
-          <Pressable onPress={() => { setCategoryId("all"); setStatus("all"); setLowOnly(false); }} accessibilityRole="button" style={styles.reset}>
+          <Pressable onPress={() => { setCategoryId("all"); setStatus("all"); setLowOnly(false); setAllLow(false); }} accessibilityRole="button" style={styles.reset}>
             <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Reset</AppText>
           </Pressable>
         ) : null}
       </View>
-      {low.length ? (
-        <Pressable onPress={() => setLowOnly((value) => !value)} accessibilityRole="button" accessibilityState={{ selected: lowOnly }}
+      {low?.length ? (
+        <Pressable onPress={() => { if (lowOnly) setAllLow(false); setLowOnly((value) => !value); }} accessibilityRole="button" accessibilityState={{ selected: lowOnly }}
           style={({ pressed }) => [styles.lowRow, pressed && { backgroundColor: colors.surface }]} testID="row-low-stock">
           <View style={styles.lowDot} />
-          <AppText style={{ flex: 1, fontFamily: fonts.bold, fontSize: 14 }}>{`${low.length} produk menipis atau habis`}</AppText>
+          <AppText style={{ flex: 1, fontFamily: fonts.bold, fontSize: 14 }}>{`${low.length} stok menipis atau habis · ${allLow ? "Semua outlet aktif" : outlet?.name ?? "Outlet utama"}`}</AppText>
           <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{lowOnly ? "Semua produk" : "Lihat"}</AppText>
         </Pressable>
       ) : null}
@@ -114,16 +133,23 @@ export default function Products() {
       {lowOnly ? (
         <FlatList
           data={low}
-          keyExtractor={(item) => item.productId}
+          keyExtractor={(item) => `${item.productId}:${item.outlet?.id ?? ""}`}
+          refreshing={false}
+          onRefresh={retryLow}
+          ListEmptyComponent={lowError
+            ? <PagedFooter error={lowError} loading={false} hasNext={false} onRetry={retryLow} onMore={retryLow} />
+            : outletId ? low ? <EmptyState title="Tidak ada stok menipis" /> : <LoadingView /> : undefined}
           renderItem={({ item }) => {
             const empty = item.stockCurrent <= 0;
             return (
-              <Pressable onPress={() => router.push({ pathname: "/pos/products/[id]", params: { id: item.productId } })} accessibilityRole="button"
+              <Pressable onPress={() => router.push({ pathname: "/pos/products/[id]", params: { id: item.productId, outletId: item.outlet?.id ?? outletId } })} accessibilityRole="button"
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
                 <View style={[styles.lowDot, { backgroundColor: empty ? colors.danger : colors.warning }]} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <AppText variant="bodyStrong" numberOfLines={1}>{item.name}</AppText>
-                  {item.minStockThreshold != null ? <AppText variant="caption" color={colors.muted}>{`Batas menipis ${item.minStockThreshold}`}</AppText> : null}
+                  <AppText variant="caption" color={colors.muted}>
+                    {[item.outlet?.name ?? outlet?.name, item.minStockThreshold != null ? `Batas menipis ${item.minStockThreshold}` : null].filter(Boolean).join(" · ")}
+                  </AppText>
                 </View>
                 <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={empty ? colors.danger : colors.warning}>{empty ? "Habis" : `Sisa ${item.stockCurrent}`}</AppText>
               </Pressable>
@@ -135,7 +161,7 @@ export default function Products() {
         data={list.items}
         keyExtractor={(item) => item.id}
         refreshing={false}
-        onRefresh={list.refresh}
+        onRefresh={() => { list.refresh(); retryLow(); }}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
           <Pressable
@@ -157,7 +183,7 @@ export default function Products() {
           </Pressable>
         )}
         ListEmptyComponent={
-          !list.loading && !list.error ? (
+          outletId && !list.loading && !list.error ? (
             <EmptyState icon="box" title={search || categoryId !== "all" || status !== "all" ? "Produk tidak ditemukan" : "Belum ada produk"}
               subtitle="Tambahkan produk agar bisa dipilih di mode Kasir." />
           ) : undefined

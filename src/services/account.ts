@@ -38,7 +38,7 @@ export type AccountService = {
 
 const real: AccountService = {
   merchant: () => withSession((token) => data("/merchant", { token })),
-  // TODO(BE): konfirmasi panjang `daily` (7 atau 30 hari) dan batas hari WIB.
+  // Kontrak memakai tujuh hari WIB secara bawaan untuk daily.
   revenue: (outletId) => withSession((token) => data(`/analytics/revenue${outletQuery(outletId)}`, { token })),
 };
 

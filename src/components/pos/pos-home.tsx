@@ -9,6 +9,7 @@ import { cashiers as cashierService, type Cashier } from "@/services/cashiers";
 import { orders } from "@/services/orders";
 import { pos, type LowStock } from "@/services/pos";
 import { reports } from "@/services/reports";
+import { useOutletStore } from "@/store/outlet-store";
 import { colors, fonts } from "@/theme";
 
 type Today = { net: number; count: number; lastAt?: string };
@@ -22,6 +23,7 @@ const MAX_ATTENTION = 3;
  * "Perlu perhatian" (stok habis/menipis + kasir belum pernah login), menu Kelola, dan tautan Nonaktifkan.
  */
 export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => void; busy: boolean }) {
+  const outletId = useOutletStore((state) => state.selectedOutletId);
   const [data, setData] = useState<Data>({ low: [], cashiers: [] });
 
   useFocusEffect(useCallback(() => {
@@ -31,7 +33,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
     void Promise.allSettled([
       reports.sales(dateFrom, dateTo, null),
       orders.list({ page: 1, dateFrom, dateTo, status: "PAID" }),
-      pos.lowStock(),
+      pos.lowStock(outletId ?? undefined),
       cashierService.list(),
       pos.categories(),
       pos.products({ page: 1, size: 1 }),
@@ -50,7 +52,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
       });
     });
     return () => { alive = false; };
-  }, []));
+  }, [outletId]));
 
   const showGuide = data.categories === 0 || data.products === 0;
   const neverLogged = data.cashiers.filter((cashier) => cashier.active && !cashier.lastLoginAt);
@@ -58,14 +60,14 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
     ...data.low.map((item) => {
       const empty = item.stockCurrent <= 0;
       return {
-        key: `p-${item.productId}`,
+        key: `p-${item.productId}:${item.outlet?.id ?? ""}`,
         dot: empty ? colors.danger : colors.warning,
         title: item.name,
-        sub: empty ? "Stok habis · tidak bisa dijual" : `Sisa ${item.stockCurrent}${item.minStockThreshold != null ? ` · batas ${item.minStockThreshold}` : ""}`,
+        sub: [item.outlet?.name, empty ? "Stok habis" : `Sisa ${item.stockCurrent}`, !empty && item.minStockThreshold != null ? `batas ${item.minStockThreshold}` : null].filter(Boolean).join(" · "),
         subColor: empty ? colors.danger : colors.warning,
         action: "+ Stok",
-        open: () => router.push({ pathname: "/pos/products/[id]", params: { id: item.productId } }),
-        act: () => router.push({ pathname: "/pos/products/[id]", params: { id: item.productId, stock: "in" } }),
+        open: () => router.push({ pathname: "/pos/products/[id]", params: { id: item.productId, outletId: item.outlet?.id ?? outletId ?? undefined } }),
+        act: () => router.push({ pathname: "/pos/products/[id]", params: { id: item.productId, outletId: item.outlet?.id ?? outletId ?? undefined, stock: "in" } }),
       };
     }),
     ...neverLogged.map((cashier) => ({
@@ -118,7 +120,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
               <AppText style={{ fontFamily: fonts.semibold, fontSize: 16 }} color={colors.muted}>{` · ${attention.length}`}</AppText>
             </AppText>
             {attention.length > MAX_ATTENTION ? (
-              <Button title="Lihat semua" variant="link" onPress={() => router.push({ pathname: "/pos/products", params: { filter: "low" } })} />
+              <Button title="Lihat semua" variant="link" onPress={() => router.push({ pathname: "/pos/products", params: { filter: "low", lowScope: outletId ? undefined : "all" } })} />
             ) : null}
           </View>
           {attention.slice(0, MAX_ATTENTION).map((item) => (

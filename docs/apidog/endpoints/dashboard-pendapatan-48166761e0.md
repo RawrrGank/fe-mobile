@@ -14,9 +14,15 @@ paths:
       summary: Dashboard pendapatan
       deprecated: false
       description: >-
-        Total hari ini/7/30 hari (SUCCESS), jumlah transaksi, rata-rata, grafik
-        harian (ANL-01), per outlet atau semua outlet (OUT-09). Hanya pembayaran
-        SUCCESS (BC-40).
+        Total hari ini/7/30 hari, jumlah transaksi, rata-rata, dan grafik harian
+        (ANL-01), per outlet atau semua outlet (OUT-09). Hanya pembayaran QRIS
+        berstatus SUCCESS (BC-40); pembayaran TUNAI tidak dihitung (POS-03).
+        dateFrom/dateTo hanya mengatur rentang `daily` (bawaan 7 hari terakhir,
+        N = 7). Filter dateFrom/dateTo: inklusif, batas hari WIB (BC-38),
+        dateFrom paling jauh 6 bulan ke belakang (BC-39), dateTo tidak boleh
+        melewati hari ini dan tidak boleh sebelum dateFrom (422). Bila hanya
+        dateTo dikirim, dateFrom = dateTo − (N−1) hari; bila hanya dateFrom,
+        dateTo = hari ini.
       operationId: getRevenueDashboard
       tags:
         - Analytics
@@ -31,6 +37,28 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: dateFrom
+          in: query
+          description: >-
+            Batas awal (inklusif), ISO 8601 tanggal/waktu. Batas hari dihitung
+            WIB (BC-38).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-01'
+        - name: dateTo
+          in: query
+          description: >-
+            Batas akhir (inklusif), ISO 8601 tanggal/waktu. Rentang maksimum 6
+            bulan (BC-39).
+          required: false
+          schema:
+            type: string
+            format: date
+            examples:
+              - '2026-12-07'
       responses:
         '200':
           description: Ringkasan pendapatan.
@@ -106,6 +134,30 @@ paths:
               schema:
                 type: string
           x-apidog-name: Record Not Found
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -127,14 +179,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 3GHKqI2tZTpia0m0rxgdJ
+              - id: mIB8QMAiOzgzX9H4Clu0q
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 3GHKqI2tZTpia0m0rxgdJ
+              id: mIB8QMAiOzgzX9H4Clu0q
             scopes:
-              3GHKqI2tZTpia0m0rxgdJ:
+              mIB8QMAiOzgzX9H4Clu0q:
                 bearerAuth: []
       x-apidog-folder: Analytics
       x-apidog-status: released
@@ -143,29 +195,49 @@ components:
   schemas:
     RevenueSummary:
       type: object
+      description: >-
+        Hanya pembayaran QRIS berstatus SUCCESS (BC-40, ANL-01); pembayaran
+        TUNAI tidak dihitung (POS-03). Angka today/last7Days/last30Days selalu
+        relatif ke hari ini (WIB) dan tidak dipengaruhi dateFrom/dateTo.
       properties:
         todayTotal:
           type: integer
         todayCount:
           type: integer
-          description: Jumlah transaksi SUCCESS hari ini (WIB).
+          description: Jumlah transaksi QRIS SUCCESS hari ini (WIB).
         last7DaysTotal:
           type: integer
+          description: Total hari ini + 6 hari sebelumnya (WIB).
         last7DaysCount:
           type: integer
-          description: Jumlah transaksi SUCCESS 7 hari.
+          description: Jumlah transaksi QRIS SUCCESS 7 hari (hari ini + 6 hari sebelumnya).
         last30DaysTotal:
           type: integer
+          description: Total hari ini + 29 hari sebelumnya (WIB).
         transactionCount:
           type: integer
-          description: Jumlah transaksi SUCCESS 30 hari.
+          description: >-
+            Jumlah transaksi QRIS SUCCESS 30 hari (hari ini + 29 hari
+            sebelumnya).
         avgAmount:
           type: integer
+          description: Rata-rata nominal 30 hari.
+        dateFrom:
+          type: string
+          format: date
+          description: Awal rentang `daily` yang dipakai (WIB, inklusif).
+        dateTo:
+          type: string
+          format: date
+          description: Akhir rentang `daily` yang dipakai (WIB, inklusif).
         daily:
           type: array
           items:
             $ref: '#/components/schemas/DailyPoint'
-          description: Grafik harian (ANL-01/05).
+          description: >-
+            Grafik harian (ANL-01/05): satu titik per tanggal dari dateFrom s.d.
+            dateTo, berurutan; tanggal tanpa transaksi bernilai 0. Bawaan 7 hari
+            terakhir (hari ini + 6 hari sebelumnya).
       x-apidog-orders:
         - todayTotal
         - todayCount
@@ -174,6 +246,8 @@ components:
         - last30DaysTotal
         - transactionCount
         - avgAmount
+        - dateFrom
+        - dateTo
         - daily
       x-apidog-ignore-properties: []
       x-apidog-folder: ''

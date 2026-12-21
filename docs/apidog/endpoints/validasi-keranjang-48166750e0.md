@@ -14,9 +14,10 @@ paths:
       summary: Validasi keranjang
       deprecated: false
       description: >-
-        Ambil harga/stok terkini; tolak bila berubah; stok = stok − reservasi
-        QRIS PENDING (POS-02/03). Stok bersama semua outlet (BC-51). OWNER boleh
-        kirim `outletId`; CASHIER memakai outlet dari token.
+        Ambil harga/stok terkini; tolak bila berubah; stok = stok outlet −
+        reservasi QRIS PENDING (POS-02/03). Stok dihitung per outlet, stok
+        outlet lain tidak ikut dihitung. OWNER boleh kirim `outletId`; CASHIER
+        memakai outlet dari token.
       operationId: validateCart
       tags:
         - POS - Orders
@@ -162,14 +163,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 7npYMkpKXV_UtGSVRWDUt
+              - id: fQ1E-slPVQHxm-afCa_H_
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 7npYMkpKXV_UtGSVRWDUt
+              id: fQ1E-slPVQHxm-afCa_H_
             scopes:
-              7npYMkpKXV_UtGSVRWDUt:
+              fQ1E-slPVQHxm-afCa_H_:
                 bearerAuth: []
       x-apidog-folder: POS - Orders
       x-apidog-status: released

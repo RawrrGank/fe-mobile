@@ -15,7 +15,9 @@ paths:
       deprecated: false
       description: >-
         Rekap pemasukan + penjualan (bila POS aktif) sebagai PDF/CSV (ANL-03),
-        per outlet atau semua outlet (dengan kolom outlet).
+        per outlet atau semua outlet (dengan kolom outlet). Total, rincian per
+        sumber, per outlet, dan harian hanya menghitung QRIS SUCCESS; pembayaran
+        TUNAI hanya tampil di bagian ringkasan order POS (POS-03).
       operationId: exportMonthlyRecap
       tags:
         - Analytics
@@ -162,14 +164,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: yZNRwTR6JZIt6I-oKXh6G
+              - id: TdKygnL7PAH-l2grCWZg1
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: yZNRwTR6JZIt6I-oKXh6G
+              id: TdKygnL7PAH-l2grCWZg1
             scopes:
-              yZNRwTR6JZIt6I-oKXh6G:
+              TdKygnL7PAH-l2grCWZg1:
                 bearerAuth: []
       x-apidog-folder: Analytics
       x-apidog-status: released

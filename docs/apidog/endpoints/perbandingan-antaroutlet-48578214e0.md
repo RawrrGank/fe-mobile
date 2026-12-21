@@ -14,10 +14,15 @@ paths:
       summary: Perbandingan antaroutlet
       deprecated: false
       description: >-
-        Total uang masuk & jumlah transaksi SUCCESS per outlet untuk periode
-        terpilih, terbesar dulu (ANL-06). Outlet nonaktif tetap tampil bila
-        punya transaksi di periode itu. Jumlah semua baris = angka "Semua
-        outlet". Hanya OWNER.
+        Total uang masuk & jumlah transaksi QRIS SUCCESS per outlet untuk
+        periode terpilih, terbesar dulu (ANL-06); tunai tidak dihitung (POS-03).
+        Outlet nonaktif tetap tampil bila punya transaksi di periode itu. Jumlah
+        semua baris = angka "Semua outlet". Hanya OWNER. Bawaan 30 hari terakhir
+        (N = 30). Filter dateFrom/dateTo: inklusif, batas hari WIB (BC-38),
+        dateFrom paling jauh 6 bulan ke belakang (BC-39), dateTo tidak boleh
+        melewati hari ini dan tidak boleh sebelum dateFrom (422). Bila hanya
+        dateTo dikirim, dateFrom = dateTo − (N−1) hari; bila hanya dateFrom,
+        dateTo = hari ini.
       operationId: getRevenueByOutlet
       tags:
         - Analytics
@@ -150,14 +155,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 8sEl_-6pXWBKQ6t8xlEZa
+              - id: eoAqvk3eDBt328ZSbxjJG
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 8sEl_-6pXWBKQ6t8xlEZa
+              id: eoAqvk3eDBt328ZSbxjJG
             scopes:
-              8sEl_-6pXWBKQ6t8xlEZa:
+              eoAqvk3eDBt328ZSbxjJG:
                 bearerAuth: []
       x-apidog-folder: Analytics
       x-apidog-status: released

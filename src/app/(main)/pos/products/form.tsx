@@ -2,8 +2,10 @@ import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
+import { OutletSelect } from "@/components/outlets";
 import { pickProductPhoto, ProductPhotos } from "@/components/pos";
 import { AppText, Button, Checkbox, ErrorView, LoadingView, Notice, Screen, SelectField, TextField } from "@/components/ui";
+import { useOutlets } from "@/hooks/use-outlets";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
@@ -58,9 +60,16 @@ export default function ProductForm() {
   const [pendingPhoto, setPendingPhoto] = useState<Photo>();
   const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
   const [createdId, setCreatedId] = useState<string>();
+  const [initialOutlet, setInitialOutlet] = useState<string | null>(null);
+  const [createdOutlet, setCreatedOutlet] = useState<string>();
+  const { value: outlets, error: outletError, retry: retryOutlets } = useOutlets(undefined, !editing && !createdId);
+  const primary = outlets?.find((item) => item.isPrimary) ?? outlets?.[0];
+  const stockOutlet = outlets?.find((item) => item.id === initialOutlet) ?? primary;
+  const needsOutlet = !editing && !createdId && !form.unlimitedStock;
   const [photoError, setPhotoError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const locked = useRef(false);
+  const savedChanges = useRef(false);
   // Snapshot of the form as loaded, to tell whether leaving would drop changes (T-13).
   const [baseline, setBaseline] = useState<string>();
 
@@ -118,7 +127,7 @@ export default function ProductForm() {
   };
 
   const submit = async () => {
-    if (locked.current) return;
+    if (locked.current || (needsOutlet && !stockOutlet)) return;
     const e: Record<string, string> = {};
     if (!form.name.trim()) e.name = "Isi nama produk";
     if (!form.categoryId) e.categoryId = "Pilih kategori";
@@ -137,7 +146,8 @@ export default function ProductForm() {
       unit: form.unit.trim(),
       description: form.description.trim() || undefined,
       unlimitedStock: form.unlimitedStock,
-      initialStock: !productId && !form.unlimitedStock ? optionalNumber(form.initialStock) ?? 0 : undefined,
+      initialStock: needsOutlet ? optionalNumber(form.initialStock) ?? 0 : undefined,
+      outletId: needsOutlet ? stockOutlet?.id : undefined,
       minStockThreshold: form.unlimitedStock ? undefined : optionalNumber(form.minStockThreshold),
     };
     locked.current = true;
@@ -145,7 +155,11 @@ export default function ProductForm() {
     setPhotoError("");
     try {
       const saved = productId ? await pos.updateProduct(productId, input) : await pos.createProduct(input);
-      if (!productId) setCreatedId(saved.id);
+      const savedOutlet = createdOutlet ?? saved.stockOutletId ?? input.outletId;
+      if (!productId) {
+        setCreatedId(saved.id);
+        setCreatedOutlet(savedOutlet ?? undefined);
+      }
 
       try {
         for (const imageId of removedImageIds) {
@@ -167,9 +181,14 @@ export default function ProductForm() {
         return;
       }
 
+      savedChanges.current = true;
       if (editing) router.back();
-      else router.replace({ pathname: "/pos/products/[id]", params: { id: saved.id } });
+      else router.replace({ pathname: "/pos/products/[id]", params: { id: saved.id, outletId: savedOutlet ?? undefined } });
     } catch (error) {
+      if (error instanceof ApiError && error.code === "OUTLET_NOT_FOUND" && needsOutlet) {
+        setInitialOutlet(null);
+        retryOutlets();
+      }
       const details = fieldErrors(error);
       if (Object.keys(details).length) setErrors(details);
       else Alert.alert("Gagal menyimpan produk", errorMessage(error));
@@ -180,9 +199,13 @@ export default function ProductForm() {
   };
 
   const dirty = baseline !== undefined && !busy
-    && (JSON.stringify(form) !== baseline || !!pendingPhoto || removedImageIds.length > 0);
+    && (JSON.stringify(form) !== baseline || !!initialOutlet || !!pendingPhoto || removedImageIds.length > 0);
   // Header back, Android back, and swipe all pass through here while there are unsaved changes.
   usePreventRemove(dirty, ({ repeat }) => {
+    if (savedChanges.current) {
+      repeat();
+      return;
+    }
     Alert.alert("Buang perubahan?", "Isian produk yang belum disimpan akan hilang.", [
       { text: "Lanjut mengisi", style: "cancel" },
       { text: "Buang", style: "destructive", onPress: repeat },
@@ -191,7 +214,7 @@ export default function ProductForm() {
 
   const back = () => {
     if (locked.current) return;
-    if (createdId) router.replace({ pathname: "/pos/products/[id]", params: { id: createdId } });
+    if (createdId) router.replace({ pathname: "/pos/products/[id]", params: { id: createdId, outletId: createdOutlet } });
     else if (router.canGoBack()) router.back();
     else router.replace("/pos/products");
   };
@@ -203,7 +226,7 @@ export default function ProductForm() {
     <Screen
       title={editing ? "Ubah Produk" : "Tambah Produk"}
       back={back}
-      footer={<Button title={editing || createdId ? "Simpan Perubahan" : "Simpan Produk"} loading={busy} disabled={pickingPhoto}
+      footer={<Button title={editing || createdId ? "Simpan Perubahan" : "Simpan Produk"} loading={busy} disabled={pickingPhoto || (needsOutlet && !stockOutlet)}
         onPress={() => void submit()} testID="btn-product-save" />}
     >
       {!categories.length ? (
@@ -240,8 +263,12 @@ export default function ProductForm() {
       {!form.unlimitedStock ? (
         <>
           {!editing && !createdId ? (
-            <TextField label="Stok awal" value={form.initialStock} onChangeText={(v) => set("initialStock", onlyDigits(v).slice(0, 6))}
-              error={errors.initialStock || undefined} keyboardType="number-pad" placeholder="0" />
+            <>
+              <OutletSelect items={outlets} value={stockOutlet?.id ?? null} onChange={(value) => setInitialOutlet(value === primary?.id ? null : value)}
+                label="Outlet stok awal" error={outletError} retry={retryOutlets} disabled={busy} />
+              <TextField label="Stok awal" value={form.initialStock} onChangeText={(v) => set("initialStock", onlyDigits(v).slice(0, 6))}
+                error={errors.initialStock || undefined} keyboardType="number-pad" placeholder="0" />
+            </>
           ) : (
             <AppText variant="caption" color={colors.muted}>Ubah jumlah stok lewat Stok masuk atau Koreksi di halaman produk.</AppText>
           )}

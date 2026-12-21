@@ -115,7 +115,7 @@ export default function Checkout() {
       if (error instanceof ApiError && ["OUTLET_INACTIVE", "OUTLET_NOT_FOUND"].includes(error.code ?? "")) {
         useOutletStore.getState().invalidate();
         Alert.alert("Outlet tidak tersedia", "Kembali ke mode Kasir dan pilih outlet aktif.");
-      } else if (error instanceof ApiError && error.status === 409) {
+      } else if (error instanceof ApiError && (error.status === 409 || error.code === "INSUFFICIENT_STOCK")) {
         await revalidate().catch(() => undefined);
         Alert.alert("Checkout ditolak", errorMessage(error));
       } else {

@@ -58,7 +58,7 @@ Skenario berikut direncanakan untuk layar yang belum masuk kode atau belum lengk
 | Mode Kasir | Uji produk habis, perubahan harga/status/stok sebelum checkout, serta dua perangkat berebut stok terakhir. Checkout yang ditolak mempertahankan keranjang. Tunai menampilkan kembalian dan struk. QRIS pending bisa dibuka kembali dengan sisa waktu setelah logout atau aplikasi ditutup. Pembatalan dan kedaluwarsa melepas reservasi sesuai status backend. CASHIER hanya bisa mengakses order sendiri. Uji layout pada ponsel dan tablet. |
 | Riwayat POS, refund, dan laporan | Filter riwayat OWNER berdasarkan kasir, tanggal, metode, dan status. Detail mempertahankan harga saat transaksi. Uji refund penuh dengan alasan, batas tujuh hari kalender WIB, dan penolakan akses CASHIER. Stok kembali dan pembayaran QRIS tetap SUCCESS. Laporan mencatat refund pada tanggal refund, memisahkan QRIS non-POS, dan merekonsiliasi penjualan kotor, diskon, dan penjualan bersih. |
 
-Gunakan [PRD v2.2](<PRD - wondr Merchant.md>) sebagai acuan hasil yang diharapkan dan [prototipe HTML](<wondr merchant prototipe.html>) untuk membandingkan layout serta transisi pada alur yang sepadan. Untuk layar yang belum ada di prototipe, gunakan komponen mobile yang sudah ada dan periksa state sukses, kosong, loading, dan gagal. Skenario penerimaan multi-outlet mengikuti [handoff M10](multi-outlet-handoff.md). Cakupan pengaturan suara mengikuti keputusan PM. Daftar/detail settlement (STL-04), notifikasi `SETTLEMENT_SUCCESS`, galat rekening ONB-12, dan cek rekening + HP pendaftaran (ONB-13) masuk pengujian penerimaan sesuai kriteria selesai di [handoff settlement](settlement-handoff.md).
+Gunakan [PRD v2.3](<PRD - wondr Merchant.md>) sebagai acuan hasil yang diharapkan dan [prototipe HTML](<wondr merchant prototipe.html>) untuk membandingkan layout serta transisi pada alur yang sepadan. Untuk layar yang belum ada di prototipe, gunakan komponen mobile yang sudah ada dan periksa state sukses, kosong, loading, dan gagal. Skenario penerimaan multi-outlet mengikuti [handoff M10](multi-outlet-handoff.md). Cakupan pengaturan suara mengikuti keputusan PM. Daftar/detail settlement (STL-04), notifikasi `SETTLEMENT_SUCCESS`, galat rekening ONB-12, dan cek rekening + HP pendaftaran (ONB-13) masuk pengujian penerimaan sesuai kriteria selesai di [handoff settlement](settlement-handoff.md).
 
 ## Verifikasi M8
 
@@ -68,3 +68,9 @@ Gunakan [PRD v2.2](<PRD - wondr Merchant.md>) sebagai acuan hasil yang diharapka
 - Pengiriman email dan push FCM, ketukan push dari kondisi aplikasi tertutup, serta audio di perangkat perlu diuji dengan [APK preview](eas-testing.md).
 
 Untuk suara pembayaran real saat aplikasi terbuka, HTTP stub memeriksa QRIS sukses Pemilik dan Kasir, pembayaran tunai yang dilewati, pembayaran sukses terlambat, halaman lanjutan, retry, pencegahan suara ganda, dan penghentian polling saat aplikasi masuk latar belakang. Uji urutan mutasi dan suara setelah pembayaran QRIS berhasil di staging pada perangkat Android.
+
+## Verifikasi M11
+
+- Smoke test service mock mencakup stok awal outlet pilihan, saldo per outlet dan total, outlet baru dan nonaktif, stok masuk dan koreksi, notifikasi stok menipis, izin kasir, serta riwayat dengan outlet dan pelaku.
+- Checkout mock menolak penjualan di outlet tanpa stok. Reservasi, pembatalan, kedaluwarsa, pembayaran QRIS, penjualan tunai, dan refund diuji terhadap saldo atau stok tersedia di outlet pesanan.
+- HTTP stub memeriksa URL daftar/detail, riwayat terpaginasikan, stok menipis, bearer, serta payload stok awal dan stok masuk. Uji UI di perangkat dan end-to-end di staging backend M10 masih tertunda.

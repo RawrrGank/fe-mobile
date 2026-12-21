@@ -13,12 +13,24 @@ paths:
     get:
       summary: Produk stok menipis
       deprecated: false
-      description: Produk dengan stok ≤ ambang minimum (PRD-06).
+      description: >-
+        Produk dengan stok outlet ≤ ambang minimum, satu baris per produk per
+        outlet (PRD-06). OWNER tanpa `outletId` = semua outlet aktif; dengan
+        `outletId` = outlet itu. CASHIER hanya outlet penempatannya.
       operationId: listLowStock
       tags:
         - POS - Stock
         - POS - Stock
-      parameters: []
+      parameters:
+        - name: outletId
+          in: query
+          description: >-
+            Filter satu outlet (UUID, termasuk outlet nonaktif). Kosong = semua
+            outlet. Outlet milik merchant lain → 404 OUTLET_NOT_FOUND.
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Daftar stok menipis.
@@ -100,14 +112,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: AyKCB2lc2xf2IjrZzDgmM
+              - id: Tz-hgTXs6PO8b8qcw1ZHi
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: AyKCB2lc2xf2IjrZzDgmM
+              id: Tz-hgTXs6PO8b8qcw1ZHi
             scopes:
-              AyKCB2lc2xf2IjrZzDgmM:
+              Tz-hgTXs6PO8b8qcw1ZHi:
                 bearerAuth: []
       x-apidog-folder: POS - Stock
       x-apidog-status: released
@@ -116,10 +128,12 @@ components:
   schemas:
     LowStockItem:
       type: object
+      description: Satu baris per produk per outlet yang stoknya ≤ ambang minimum produk.
       required:
         - productId
         - name
         - stockCurrent
+        - outlet
       properties:
         productId:
           type: string
@@ -128,13 +142,47 @@ components:
           type: string
         stockCurrent:
           type: integer
+          description: Stok di `outlet`.
         minStockThreshold:
           type: integer
+        outlet:
+          $ref: '#/components/schemas/OutletRef'
       x-apidog-orders:
         - productId
         - name
         - stockCurrent
         - minStockThreshold
+        - outlet
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    OutletRef:
+      type: object
+      description: >-
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
+      x-apidog-orders:
+        - id
+        - code
+        - name
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     SuccessEnvelope:

@@ -11,8 +11,8 @@
   dibuat otomatis saat pengajuan disetujui. Merchant lama dimigrasikan dengan NMID dan QR yang sama.
 - Setiap outlet punya **kode outlet**, **NMID + QRIS statis sendiri**, nama tampilan QRIS, alamat, kota, titik lokasi,
   **rekening pencairan**, status ACTIVE/INACTIVE, dan kasir.
-- Tetap di level merchant: nama usaha, jenis usaha/MCC, MID, kode merchant, status SUSPENDED, modul POS, **katalog dan stok
-  (bersama untuk semua outlet)**.
+- Tetap di level merchant: nama usaha, jenis usaha/MCC, MID, kode merchant, status SUSPENDED, modul POS, **katalog dan harga**.
+  *Direvisi PRD v2.3 (21 Des 2026): jumlah stok kini per outlet. Lihat [handoff stok per outlet](stock-per-outlet-handoff.md).*
 - **Tambah outlet, ubah data, ganti rekening, nonaktif/aktifkan outlet wajib OTP email** ke OWNER. Tidak ada review verifikator.
 - Semua layar angka OWNER (Home, grafik 7 hari, mutasi, transaksi & laporan POS, settlement) punya **pemilih outlet** dengan
   pilihan "Semua outlet" (default) dan setiap outlet, termasuk outlet nonaktif.

@@ -1,4 +1,6 @@
 > Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-15.
+>
+> **Usang:** scrape ini dibuat sebelum kontrak multi-outlet (backend M9) dan stok per outlet (backend M10, PRD v2.3). Endpoint produk dan stok di sini belum memuat `outletId`, `stockOutletId`, `stockTotal`, `outletStocks`, maupun `outlet` di riwayat dan stok menipis. Sumber kebenaran adalah `../be-wondr-merchant/docs/openapi.yaml`; ringkasan perubahan stok ada di [`../stock-per-outlet-handoff.md`](../stock-per-outlet-handoff.md).
 
 # wondr Merchant API
 

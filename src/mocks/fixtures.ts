@@ -1,4 +1,4 @@
-import type { Address, MerchantCategory, Outlet, Payment } from "@/types";
+import type { Address, MerchantCategory, Outlet, Payment, SettlementAccount } from "@/types";
 
 /**
  * Dummy data for UI slicing. Copied from the wireframe/prototype so the screens look real.
@@ -38,13 +38,28 @@ export const REGIONS = {
   village: ["Tebet Barat", "Tebet Timur", "Tomang"],
 };
 
-export const OUTLETS: Outlet[] = [
-  { id: "o1", name: "Kopi Senja – Tebet", nmid: "ID1026034471823" },
-  { id: "o2", name: "Kopi Senja – Kemang", nmid: "ID1026034471907" },
+export const SETTLEMENT_ACCOUNTS: SettlementAccount[] = [
+  { id: "account-1", accountNumberMasked: "••8812", holderName: DUMMY_ACCOUNT.holderName, status: "ACTIVE" },
+  { id: "account-2", accountNumberMasked: "••9074", holderName: DUMMY_ACCOUNT.holderName, status: "ACTIVE" },
 ];
 
+export const OUTLETS: Outlet[] = [
+  { id: "o1", name: "Kopi Senja – Tebet", displayNameQris: "KOPI SENJA TEBET", nmid: "ID1026034471823", address: "Jl. Tebet Raya 12" },
+  { id: "o2", name: "Kopi Senja – Kemang", displayNameQris: "KOPI SENJA KEMANG", nmid: "ID1026034471907", address: "Jl. Kemang Raya 10" },
+].map((outlet, index) => ({
+  ...outlet,
+  code: `k7q2-0${index + 1}`,
+  cityCode: "3174",
+  cityName: "Jakarta Selatan",
+  status: "ACTIVE",
+  isPrimary: index === 0,
+  settlementAccount: SETTLEMENT_ACCOUNTS[index],
+  cashierCount: 0,
+  createdAt: "2025-01-01T00:00:00+07:00",
+}));
+
 export const SETTLEMENT_WINDOWS = [8, 11, 14, 17, 20];
-export const SETTLEMENT_ACCOUNT = "••8812";
+export const SETTLEMENT_ACCOUNT = SETTLEMENT_ACCOUNTS[0].accountNumberMasked;
 
 const ISSUERS = ["wondr by BNI", "BCA mobile", "GoPay", "OVO", "DANA", "ShopeePay", "Livin' by Mandiri"];
 const PAYERS = ["Andi Surandi", "Liliana Sari", "Budi Hartono", "Maya Putri", "Rizky Ananda", "Citra Dewi", "Fajar Nugroho"];

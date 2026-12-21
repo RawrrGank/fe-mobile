@@ -1,0 +1,38 @@
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { colors, fonts } from "@/theme";
+
+import { AppText } from "../atoms/app-text";
+import { Icon } from "../atoms/icon";
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "del"] as const;
+export type KeypadKey = (typeof KEYS)[number];
+
+/**
+ * Keypad 3×4 selebar layar (template-ui): tanpa garis dan tanpa latar, tinggi 68,
+ * sorotan abu-abu saat ditekan.
+ */
+export function Keypad({ onKey, disabled }: { onKey: (key: KeypadKey) => void; disabled?: boolean }) {
+  return (
+    <View style={styles.pad}>
+      {KEYS.map((key) => (
+        <Pressable
+          key={key}
+          disabled={disabled}
+          onPress={() => onKey(key)}
+          accessibilityRole="button"
+          accessibilityLabel={key === "del" ? "Hapus angka" : key}
+          style={({ pressed }) => [styles.key, pressed && { backgroundColor: colors.surface }]}
+          testID={`key-${key}`}
+        >
+          {key === "del" ? <Icon name="del" size={24} /> : <AppText style={{ fontFamily: fonts.bold, fontSize: 24, lineHeight: 30 }}>{key}</AppText>}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  pad: { flexDirection: "row", flexWrap: "wrap" },
+  key: { width: "33.333%", height: 68, alignItems: "center", justifyContent: "center", borderRadius: 34 },
+});

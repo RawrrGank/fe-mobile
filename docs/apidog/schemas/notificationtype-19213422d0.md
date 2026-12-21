@@ -23,11 +23,14 @@ components:
         - PAYMENT_RECEIVED
         - LOW_STOCK
         - SETTLEMENT_SUCCESS
+        - OUTLET_CHANGED
       x-apidog-folder: ''
   securitySchemes: {}
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

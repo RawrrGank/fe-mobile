@@ -36,9 +36,9 @@ export function BottomSheet({
 }
 
 /** One row in a sheet list (prototype `.opt`). */
-export function SheetOption({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+export function SheetOption({ label, selected, disabled, onPress }: { label: string; selected?: boolean; disabled?: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={styles.opt} accessibilityRole="button" accessibilityState={{ selected: !!selected }}>
+    <Pressable onPress={onPress} disabled={disabled} style={styles.opt} accessibilityRole="button" accessibilityState={{ selected: !!selected, disabled: !!disabled }}>
       <AppText style={{ fontFamily: fonts.semibold, flex: 1 }}>{label}</AppText>
       {selected ? <Icon name="check" size={18} color={colors.tealDark} /> : null}
     </Pressable>

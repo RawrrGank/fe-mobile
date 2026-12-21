@@ -1,6 +1,6 @@
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { AppText } from "@/components/ui";
+import { AppText, Button } from "@/components/ui";
 import { rupiah, wibDay } from "@/lib/format";
 import type { DailyRevenue } from "@/services/account";
 import { colors, fonts, radius } from "@/theme";
@@ -20,7 +20,15 @@ function lastSevenDays(daily: DailyRevenue[] | undefined, now = new Date()) {
 }
 
 /** Grafik uang masuk 7 hari (ANL-05). Hanya pembayaran QRIS SUCCESS. */
-export function RevenueChart({ daily, hide, error }: { daily?: DailyRevenue[]; hide?: boolean; error?: string }) {
+export function RevenueChart({ daily, hide, error, picked, onPick, onRetry }: {
+  daily?: DailyRevenue[];
+  hide?: boolean;
+  error?: string;
+  /** indeks batang yang diketuk; nilai hanya tampil untuk hari ini dan batang ini */
+  picked?: number | null;
+  onPick?: (index: number | null) => void;
+  onRetry?: () => void;
+}) {
   const days = lastSevenDays(daily);
   const max = Math.max(1, ...days.map((day) => day.total));
   const total = days.reduce((sum, day) => sum + day.total, 0);
@@ -30,18 +38,22 @@ export function RevenueChart({ daily, hide, error }: { daily?: DailyRevenue[]; h
     <View style={styles.card} accessibilityLabel={`Uang masuk 7 hari terakhir ${hide ? "disembunyikan" : rupiah(total)}`}>
       <View style={styles.head}>
         <AppText variant="h2">Uang masuk 7 hari</AppText>
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{error || !daily ? "—" : hide ? "Rp••••••" : rupiah(total)}</AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.tealDeep}>{error || !daily ? "—" : hide ? "Rp••••••" : rupiah(total)}</AppText>
       </View>
       {error ? (
-        <AppText variant="caption" color={colors.muted}>Grafik belum tersedia: {error}</AppText>
+        <View style={{ gap: 6 }}>
+          <AppText variant="caption" color={colors.muted}>Grafik belum tersedia: {error}</AppText>
+          {onRetry ? <Button title="Coba lagi" variant="outline" size="sm" onPress={onRetry} /> : null}
+        </View>
       ) : (
         <View style={styles.bars}>
-          {days.map((day) => {
+          {days.map((day, index) => {
             const label = new Date(`${day.date}T00:00:00Z`).toLocaleDateString("id-ID", { weekday: "short", timeZone: "UTC" });
             return (
-              <View key={day.date} style={styles.col} accessible accessibilityLabel={`${label}: ${hide ? "disembunyikan" : rupiah(day.total)}`}>
-                <AppText style={styles.val} color={colors.muted} numberOfLines={1}>
-                  {hide || !daily || !day.total ? "" : short(day.total)}
+              <Pressable key={day.date} style={styles.col} accessibilityRole="button" accessibilityLabel={`${label}${day.date === today ? ", hari ini" : ""}: ${hide ? "disembunyikan" : rupiah(day.total)}`}
+                onPress={() => onPick?.(picked === index ? null : index)}>
+                <AppText style={styles.val} color={colors.ink} numberOfLines={1}>
+                  {hide || !daily || !day.total || (day.date !== today && picked !== index) ? "" : short(day.total)}
                 </AppText>
                 <View style={styles.track}>
                   <View
@@ -49,11 +61,12 @@ export function RevenueChart({ daily, hide, error }: { daily?: DailyRevenue[]; h
                       styles.bar,
                       { height: `${Math.max(daily ? 4 : 0, (day.total / max) * 100)}%` },
                       day.date === today && { backgroundColor: colors.tealDark },
+                      picked === index && { borderWidth: 2, borderColor: colors.ink },
                     ]}
                   />
                 </View>
                 <AppText style={[styles.day, day.date === today && { fontFamily: fonts.bold, color: colors.ink }]}>{label}</AppText>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -65,10 +78,10 @@ export function RevenueChart({ daily, hide, error }: { daily?: DailyRevenue[]; h
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, padding: 14, gap: 10 },
-  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  head: { gap: 2 },
   bars: { flexDirection: "row", gap: 6, height: 132, alignItems: "flex-end" },
   col: { flex: 1, alignItems: "center", gap: 4, height: "100%" },
-  val: { fontSize: 9.5, lineHeight: 12, fontFamily: fonts.semibold },
+  val: { fontSize: 11, lineHeight: 14, fontFamily: fonts.bold },
   track: { flex: 1, width: "70%", justifyContent: "flex-end" },
   bar: { width: "100%", backgroundColor: colors.teal, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   day: { fontSize: 11, lineHeight: 14, fontFamily: fonts.medium, color: colors.muted },

@@ -1,7 +1,8 @@
 import { PHOTO_SLOTS, photoTitle } from "@/constants/onboarding";
+import { fieldErrors } from "@/lib/errors";
 import { mockOnboarding } from "@/mocks/onboarding";
 import type { Address, DocumentType, MonthlyTurnover, Photo, RevisionNote } from "@/types";
-import { data, http, useMock } from "./http";
+import { ApiError, data, http, useMock } from "./http";
 import { appendUploadFile, documentMime } from "./upload";
 
 export type ApiDocumentType = "KTP" | "SELFIE_KTP" | "NPWP" | "NIB" | "STORE_FRONT" | "PRODUCT_PHOTO";
@@ -98,6 +99,19 @@ const bankErrors: Record<string, string> = {
 
 export function bankAccountError(code?: string) {
   return code ? bankErrors[code] : undefined;
+}
+
+export function applicationFieldErrors(failure: unknown) {
+  const fields = fieldErrors(failure);
+  if (failure instanceof ApiError) {
+    const message = bankAccountError(failure.code);
+    if (message && !Object.keys(fields).length) {
+      const field = failure.code === "BANK_ACCOUNT_HOLDER_MISMATCH"
+        ? "bankAccount.accountHolderName" : "bankAccount.accountNumber";
+      fields[field] = message;
+    }
+  }
+  return fields;
 }
 
 export const documentTitles: Record<ApiDocumentType, string> = {

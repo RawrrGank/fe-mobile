@@ -19,6 +19,11 @@ export const mockApprovedApplication: Application = {
 
 const items: AppNotification[] = [
   {
+    id: "ntf-4", type: "SETTLEMENT_SUCCESS", title: "Settlement QRIS",
+    body: "Lihat ringkasan pencairan per outlet dan rekening tujuan.", read: false,
+    link: "/settlements", createdAt: minutesAgo(60),
+  },
+  {
     id: "ntf-3",
     type: "PAYMENT_RECEIVED",
     title: "Pembayaran QRIS diterima",

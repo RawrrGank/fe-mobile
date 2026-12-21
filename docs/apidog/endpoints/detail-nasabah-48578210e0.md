@@ -1,4 +1,4 @@
-# QRIS statis merchant
+# Detail nasabah
 
 ## OpenAPI Specification
 
@@ -9,21 +9,29 @@ info:
   description: ''
   version: 1.0.0
 paths:
-  /qris/static:
+  /backoffice/nasabah/{userId}:
     get:
-      summary: QRIS statis merchant
+      summary: Detail nasabah
       deprecated: false
       description: >-
-        QR statis + nama merchant + NMID (QR-02). 404 bila merchant belum
-        ACTIVE.
-      operationId: getStaticQris
+        Data diri (NIK termasking), status login, dan daftar rekening beserta
+        outlet pemakainya (SIM-02 v2.2). Hanya SUPER_ADMIN.
+      operationId: getNasabah
       tags:
-        - QRIS
-        - QRIS
-      parameters: []
+        - Backoffice
+        - Backoffice
+      parameters:
+        - name: userId
+          in: path
+          description: ID akun NASABAH (UUID).
+          required: true
+          example: ''
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
-          description: QRIS statis.
+          description: Detail nasabah.
           content:
             application/json:
               schema:
@@ -32,7 +40,7 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/QrisStatic'
+                        $ref: '#/components/schemas/Nasabah'
                     x-apidog-orders:
                       - data
                     x-apidog-ignore-properties: []
@@ -62,6 +70,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
         '404':
           description: >-
             404 — Data atau route tidak ditemukan (termasuk data milik merchant
@@ -100,46 +125,149 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: c8x3nuBCVOR4aqeFX1S8Z
+              - id: 98vtSVeik8caAJC0r26Jf
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: c8x3nuBCVOR4aqeFX1S8Z
+              id: 98vtSVeik8caAJC0r26Jf
             scopes:
-              c8x3nuBCVOR4aqeFX1S8Z:
+              98vtSVeik8caAJC0r26Jf:
                 bearerAuth: []
-      x-apidog-folder: QRIS
+      x-apidog-folder: Backoffice
       x-apidog-status: released
-      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48166715-run
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48578210-run
 components:
   schemas:
-    QrisStatic:
+    Nasabah:
+      type: object
+      description: Detail nasabah untuk SUPER_ADMIN (SIM-02 v2.2).
+      required:
+        - userId
+        - name
+        - username
+        - isActive
+        - mustChangePassword
+        - accounts
+        - createdAt
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Sekaligus nama pemegang semua rekeningnya.
+        username:
+          type: string
+        nik:
+          type: string
+          description: Selalu termasking (BC-32).
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/NasabahAccountItem'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - userId
+        - name
+        - username
+        - nik
+        - address
+        - phone
+        - isActive
+        - mustChangePassword
+        - lastLoginAt
+        - accounts
+        - createdAt
+        - updatedAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    NasabahAccountItem:
+      type: object
+      description: Rekening milik nasabah di halaman detail nasabah (SIM-02 v2.2).
+      required:
+        - id
+        - accountNumber
+        - balance
+        - status
+        - usedBy
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        accountNumber:
+          type: string
+        balance:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SimAccountStatus'
+        usedBy:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimAccountOutletUsage'
+        createdAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - accountNumber
+        - balance
+        - status
+        - usedBy
+        - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountOutletUsage:
       type: object
       required:
-        - qrString
-        - nmid
+        - merchantName
+        - outletName
+        - outletCode
       properties:
-        qrString:
-          type: string
-          description: >-
-            EMVCo/QRIS TLV (tag 26–51 merchant, 52 MCC, 53=360, 58–60, 63 CRC16)
-            (QR-01).
         merchantName:
           type: string
-        nmid:
+        outletName:
           type: string
-        mid:
+        outletCode:
           type: string
-        city:
-          type: string
+          examples:
+            - k7q2-01
       x-apidog-orders:
-        - qrString
         - merchantName
-        - nmid
-        - mid
-        - city
+        - outletName
+        - outletCode
       x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountStatus:
+      type: string
+      description: >-
+        Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
+        onboarding dan tidak menerima settlement; login nasabah tidak
+        terpengaruh (SIM-03 v2.2).
+      enum:
+        - ACTIVE
+        - INACTIVE
       x-apidog-folder: ''
     SuccessEnvelope:
       type: object
@@ -267,18 +395,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -287,7 +420,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -331,6 +465,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -348,6 +483,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -403,6 +547,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

@@ -41,6 +41,19 @@ components:
           type: string
           description: Merchant asal dana (mutasi SETTLEMENT).
           nullable: true
+        outletName:
+          type: string
+          description: Outlet asal dana (mutasi SETTLEMENT, SIM-04 v2.2).
+          nullable: true
+        periodStart:
+          type: string
+          format: date-time
+          description: Periode settlement asal (mutasi SETTLEMENT).
+          nullable: true
+        periodEnd:
+          type: string
+          format: date-time
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -52,6 +65,9 @@ components:
         - description
         - settlementId
         - merchantName
+        - outletName
+        - periodStart
+        - periodEnd
         - createdAt
       x-apidog-folder: ''
     SimMutationType:
@@ -67,6 +83,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

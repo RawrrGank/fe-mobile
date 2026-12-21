@@ -21,7 +21,9 @@ paths:
       parameters:
         - name: q
           in: query
-          description: Cari nama nasabah, username, atau nomor rekening (persis).
+          description: >-
+            Cari nama nasabah, username, nomor rekening (10 digit, persis), atau
+            NIK (16 digit, persis).
           required: false
           schema:
             type: string
@@ -154,14 +156,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: epBh1T-xzjrEyp08Elzav
+              - id: NMlDFmsLE-nnMkYhyHXTL
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: epBh1T-xzjrEyp08Elzav
+              id: NMlDFmsLE-nnMkYhyHXTL
             scopes:
-              epBh1T-xzjrEyp08Elzav:
+              NMlDFmsLE-nnMkYhyHXTL:
                 bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
@@ -172,7 +174,8 @@ components:
       type: string
       description: >-
         Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
-        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+        onboarding dan tidak menerima settlement; login nasabah tidak
+        terpengaruh (SIM-03 v2.2).
       enum:
         - ACTIVE
         - INACTIVE
@@ -201,6 +204,14 @@ components:
           type: string
           description: Nomor HP terdaftar di rekening (ONB-13).
           nullable: true
+        nik:
+          type: string
+          description: >-
+            NIK KTP nasabah, selalu termasking (BC-32). null = rekening lama
+            tanpa data KTP.
+          examples:
+            - 3201********0001
+          nullable: true
         balance:
           type: integer
         status: *ref_1
@@ -208,6 +219,17 @@ components:
           type: string
           description: Nama usaha merchant yang memakai rekening ini.
           nullable: true
+        userId:
+          type: string
+          format: uuid
+          description: Nasabah pemilik rekening (v2.2).
+        usedBy:
+          type: array
+          description: >-
+            Outlet yang memakai rekening ini sebagai rekening pencairan (BC-45
+            v2.2); kosong bila belum dipakai.
+          items:
+            $ref: '#/components/schemas/SimAccountOutletUsage'
         createdAt:
           type: string
           format: date-time
@@ -217,10 +239,34 @@ components:
         - holderName
         - username
         - phone
+        - nik
         - balance
         - status
         - merchantName
+        - userId
+        - usedBy
         - createdAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountOutletUsage:
+      type: object
+      required:
+        - merchantName
+        - outletName
+        - outletCode
+      properties:
+        merchantName:
+          type: string
+        outletName:
+          type: string
+        outletCode:
+          type: string
+          examples:
+            - k7q2-01
+      x-apidog-orders:
+        - merchantName
+        - outletName
+        - outletCode
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     PaginatedEnvelope:
@@ -396,18 +442,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -416,7 +467,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -460,6 +512,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -477,6 +530,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -532,6 +594,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

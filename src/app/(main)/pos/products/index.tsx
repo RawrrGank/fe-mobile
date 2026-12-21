@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { StockBadge } from "@/components/pos/stock-badge";
+import { ProductCover } from "@/components/pos";
 import { AppText, Badge, ChipRow, EmptyState, Icon, Notice, PagedFooter, Screen } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { rupiah } from "@/lib/format";
@@ -98,6 +99,7 @@ export default function Products() {
           >
             <View style={styles.pa}>
               <AppText style={{ fontFamily: fonts.bold }} color={colors.tealDeep}>{item.name.slice(0, 1).toUpperCase()}</AppText>
+              <ProductCover images={item.images} dimmed={!item.active} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <AppText variant="bodyStrong" numberOfLines={1} color={item.active ? colors.ink : colors.disabledText}>{item.name}</AppText>
@@ -133,5 +135,5 @@ const styles = StyleSheet.create({
   search: { flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, paddingHorizontal: 14 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.text, paddingVertical: 0 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  pa: { width: 40, height: 40, borderRadius: 11, backgroundColor: colors.tealSoft, alignItems: "center", justifyContent: "center" },
+  pa: { width: 40, height: 40, borderRadius: 11, overflow: "hidden", backgroundColor: colors.tealSoft, alignItems: "center", justifyContent: "center" },
 });

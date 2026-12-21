@@ -3,10 +3,24 @@ import { useCallback, useRef } from "react";
 import { Alert } from "react-native";
 
 import { auth } from "@/services/auth";
-import { useCart } from "@/store/cart-store";
+import { cartTotals, useCart } from "@/store/cart-store";
 import { useOnboarding } from "@/store/onboarding-store";
-import { usePos } from "@/store/pos-store";
 import { useSession, withSession } from "@/store/session-store";
+
+/** T-7: keranjang Kasir hanya ada di memori, jadi keluar akan membuangnya. Tanyakan dulu bila berisi. */
+function confirmDiscardCart(count: number) {
+  return new Promise<boolean>((resolve) => {
+    Alert.alert(
+      `Keluar dan buang ${count} item?`,
+      "Keranjang yang belum dibayar akan dihapus.",
+      [
+        { text: "Tetap di sini", style: "cancel", onPress: () => resolve(false) },
+        { text: "Buang & keluar", style: "destructive", onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
+  });
+}
 
 /** Ends the session on this device (and optionally on all devices, AUTH-10). */
 export function useLogout() {
@@ -14,6 +28,11 @@ export function useLogout() {
   return useCallback(async (all = false) => {
     if (busy.current) return;
     busy.current = true;
+    const items = cartTotals(useCart.getState().items).count;
+    if (items > 0 && !(await confirmDiscardCart(items))) {
+      busy.current = false;
+      return;
+    }
     try {
       if (useSession.getState().tokens) {
         await withSession(async (token) => {
@@ -27,8 +46,6 @@ export function useLogout() {
     } finally {
       useSession.getState().logout();
       useOnboarding.getState().reset();
-      useCart.getState().clear();
-      usePos.getState().reset();
       busy.current = false;
       router.replace("/login");
     }

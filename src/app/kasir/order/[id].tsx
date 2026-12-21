@@ -6,6 +6,9 @@ import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
 import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
 import { Receipt, receiptText } from "@/components/pos/receipt";
 import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField } from "@/components/ui";
+import { useLogout } from "@/hooks/use-logout";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { outlets } from "@/services/outlets";
 import { errorMessage } from "@/lib/errors";
 import { dateTime, rupiah, wibDay } from "@/lib/format";
 import { simulateMockPayment } from "@/mocks/payments";
@@ -13,6 +16,7 @@ import { account } from "@/services/account";
 import { useMock } from "@/services/http";
 import { orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
 import { payments } from "@/services/payments";
+import { useMerchantStatus } from "@/store/merchant-status-store";
 import { isCashier, useSession } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
 
@@ -30,8 +34,16 @@ const refundable = (order: Order) => {
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const user = useSession((s) => s.user);
+  const logout = useLogout();
   const owner = !isCashier(user);
+  const cashierOutletId = user?.outlet?.id;
+  const suspended = useMerchantStatus((state) => state.status === "SUSPENDED") && owner;
   const [order, setOrder] = useState<Order>();
+  const canManageOrder = !suspended && (owner || (!!order?.outlet && order.outlet.id === cashierOutletId));
+  const receiptOutletId = order?.outlet?.id;
+  const loadOutlet = useCallback(() => owner && receiptOutletId && !order?.outletAddress
+    ? outlets.detail(receiptOutletId) : Promise.resolve(undefined), [owner, order?.outletAddress, receiptOutletId]);
+  const { value: receiptOutlet } = usePaymentRequest(loadOutlet);
   const [error, setError] = useState("");
   const [merchantName, setMerchantName] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -47,23 +59,24 @@ export default function OrderDetail() {
     try {
       const detail = await orders.detail(id);
       // POS-17: order PENDING dibuka ulang untuk mendapatkan QR dan sisa masa berlakunya.
-      setOrder(detail.status === "PENDING" && !detail.payment?.qrString ? await orders.reopen(id) : detail);
+      const canReopen = !suspended && (owner || (!!detail.outlet && detail.outlet.id === cashierOutletId));
+      setOrder(canReopen && detail.status === "PENDING" && !detail.payment?.qrString ? await orders.reopen(id) : detail);
       setError("");
     } catch (failure) {
       setError(errorMessage(failure));
     }
-  }, [id]);
+  }, [id, owner, suspended, cashierOutletId]);
 
   useEffect(() => {
     const timer = setTimeout(() => void load(), 0);
-    account.merchant().then((m) => setMerchantName(m.displayNameQris ?? m.businessName)).catch(() => undefined);
+    account.merchant().then((m) => setMerchantName(m.businessName)).catch(() => undefined);
     return () => clearTimeout(timer);
   }, [load]);
 
   const validity = order?.payment?.validityPeriod ? Date.parse(order.payment.validityPeriod) : 0;
   const seconds = Math.max(0, Math.ceil((validity - now) / 1000));
   const pending = order?.status === "PENDING";
-  const live = pending && seconds > 0;
+  const live = pending && canManageOrder && seconds > 0;
 
   useEffect(() => {
     if (!live) return;
@@ -83,7 +96,12 @@ export default function OrderDetail() {
         // "Cek status" shows errors explicitly.
       }
     };
-    const timer = setInterval(() => void tick(), 3000);
+    let running = false;
+    const timer = setInterval(() => {
+      if (running) return;
+      running = true;
+      void tick().finally(() => { running = false; });
+    }, 1500);
     return () => { alive = false; clearInterval(timer); };
   }, [pending, id]));
 
@@ -133,7 +151,7 @@ export default function OrderDetail() {
   const share = () =>
     run(async () => {
       const receipt = await orders.receipt(id).catch(() => order);
-      await Share.share({ message: receiptText(receipt, merchantName), title: receipt.orderNumber });
+      await Share.share({ message: receiptText({ ...receipt, outletAddress: receipt.outletAddress ?? receiptOutlet?.address }, merchantName), title: receipt.orderNumber });
     }, "Gagal membagikan struk");
 
   const done = order.status === "PAID" || order.status === "REFUNDED";
@@ -141,9 +159,11 @@ export default function OrderDetail() {
   return (
     <Screen
       title={order.orderNumber}
+      headerRight={!owner ? <Pressable accessibilityRole="button" accessibilityLabel="Keluar"
+        disabled={busy} onPress={() => void logout()} hitSlop={12}><Icon name="out" size={22} /></Pressable> : undefined}
       back={back}
       footer={
-        pending ? (
+        pending && canManageOrder ? (
           <>
             {live ? (
               <View style={{ flexDirection: "row", gap: 10 }}>
@@ -157,18 +177,19 @@ export default function OrderDetail() {
               <Button title="Simulasikan pembayaran" disabled={busy} onPress={() => { simulateMockPayment(paymentId); void check(); }} testID="btn-order-simulate" />
             ) : null}
           </>
-        ) : (
+        ) : !pending ? (
           <>
             {done ? <Button title="Bagikan struk" icon="share" variant="outline" disabled={busy} onPress={() => void share()} testID="btn-order-share" /> : null}
-            <Button title="Transaksi baru" onPress={() => router.replace("/kasir")} />
+            {/* T-6: kembali ke katalog yang sama (bukan instance baru) agar tombol X Pemilik tetap sekali ketuk. */}
+            <Button title="Transaksi baru" onPress={() => router.dismissTo({ pathname: "/kasir", params: { view: "catalog", t: String(Date.now()) } })} testID="btn-new-transaction" />
           </>
-        )
+        ) : undefined
       }
     >
       <View style={styles.head}>
         {order.status === "PAID" ? <View style={styles.succ}><Icon name="check" size={30} color={colors.success} /></View> : null}
         <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }} color={ORDER_STATUS_COLOR[order.status]} accessibilityLiveRegion="polite">
-          {pending && !live ? "QR kedaluwarsa" : orderStatusLabel[order.status]}
+          {pending && canManageOrder && !live && validity ? "QR kedaluwarsa" : orderStatusLabel[order.status]}
         </AppText>
         <AppText variant="amount">{rupiah(order.netTotal)}</AppText>
         {order.method === "CASH" && order.change != null && order.status === "PAID" ? (
@@ -198,9 +219,13 @@ export default function OrderDetail() {
         <Notice tone="mut" icon="info">Stok yang direservasi untuk order ini sudah dilepas.</Notice>
       ) : null}
 
-      <Receipt order={order} merchantName={merchantName} />
+      {pending && !canManageOrder ? <Notice tone="info">{suspended ? "Merchant ditangguhkan." : "Hubungi pemilik untuk membuka atau membatalkan order dari outlet lama."}</Notice> : null}
+      <Receipt order={{ ...order, outletAddress: order.outletAddress ?? receiptOutlet?.address }} merchantName={merchantName} />
+      {order.payment?.referenceNo ? <AppText>Referensi pembayaran {order.payment.referenceNo}</AppText> : null}
+      {owner && paymentId ? <Button title="Lihat detail pembayaran" variant="link"
+        onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: paymentId } })} /> : null}
 
-      {owner && order.status === "PAID" ? (
+      {owner && !suspended && order.status === "PAID" ? (
         refundable(order) ? (
           <Button title="Refund order" variant="danger" disabled={busy} onPress={() => { setReason(""); setReasonError(""); setRefundOpen(true); }} testID="btn-order-refund" />
         ) : (

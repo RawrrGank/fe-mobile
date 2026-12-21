@@ -14,11 +14,11 @@ paths:
       summary: Jalankan settlement sekarang
       deprecated: false
       description: >-
-        Settlement manual untuk demo (STL-05): memproses satu merchant atau
-        semua merchant ACTIVE saat itu juga tanpa menunggu jadwal berikutnya (5x
-        sehari). Aman dijalankan ganda — pembayaran yang sudah disettle tidak
-        dikredit ulang (BC-42). Laporan email & notifikasi dikirim setelah
-        commit (NOTIF-06). Hanya SUPER_ADMIN.
+        Settlement manual untuk demo (STL-05): memproses semua outlet satu
+        merchant atau semua merchant ACTIVE saat itu juga tanpa menunggu jadwal
+        berikutnya (5x sehari). Aman dijalankan ganda — pembayaran yang sudah
+        disettle tidak dikredit ulang (BC-42). Laporan email & notifikasi
+        dikirim setelah commit (NOTIF-06). Hanya SUPER_ADMIN.
       operationId: runSettlement
       tags:
         - Backoffice
@@ -164,14 +164,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 5C2mH-XDBa0I0Nw-5KefT
+              - id: PFxUddSHK48ihALG46Y4E
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 5C2mH-XDBa0I0Nw-5KefT
+              id: PFxUddSHK48ihALG46Y4E
             scopes:
-              5C2mH-XDBa0I0Nw-5KefT:
+              PFxUddSHK48ihALG46Y4E:
                 bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
@@ -185,7 +185,9 @@ components:
         merchantId:
           type: string
           format: uuid
-          description: Kosong = semua merchant ACTIVE.
+          description: >-
+            Kosong = semua merchant ACTIVE. Selalu memproses semua outlet
+            merchant (STL-05 v2.2).
       x-apidog-orders:
         - merchantId
       x-apidog-ignore-properties: []
@@ -200,6 +202,9 @@ components:
       properties:
         merchantsChecked:
           type: integer
+        outletsChecked:
+          type: integer
+          description: Jumlah outlet yang diperiksa (v2.2).
         succeeded:
           type: integer
           description: Settlement SUCCESS yang dibuat.
@@ -216,6 +221,7 @@ components:
             format: uuid
       x-apidog-orders:
         - merchantsChecked
+        - outletsChecked
         - succeeded
         - failed
         - skipped
@@ -348,18 +354,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -368,7 +379,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -412,6 +424,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -429,6 +442,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -484,6 +506,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

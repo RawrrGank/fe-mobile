@@ -23,7 +23,7 @@ export function PaymentRow({ payment, fallbackTitle }: { payment: Payment; fallb
   const st = STATUS[payment.status];
   // prototype trxRowM: issuer when paid, otherwise "QR Dinamis"
   const title = ok && payment.payer ? payment.payer.issuer : (fallbackTitle ?? SOURCE_LABEL[payment.source]);
-  const sub = [timeHM(payment.createdAt), SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
+  const sub = [timeHM(payment.paidAt ?? payment.createdAt), payment.outlet?.name ?? "—", SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
 
   return (
     <View style={styles.row} accessible accessibilityLabel={`${title}, ${rupiah(payment.amount)}, ${st.text}`}>

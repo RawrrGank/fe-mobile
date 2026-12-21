@@ -6,9 +6,12 @@ import type { CartLine, Discount, Order, OrderItem, OrderService } from "@/servi
 import type { Category, Page, PosService, Product, ProductInput, StockMove } from "@/services/pos";
 import type { CashierSales, ReportService } from "@/services/reports";
 import { productImageMime } from "@/services/upload";
+import type { OutletRef } from "@/types";
+import { OUTLETS } from "./fixtures";
+import { getMockOutlet, mockOutletList, outletRef, requireActiveMockOutlet } from "./outlet-state";
 import { checkMockLogin, clearMockLogin } from "./login-attempts";
 import { pushMockNotification } from "./notifications";
-import { cancelMockPayment, mockPaymentStatus, mockSuccessPayments, registerMockPosPayment } from "./payments";
+import { cancelMockPayment, mockPaymentStatus, mockSuccessPayments, recordMockPaymentRefund, registerMockPosPayment } from "./payments";
 import { mockActor, setMockActor } from "./session";
 
 /**
@@ -86,6 +89,7 @@ const cashierList: MockCashier[] = [
     id: "csh-andi",
     name: "Andi Pratama",
     username: "k7q2.andi",
+    outlet: OUTLETS[0],
     active: true,
     password: "Kasir123!",
     mustChangePassword: false,
@@ -117,6 +121,8 @@ function seedOrders() {
       id: uid("ord"),
       orderNumber: orderNumber(createdAt),
       cashierId,
+      outlet: cashierId ? OUTLETS[0] : OUTLETS[1],
+      outletAddress: cashierId ? OUTLETS[0].address : OUTLETS[1].address,
       cashierName: cashierId ? cashierList.find((c) => c.id === cashierId)?.name : ownerName(),
       status: "PAID",
       method,
@@ -150,6 +156,16 @@ function itemFor(p: MockProduct, quantity: number): OrderItem {
 
 function requirePos() {
   if (!posActive) throw forbidden("Modul POS belum aktif.");
+  const actor = mockActor();
+  if (actor.role === "CASHIER") {
+    const cashier = cashierList.find((item) => item.id === actor.id);
+    if (!cashier?.active || cashier.outlet?.id !== actor.outletId) {
+      throw new ApiError(401, "Sesi kasir berakhir. Silakan masuk kembali.", "UNAUTHENTICATED");
+    }
+    if (getMockOutlet(actor.outletId).status === "INACTIVE") {
+      throw new ApiError(403, "Outlet tidak aktif.", "OUTLET_INACTIVE");
+    }
+  }
 }
 
 function requireOwner() {
@@ -181,7 +197,8 @@ function moveStock(p: MockProduct, type: StockMove["type"], delta: number, note?
   const list = history.get(p.id) ?? [];
   list.unshift({
     id: uid("mv"), type, quantity: Math.abs(delta), stockBefore: before, stockAfter: after,
-    actor: mockActor().name, note: note ?? null, orderId: orderId ?? null, createdAt: nowIso(),
+    actor: mockActor().name, note: note ?? null, orderId: orderId ?? null,
+    outlet: orderList.find((order) => order.id === orderId)?.outlet ?? null, createdAt: nowIso(),
   });
   history.set(p.id, list);
   const threshold = p.minStockThreshold;
@@ -219,6 +236,7 @@ function sync(order: Order) {
 const syncAll = () => orderList.forEach(sync);
 
 function visibleOrder(id: string) {
+  requirePos();
   const order = orderList.find((item) => item.id === id);
   const actor = mockActor();
   if (!order || (actor.role === "CASHIER" && order.cashierId !== actor.id)) throw notFound("Order");
@@ -242,7 +260,7 @@ function validateLines(items: CartLine[]) {
   return { valid: lines.length > 0 && lines.every((line) => line.ok), lines };
 }
 
-function prepareCheckout(items: CartLine[], discount?: Discount) {
+function prepareCheckout(items: CartLine[], discount?: Discount, outletId?: string) {
   requirePos();
   if (!items.length || items.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1)) {
     throw invalid([{ field: "items", code: "INVALID", message: "Keranjang kosong atau jumlah tidak valid." }]);
@@ -259,6 +277,7 @@ function prepareCheckout(items: CartLine[], discount?: Discount) {
     if (cut > gross) throw invalid([{ field: "discount", code: "TOO_LARGE", message: "Diskon tidak boleh melebihi total." }]);
   }
   const actor = mockActor();
+  const outlet = checkoutOutlet(outletId);
   const createdAt = nowIso();
   return {
     lines,
@@ -267,6 +286,8 @@ function prepareCheckout(items: CartLine[], discount?: Discount) {
       orderNumber: orderNumber(createdAt),
       cashierId: actor.role === "CASHIER" ? actor.id : null,
       cashierName: actor.name,
+      outlet: outletRef(outlet),
+      outletAddress: outlet.address,
       grossTotal: gross,
       discount: cut,
       netTotal: gross - cut,
@@ -478,7 +499,17 @@ function checkProduct(input: ProductInput, id?: string) {
 
 // ---------------------------------------------------------------- cashiers
 
-const publicCashier = ({ password: _p, mustChangePassword: _m, logins: _l, ...rest }: MockCashier): Cashier => ({ ...rest });
+const publicCashier = ({ password: _p, mustChangePassword: _m, logins: _l, ...rest }: MockCashier): Cashier => {
+  const outlet = rest.outlet ? getMockOutlet(rest.outlet.id) : null;
+  return { ...rest, outlet: outlet ? { ...outletRef(outlet), status: outlet.status } : null };
+};
+export const mockCashiersAt = (id: string) => cashierList.filter((cashier) => cashier.outlet?.id === id)
+  .map(({ id, name, username, active }) => ({ id, name, username, active }));
+
+function checkoutOutlet(outletId?: string) {
+  const actor = mockActor();
+  return requireActiveMockOutlet(actor.role === "CASHIER" ? actor.outletId : outletId);
+}
 const findCashier = (id: string) => {
   const found = cashierList.find((item) => item.id === id);
   if (!found) throw notFound("Kasir");
@@ -487,19 +518,20 @@ const findCashier = (id: string) => {
 const initialPassword = () => `Kasir${Math.floor(1000 + Math.random() * 9000)}!`;
 
 export const mockCashiers: CashierService = {
-  async list() {
+  async list(outletId) {
     requirePos();
     requireOwner();
-    return cashierList.map(publicCashier);
+    return cashierList.filter((item) => !outletId || item.outlet?.id === outletId).map(publicCashier);
   },
   async detail(id) {
     requirePos();
     requireOwner();
     return publicCashier(findCashier(id));
   },
-  async create(name) {
+  async create(name, outletId) {
     requirePos();
     requireOwner();
+    const outlet = requireActiveMockOutlet(outletId);
     const clean = name.trim();
     if (!clean || clean.length > 50) throw invalid([{ field: "name", code: "INVALID", message: "Nama kasir 1–50 karakter." }]);
     const base = `k7q2.${clean.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 15) || "kasir"}`;
@@ -509,7 +541,7 @@ export const mockCashiers: CashierService = {
     const password = initialPassword();
     const cashier: MockCashier = {
       id: uid("csh"), name: clean, username, active: true, lastLoginAt: null, createdAt: nowIso(),
-      password, mustChangePassword: true, logins: [],
+      outlet: { ...outletRef(outlet), status: outlet.status }, password, mustChangePassword: true, logins: [],
     };
     cashierList.push(cashier);
     return { cashier: publicCashier(cashier), initialPassword: password };
@@ -521,6 +553,14 @@ export const mockCashiers: CashierService = {
     if (!clean || clean.length > 50) throw invalid([{ field: "name", code: "INVALID", message: "Nama kasir 1–50 karakter." }]);
     const cashier = findCashier(id);
     cashier.name = clean;
+    return publicCashier(cashier);
+  },
+  async move(id, outletId) {
+    requirePos();
+    requireOwner();
+    const outlet = requireActiveMockOutlet(outletId);
+    const cashier = findCashier(id);
+    cashier.outlet = { ...outletRef(outlet), status: outlet.status };
     return publicCashier(cashier);
   },
   async resetPassword(id) {
@@ -547,16 +587,18 @@ export const mockCashiers: CashierService = {
 };
 
 /** POST /auth/cashier/login for the demo (AUTH-08). */
-export function mockCashierLogin(username: string, password: string) {
+export function mockCashierLogin(username: string, password: string, outletCode: string) {
   const cashier = cashierList.find((item) => item.username === username.trim().toLowerCase());
-  checkMockLogin(username.trim().toLowerCase(), cashier?.password === password);
-  if (!cashier) throw new ApiError(401, "Username atau password salah.", "INVALID_CREDENTIALS");
+  const outlet = cashier?.outlet ? getMockOutlet(cashier.outlet.id) : undefined;
+  checkMockLogin(username.trim().toLowerCase(), cashier?.password === password && outlet?.code === outletCode, "Kode outlet, username, atau password salah.");
+  if (!cashier || !outlet) throw new ApiError(401, "Kode outlet, username, atau password salah.", "INVALID_CREDENTIALS");
+  if (outlet.status !== "ACTIVE") throw new ApiError(403, "Outlet tidak aktif.", "OUTLET_INACTIVE");
   if (!posActive) throw forbidden("Modul POS merchant sedang nonaktif. Hubungi pemilik usaha.");
   if (!cashier.active) throw forbidden("Akun kasir nonaktif. Hubungi pemilik usaha.");
   cashier.lastLoginAt = nowIso();
   cashier.logins.unshift({ at: cashier.lastLoginAt, device: "Perangkat demo", ip: "127.0.0.1" });
-  setMockActor({ id: cashier.id, role: "CASHIER", name: cashier.name });
-  return { id: cashier.id, name: cashier.name, username: cashier.username, mustChangePassword: cashier.mustChangePassword };
+  setMockActor({ id: cashier.id, role: "CASHIER", name: cashier.name, outletId: outlet.id });
+  return { id: cashier.id, name: cashier.name, username: cashier.username, outletId: outlet.id, outlet: outletRef(outlet), mustChangePassword: cashier.mustChangePassword };
 }
 
 /** PATCH /auth/me/password for the demo (AUTH-10/11). */
@@ -583,12 +625,13 @@ export function mockChangePassword(oldPassword: string, newPassword: string) {
 // ---------------------------------------------------------------- orders
 
 export const mockOrders: OrderService = {
-  async validate(items) {
+  async validate(items, outletId) {
     requirePos();
+    checkoutOutlet(outletId);
     return validateLines(items);
   },
-  async checkoutCash({ items, cashReceived, discount, orderNote }) {
-    const { base, lines } = prepareCheckout(items, discount);
+  async checkoutCash({ items, cashReceived, discount, orderNote, outletId }) {
+    const { base, lines } = prepareCheckout(items, discount, outletId);
     if (!Number.isInteger(cashReceived) || cashReceived < base.netTotal) {
       throw invalid([{ field: "cashReceived", code: "TOO_SMALL", message: "Uang diterima kurang dari total." }]);
     }
@@ -604,11 +647,11 @@ export const mockOrders: OrderService = {
     }
     return copy(order);
   },
-  async checkoutQris({ items, discount, orderNote }) {
-    const { base } = prepareCheckout(items, discount);
+  async checkoutQris({ items, discount, orderNote, outletId }) {
+    const { base } = prepareCheckout(items, discount, outletId);
     if (base.netTotal < 1) throw conflict("QRIS_MIN_AMOUNT", "Total Rp0 hanya bisa dibayar tunai.");
     if (base.netTotal > MAX_QRIS) throw conflict("QRIS_MAX_AMOUNT", "Maksimal Rp10.000.000 per transaksi QRIS.");
-    const payment = registerMockPosPayment(base.id, base.netTotal);
+    const payment = registerMockPosPayment(base.id, base.netTotal, base.outlet);
     const order: Order = {
       ...base, status: "PENDING", method: "QRIS", note: orderNote?.trim() || null,
       payment: { ...payment, status: "PENDING" },
@@ -617,19 +660,20 @@ export const mockOrders: OrderService = {
     reservations.set(order.id, items.map(({ productId, quantity }) => ({ productId, quantity })));
     return copy(order);
   },
-  async list({ page, status, method, cashierId, dateFrom, dateTo }) {
+  async list({ page, status, method, cashierId, dateFrom, dateTo, outletId }) {
     requirePos();
     syncAll();
     const actor = mockActor();
     const list = orderList
       .filter((order) => (actor.role === "OWNER" || order.cashierId === actor.id)
+        && (!outletId || order.outlet?.id === outletId)
         && (!status || order.status === status) && (!method || order.method === method)
         && (!cashierId || (cashierId === "owner" ? order.cashierId === null : order.cashierId === cashierId))
         && (!dateFrom || wibDay(new Date(order.createdAt)) >= dateFrom)
         && (!dateTo || wibDay(new Date(order.createdAt)) <= dateTo))
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-      .map(({ id, orderNumber: number, status: s, method: m, netTotal, cashierId: orderCashierId, cashierName, createdAt }) => ({
-        id, orderNumber: number, status: s, method: m, netTotal, cashierId: orderCashierId, cashierName, createdAt,
+      .map(({ id, orderNumber: number, status: s, method: m, netTotal, cashierId: orderCashierId, cashierName, createdAt, outlet }) => ({
+        outlet, id, orderNumber: number, status: s, method: m, netTotal, cashierId: orderCashierId, cashierName, createdAt,
       }));
     return paginate(list, page);
   },
@@ -637,6 +681,8 @@ export const mockOrders: OrderService = {
   receipt: async (id) => copy(visibleOrder(id)),
   async cancel(id) {
     const order = visibleOrder(id);
+    const actor = mockActor();
+    if (actor.role === "CASHIER" && order.outlet?.id !== actor.outletId) throw forbidden("Hubungi pemilik untuk mengelola order dari outlet lama.");
     if (order.status !== "PENDING") throw conflict("INVALID_TRANSITION", "Order sudah tidak menunggu pembayaran.");
     if (order.payment?.paymentId) cancelMockPayment(order.payment.paymentId);
     order.status = "CANCELLED";
@@ -646,6 +692,8 @@ export const mockOrders: OrderService = {
   },
   async reopen(id) {
     const order = visibleOrder(id);
+    const actor = mockActor();
+    if (actor.role === "CASHIER" && order.outlet?.id !== actor.outletId) throw forbidden("Hubungi pemilik untuk mengelola order dari outlet lama.");
     if (order.status !== "PENDING") throw conflict("INVALID_TRANSITION", "Order sudah tidak menunggu pembayaran.");
     return copy(order);
   },
@@ -660,6 +708,7 @@ export const mockOrders: OrderService = {
     if ((today - paidDay) / DAY > 7) throw conflict("REFUND_WINDOW_EXPIRED", "Refund hanya bisa dalam 7 hari sejak transaksi.");
     order.status = "REFUNDED";
     order.refundedAt = nowIso();
+    if (order.payment?.paymentId) recordMockPaymentRefund(order.payment.paymentId, order.refundedAt);
     order.refundReason = reason.trim();
     for (const item of order.items) {
       const p = products.find((entry) => entry.id === item.productId);
@@ -678,12 +727,12 @@ const inRange = (iso: string | null | undefined, from: string, to: string) => {
 };
 
 export const mockReports: ReportService = {
-  async sales(dateFrom, dateTo) {
+  async sales(dateFrom, dateTo, outletId) {
     requirePos();
     requireOwner();
     syncAll();
-    const sold = orderList.filter((o) => (o.status === "PAID" || o.status === "REFUNDED") && inRange(o.completedAt, dateFrom, dateTo));
-    const refunded = orderList.filter((o) => o.status === "REFUNDED" && inRange(o.refundedAt, dateFrom, dateTo));
+    const sold = orderList.filter((o) => (o.status === "PAID" || o.status === "REFUNDED") && (!outletId || o.outlet?.id === outletId) && inRange(o.completedAt, dateFrom, dateTo));
+    const refunded = orderList.filter((o) => o.status === "REFUNDED" && (!outletId || o.outlet?.id === outletId) && inRange(o.refundedAt, dateFrom, dateTo));
     const sum = (list: Order[], pick: (o: Order) => number) => list.reduce((total, o) => total + pick(o), 0);
     const grossSales = sum(sold, (o) => o.grossTotal);
     const discount = sum(sold, (o) => o.discount ?? 0);
@@ -701,40 +750,47 @@ export const mockReports: ReportService = {
         profit += (item.sellPrice - item.costPrice) * item.quantity;
       }
     }
-    const external = mockSuccessPayments().filter((p) => p.source !== "POS" && inRange(p.createdAt, dateFrom, dateTo));
+    const external = mockSuccessPayments().filter((p) => p.source !== "POS" && (!outletId || p.outlet?.id === outletId) && inRange(p.completedAt ?? p.createdAt, dateFrom, dateTo));
+    const byOutlet = outletId ? null : mockOutletList().map((outlet) => {
+      const sales = sold.filter((order) => order.outlet?.id === outlet.id);
+      const refunds = refunded.filter((order) => order.outlet?.id === outlet.id);
+      return { outlet: outletRef(outlet), netSales: sum(sales, (o) => o.netTotal) - sum(refunds, (o) => o.netTotal), transactionCount: sales.length };
+    });
     return {
+      outlet: outletId ? outletRef(getMockOutlet(outletId)) : null, byOutlet,
       dateFrom, dateTo, grossSales, discount, refundTotal,
       netSales: grossSales - discount - refundTotal,
       transactionCount: sold.length,
-      cashTotal: sum(sold.filter((o) => o.method === "CASH"), (o) => o.netTotal),
-      qrisTotal: sum(sold.filter((o) => o.method === "QRIS"), (o) => o.netTotal),
+      cashTotal: sum(sold.filter((o) => o.method === "CASH"), (o) => o.netTotal) - sum(refunded.filter((o) => o.method === "CASH"), (o) => o.netTotal),
+      qrisTotal: sum(sold.filter((o) => o.method === "QRIS"), (o) => o.netTotal) - sum(refunded.filter((o) => o.method === "QRIS"), (o) => o.netTotal),
       externalQrisTotal: external.reduce((total, p) => total + p.amount, 0),
       topProducts: [...top.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 5),
       // TODO(BE): konfirmasi apakah laba kotor dikurangi diskon dan refund.
       grossProfit: hasCost ? profit : null,
     };
   },
-  async cashiers(dateFrom, dateTo) {
+  async cashiers(dateFrom, dateTo, outletId) {
     requirePos();
     requireOwner();
     syncAll();
     const rows = new Map<string, CashierSales>();
-    const row = (id: string | null, name?: string) => {
-      const key = id ?? "owner";
-      const entry = rows.get(key) ?? { cashierId: id, cashierName: name ?? ownerName(), netSales: 0, transactionCount: 0, cashTotal: 0 };
+    const row = (outlet: OutletRef | null, id: string | null, name?: string) => {
+      const key = `${outlet?.id ?? "unknown"}:${id ?? "owner"}`;
+      const entry = rows.get(key) ?? { outlet, cashierId: id, cashierName: name ?? ownerName(), netSales: 0, transactionCount: 0, cashTotal: 0 };
       rows.set(key, entry);
       return entry;
     };
     for (const o of orderList) {
+      if (outletId && o.outlet?.id !== outletId) continue;
       if ((o.status === "PAID" || o.status === "REFUNDED") && inRange(o.completedAt, dateFrom, dateTo)) {
-        const entry = row(o.cashierId ?? null, o.cashierId ? o.cashierName : ownerName());
+        const entry = row(o.outlet, o.cashierId ?? null, o.cashierId ? o.cashierName : ownerName());
         entry.netSales! += o.netTotal;
         entry.transactionCount! += 1;
         if (o.method === "CASH") entry.cashTotal! += o.netTotal;
       }
       // POS-12: refund tampil di baris OWNER, angka kasir order asal tidak berubah.
       if (o.status === "REFUNDED" && inRange(o.refundedAt, dateFrom, dateTo)) {
-        const owner = row(null);
+        const owner = row(o.outlet, null);
         owner.netSales! -= o.netTotal;
         if (o.method === "CASH") owner.cashTotal! -= o.netTotal;
       }

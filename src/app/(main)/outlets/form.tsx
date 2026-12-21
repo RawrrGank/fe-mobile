@@ -1,0 +1,182 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Alert } from "react-native";
+
+import { LocationPicker } from "@/components/onboarding";
+import { OutletOtp } from "@/components/outlets";
+import { AppText, Button, EmptyState, Notice, Screen, SelectField, TextField } from "@/components/ui";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { errorMessage } from "@/lib/errors";
+import { ApiError, useMock } from "@/services/http";
+import { onboarding } from "@/services/onboarding";
+import { outlets, type OutletChange, type OutletDetail, type OutletFields, type PendingOutletChange } from "@/services/outlets";
+import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
+import { useOutletStore } from "@/store/outlet-store";
+import { withSession } from "@/store/session-store";
+
+const titles = {
+  CREATE: "Tambah outlet", UPDATE: "Ubah outlet", CHANGE_ACCOUNT: "Ganti rekening",
+  ACTIVATE: "Aktifkan outlet", DEACTIVATE: "Nonaktifkan outlet",
+};
+type Mode = keyof typeof titles;
+
+export default function OutletFormRoute() {
+  const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
+  const { id, action } = useLocalSearchParams<{ id?: string; action?: Mode }>();
+  const mode = id ? action && action !== "CREATE" && action in titles ? action : "UPDATE" : "CREATE";
+  const load = useCallback(async () => {
+    const editFields = mode === "CREATE" || mode === "UPDATE";
+    const pickAccount = mode === "CREATE" || mode === "CHANGE_ACCOUNT";
+    const [outlet, cities, accounts] = await Promise.all([
+      id ? outlets.detail(id) : undefined,
+      editFields ? (useMock ? onboarding.cities("") : withSession(onboarding.cities)) : [],
+      pickAccount ? outlets.eligibleAccounts() : [],
+    ]);
+    return { outlet, cities, accounts };
+  }, [id, mode]);
+  const { value, error, retry } = usePaymentRequest(load);
+  const [conflict, setConflict] = useState("");
+  if (suspended) return <Screen title={titles[mode]} back><Notice tone="warn">{suspendedMessage}</Notice></Screen>;
+  if (!value) return <Screen title={titles[mode]} back>
+    {error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} /> : <ActivityIndicator />}
+  </Screen>;
+  return <OutletForm key={`${id ?? "new"}:${mode}`} mode={mode} {...value} conflict={conflict}
+    onConflict={(message) => { setConflict(message); retry(); }} />;
+}
+
+function OutletForm({ mode, outlet, cities, accounts, conflict, onConflict }: {
+  mode: Mode;
+  outlet?: OutletDetail;
+  cities: Awaited<ReturnType<typeof onboarding.cities>>;
+  accounts: Awaited<ReturnType<typeof outlets.eligibleAccounts>>;
+  conflict: string;
+  onConflict: (message: string) => void;
+}) {
+  const [name, setName] = useState(outlet?.name ?? "");
+  const [qrisName, setQrisName] = useState(outlet?.displayNameQris ?? "");
+  const [address, setAddress] = useState(outlet?.address ?? "");
+  const [city, setCity] = useState(outlet?.cityCode ?? "");
+  const [location, setLocation] = useState(outlet?.location ?? undefined);
+  const [accountId, setAccountId] = useState(outlet?.settlementAccount?.id ?? "");
+  const [mapOpen, setMapOpen] = useState(false);
+  const [pending, setPending] = useState<PendingOutletChange>();
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const [error, setError] = useState<{ message: string; field?: "name" | "account"; pending?: boolean }>();
+  const editFields = mode === "CREATE" || mode === "UPDATE";
+  const pickAccount = mode === "CREATE" || mode === "CHANGE_ACCOUNT";
+
+  async function request(body: OutletChange) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(undefined);
+    try {
+      setPending(await outlets.request(body));
+    } catch (failure) {
+      const code = failure instanceof ApiError ? failure.code : undefined;
+      setError({
+        message: errorMessage(failure),
+        field: code === "OUTLET_NAME_ALREADY_USED" ? "name" :
+          code && ["BANK_ACCOUNT_NOT_OWNED", "BANK_ACCOUNT_ALREADY_LINKED", "BANK_ACCOUNT_NOT_FOUND"].includes(code) ? "account" : undefined,
+        pending: code === "OUTLET_HAS_PENDING_PAYMENTS",
+      });
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  function submit() {
+    if (pickAccount && !accounts.some((account) => account.id === accountId)) {
+      setError({ field: "account", message: "Pilih rekening pencairan." });
+      return;
+    }
+    if (editFields) {
+      if (name.trim().length < 3) {
+        setError({ field: "name", message: "Nama outlet minimal 3 karakter." });
+        return;
+      }
+      if (!/^[A-Za-z0-9 .,-]{1,25}$/.test(qrisName.trim()) || !address.trim() || !city || (mode === "CREATE" && !location)) {
+        setError({ message: "Isi nama QRIS dengan huruf, angka, spasi, titik, koma atau tanda hubung, lalu lengkapi alamat, kota, dan lokasi." });
+        return;
+      }
+      const fields: Omit<OutletFields, "location"> = { name: name.trim(), displayNameQris: qrisName.trim(), address: address.trim(), cityCode: city };
+      if (mode === "CREATE") {
+        if (location) void request({ type: mode, data: { ...fields, location, settlementAccountId: accountId } });
+        return;
+      }
+      if (!outlet) return;
+      const changes: Partial<OutletFields> = {};
+      if (outlet.name !== fields.name) changes.name = fields.name;
+      if (outlet.displayNameQris !== fields.displayNameQris) changes.displayNameQris = fields.displayNameQris;
+      if (outlet.address !== fields.address) changes.address = fields.address;
+      if (outlet.cityCode !== city) changes.cityCode = city;
+      if (location && (outlet.location?.lat !== location.lat || outlet.location?.lng !== location.lng)) changes.location = location;
+      if (!Object.keys(changes).length) {
+        setError({ message: "Belum ada data yang berubah." });
+        return;
+      }
+      const send = () => void request({ type: "UPDATE", outletId: outlet.id, data: changes });
+      if (changes.cityCode || changes.displayNameQris) {
+        Alert.alert("Cetak ulang QRIS", "QRIS yang sudah tercetak masih bisa dibayar. Nama atau kota lama tetap tampil di aplikasi pembayar. Cetak ulang setelah perubahan selesai.", [
+          { text: "Batal", style: "cancel" }, { text: "Lanjutkan", onPress: send },
+        ]);
+      } else send();
+      return;
+    }
+    if (!outlet) return;
+    if (mode === "CHANGE_ACCOUNT") {
+      void request({ type: mode, outletId: outlet.id, data: { settlementAccountId: accountId } });
+    } else {
+      void request({ type: mode, outletId: outlet.id });
+    }
+  }
+
+  if (pending) return <OutletOtp initial={pending} onCancel={() => setPending(undefined)}
+    onConflict={onConflict} onDone={(updated) => {
+      useOutletStore.getState().invalidate();
+      Alert.alert("Perubahan tersimpan");
+      if (outlet && router.canGoBack()) router.back();
+      else router.replace({ pathname: "/outlets/[id]", params: { id: updated.id } });
+    }} />;
+
+  return (
+    <Screen title={titles[mode]} back>
+      {conflict ? <Notice tone="err">{conflict}</Notice> : null}
+      {error && !error.field ? <Notice tone="err">{error.message}</Notice> : null}
+      {error?.pending && outlet ? <>
+        <Button title="Lihat pembayaran menunggu" variant="outline" onPress={() => {
+          useOutletStore.getState().select(outlet.id);
+          router.push({ pathname: "/transactions", params: { status: "PENDING" } });
+        }} />
+        <Button title="Lihat order menunggu" variant="outline" onPress={() => {
+          useOutletStore.getState().select(outlet.id);
+          router.push({ pathname: "/pos/orders", params: { status: "PENDING" } });
+        }} />
+      </> : null}
+      {!editFields && outlet ? <AppText variant="h2">{outlet.name}</AppText> : null}
+      {editFields ? <>
+        <TextField label="Nama outlet" value={name} onChangeText={setName} maxLength={40} error={error?.field === "name" ? error.message : undefined} />
+        <TextField label="Nama tampilan QRIS" value={qrisName} onChangeText={setQrisName} maxLength={25} />
+        <TextField label="Alamat" value={address} onChangeText={setAddress} maxLength={500} multiline />
+        <SelectField label="Kota/kabupaten" value={city} onChange={setCity}
+          options={cities.map(({ code, name }) => ({ value: code, label: name }))} />
+        <Button title={location ? "Ubah titik lokasi" : "Pilih titik lokasi"} variant="outline" onPress={() => setMapOpen(true)} />
+        {location ? <AppText variant="caption">{location.lat.toFixed(5)}, {location.lng.toFixed(5)}</AppText> : null}
+      </> : null}
+      {mapOpen ? <LocationPicker value={location} onClose={() => setMapOpen(false)}
+        onConfirm={(point) => { setLocation(point); setMapOpen(false); }} /> : null}
+      {pickAccount ? <>
+        {mode === "CHANGE_ACCOUNT" ? <Notice tone="info">Dana yang belum dicairkan akan masuk ke rekening baru pada jadwal berikutnya.</Notice> : null}
+        <SelectField label="Rekening pencairan" value={accountId} onChange={setAccountId}
+          error={error?.field === "account" ? error.message : undefined}
+          options={accounts.map(({ id, holderName, accountNumberMasked }) => ({ value: id, label: `${accountNumberMasked} · ${holderName}` }))} />
+        {!accounts.length ? <Notice tone="info">Belum ada rekening aktif yang dapat dipilih.</Notice> : null}
+      </> : null}
+      {mode === "DEACTIVATE" ? <Notice tone="info">QRIS statis tetap menerima pembayaran. Kasir tidak dapat bertransaksi di outlet ini.</Notice> : null}
+      <Button title="Kirim OTP" disabled={busy || (pickAccount && (!accounts.length || (mode === "CHANGE_ACCOUNT" && accountId === outlet?.settlementAccount?.id)))}
+        onPress={submit} />
+    </Screen>
+  );
+}

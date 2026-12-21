@@ -1,4 +1,4 @@
-# Tambah akun & rekening nasabah simulasi
+# Tambah rekening untuk nasabah
 
 ## OpenAPI Specification
 
@@ -9,24 +9,32 @@ info:
   description: ''
   version: 1.0.0
 paths:
-  /backoffice/sim-accounts:
+  /backoffice/nasabah/{userId}/accounts:
     post:
-      summary: Tambah akun & rekening nasabah simulasi
+      summary: Tambah rekening untuk nasabah
       deprecated: false
       description: >-
-        Membuat akun NASABAH + rekening simulasi seolah-olah nasabah sudah punya
-        rekening BNI (SIM-01). Nomor rekening dibuat otomatis bila kosong. Saldo
-        awal > 0 dicatat sebagai mutasi OPENING_BALANCE. Hanya SUPER_ADMIN.
-      operationId: createSimAccount
+        Rekening baru untuk nasabah yang sudah ada (SIM-06): langsung ACTIVE,
+        nama pemegang = nama nasabah, tanpa batas jumlah. Bisa dipilih OWNER
+        ber-NIK sama sebagai rekening outlet (OUT-05). Hanya SUPER_ADMIN.
+      operationId: createNasabahAccount
       tags:
         - Backoffice
         - Backoffice
-      parameters: []
+      parameters:
+        - name: userId
+          in: path
+          description: ID akun NASABAH (UUID).
+          required: true
+          example: ''
+          schema:
+            type: string
+            format: uuid
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SimAccountCreateRequest'
+              $ref: '#/components/schemas/NasabahAccountCreateRequest'
       responses:
         '201':
           description: Rekening dibuat.
@@ -103,6 +111,23 @@ paths:
               schema:
                 type: string
           x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
         '409':
           description: >-
             409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
@@ -165,66 +190,41 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: yl6_Q-OHrQDNLRwf7GSn6
+              - id: TA-k6uOzSJKv1E_sNJqXz
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: yl6_Q-OHrQDNLRwf7GSn6
+              id: TA-k6uOzSJKv1E_sNJqXz
             scopes:
-              yl6_Q-OHrQDNLRwf7GSn6:
+              TA-k6uOzSJKv1E_sNJqXz:
                 bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
-      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534874-run
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48578212-run
 components:
   schemas:
-    SimAccountCreateRequest:
+    NasabahAccountCreateRequest:
       type: object
-      required:
-        - name
-        - username
-        - password
+      description: >-
+        Tambah rekening untuk nasabah yang sudah ada (SIM-06). Nama pemegang
+        mengikuti nama nasabah.
       additionalProperties: false
       properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-          description: Nama nasabah sekaligus nama pemegang rekening (BC-03).
-        username:
-          type: string
-          pattern: ^[a-z0-9._]{4,50}$
-          description: >-
-            Unik global (dibandingkan dengan username kasir juga). Huruf kecil,
-            angka, titik, garis bawah.
-        password:
-          type: string
-          minLength: 8
-          maxLength: 128
-          description: Password awal; huruf + angka. Wajib diganti saat login pertama.
         accountNumber:
           type: string
           pattern: ^[0-9]{10}$
-          description: Opsional; 10 digit. Kosong = dibuat otomatis.
-        phone:
-          type: string
-          pattern: ^08[0-9]{8,13}$
           description: >-
-            Nomor HP yang terdaftar di rekening (format 08…), dicocokkan saat
-            cek rekening sebelum registrasi (ONB-13). Disarankan diisi.
+            Opsional; kosong = dibuat otomatis. Unik (409
+            ACCOUNT_NUMBER_ALREADY_USED).
         initialBalance:
           type: integer
           minimum: 0
           maximum: 1000000000000
           default: 0
-          description: Saldo awal (dicatat sebagai mutasi OPENING_BALANCE).
+          description: Saldo awal (mutasi OPENING_BALANCE).
       x-apidog-orders:
-        - name
-        - username
-        - password
         - accountNumber
-        - phone
         - initialBalance
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
@@ -259,6 +259,18 @@ components:
           type: string
           description: Nomor HP terdaftar di rekening (ONB-13).
           nullable: true
+        nik:
+          type: string
+          description: >-
+            NIK KTP nasabah, selalu termasking (BC-32). null = rekening lama
+            tanpa data KTP.
+          examples:
+            - 3201********0001
+          nullable: true
+        address:
+          type: string
+          description: Alamat sesuai KTP nasabah (SIM-01).
+          nullable: true
         balance:
           type: integer
         status:
@@ -269,6 +281,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/SimAccountMerchantRef'
             - type: 'null'
+        usedBy:
+          type: array
+          description: Outlet yang memakai rekening ini (SIM-02 v2.2).
+          items:
+            $ref: '#/components/schemas/SimAccountOutletUsage'
         lastLoginAt:
           type: string
           format: date-time
@@ -286,13 +303,37 @@ components:
         - holderName
         - username
         - phone
+        - nik
+        - address
         - balance
         - status
         - mustChangePassword
         - merchant
+        - usedBy
         - lastLoginAt
         - createdAt
         - updatedAt
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SimAccountOutletUsage:
+      type: object
+      required:
+        - merchantName
+        - outletName
+        - outletCode
+      properties:
+        merchantName:
+          type: string
+        outletName:
+          type: string
+        outletCode:
+          type: string
+          examples:
+            - k7q2-01
+      x-apidog-orders:
+        - merchantName
+        - outletName
+        - outletCode
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     SimAccountMerchantRef:
@@ -332,7 +373,8 @@ components:
       type: string
       description: >-
         Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
-        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+        onboarding dan tidak menerima settlement; login nasabah tidak
+        terpengaruh (SIM-03 v2.2).
       enum:
         - ACTIVE
         - INACTIVE
@@ -463,18 +505,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -483,7 +530,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -527,6 +575,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -544,6 +593,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -599,6 +657,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

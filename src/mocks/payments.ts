@@ -1,5 +1,7 @@
 import { rupiah, wibDay } from "@/lib/format";
-import type { Payment } from "@/types";
+import type { OutletRef, Payment } from "@/types";
+import { ApiError } from "@/services/http";
+import { getMockOutlet, outletRef, requireActiveMockOutlet } from "./outlet-state";
 import { buildPayments, OUTLETS } from "./fixtures";
 import { announceDemoPayment, bannerDemoPayment } from "@/services/payment-voice";
 import type { PaymentDetail, PaymentService, Source } from "@/services/payments";
@@ -8,7 +10,8 @@ import { mockActor, type MockActor } from "./session";
 
 const pageSize = 20;
 const sourceMap = { STATIC_QR: "STATIC_QRIS", DYNAMIC_MANUAL: "TERIMA_PEMBAYARAN", POS: "POS" } satisfies Record<string, Source>;
-const dynamic = new Map<string, PaymentDetail & { expires: number; creator?: Pick<MockActor, "id" | "role"> }>();
+const refunded = new Map<string, string>();
+const generated = new Map<string, PaymentDetail & { expires?: number; creator?: Pick<MockActor, "id" | "role"> }>();
 const toPaymentSource = { STATIC_QRIS: "STATIC_QR", TERIMA_PEMBAYARAN: "DYNAMIC_MANUAL", POS: "POS" } as const;
 
 /** Demo MDR estimate: micro-business tariff, 0% up to Rp500.000, otherwise 0,3% (QR-08). */
@@ -21,14 +24,16 @@ function withMdr(item: PaymentDetail): PaymentDetail {
 const fixtures = buildPayments();
 const seed = fixtures.map<PaymentDetail>((item) => ({
   ...item,
+  outlet: OUTLETS.find((outlet) => outlet.id === item.outletId) ?? null,
+  completedAt: item.status === "SUCCESS" ? item.createdAt : null,
   source: sourceMap[item.source],
   method: "QRIS",
 }));
 
 function detail(id: string): PaymentDetail {
-  const entry = dynamic.get(id);
+  const entry = generated.get(id);
   if (entry) {
-    if (entry.status === "PENDING" && Date.now() >= entry.expires) entry.status = "EXPIRED";
+    if (entry.status === "PENDING" && entry.expires != null && Date.now() >= entry.expires) entry.status = "EXPIRED";
     const { expires: _expires, creator: _creator, ...detail } = entry;
     return withMdr(detail);
   }
@@ -38,7 +43,7 @@ function detail(id: string): PaymentDetail {
 }
 
 export function mockHomePayments(): Payment[] {
-  const paid = Array.from(dynamic.values())
+  const paid = Array.from(generated.values())
     .filter((item) => item.status === "SUCCESS")
     .map<Payment>((item) => ({
       id: item.id,
@@ -47,34 +52,55 @@ export function mockHomePayments(): Payment[] {
       createdAt: item.createdAt,
       paidAt: item.completedAt ?? undefined,
       source: toPaymentSource[item.source],
-      outletId: OUTLETS[0].id,
+      outletId: item.outlet?.id ?? "",
+      outlet: item.outlet,
       payer: null,
     }));
-  return [...fixtures, ...paid].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
+  return [...fixtures.map((item) => ({ ...item, outlet: outletRef(getMockOutlet(item.outletId)) })), ...paid].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
 }
 
 export function simulateMockPayment(id: string) {
-  const item = dynamic.get(id);
+  const item = generated.get(id);
   if (!item || detail(id).status !== "PENDING") return;
   item.status = "SUCCESS";
   item.completedAt = new Date().toISOString();
+  notifyMockPayment(item);
+}
+
+export function simulateMockStaticPayment(outletId: string, amount: number) {
+  const outlet = outletRef(getMockOutlet(outletId));
+  const now = new Date().toISOString();
+  const item: PaymentDetail = {
+    id: `static-${Date.now()}-${generated.size}`,
+    outlet, amount, source: "STATIC_QRIS", method: "QRIS", status: "SUCCESS",
+    createdAt: now, completedAt: now,
+  };
+  generated.set(item.id, item);
+  notifyMockPayment(item);
+}
+
+const paymentLabels = { STATIC_QRIS: "QRIS Statis", TERIMA_PEMBAYARAN: "QRIS Dinamis", POS: "Kasir (POS)" } as const;
+
+function notifyMockPayment(item: PaymentDetail) {
+  const source = paymentLabels[item.source];
+  const description = item.outlet ? `${source} · ${item.outlet.name}` : source;
   pushMockNotification({
     type: "PAYMENT_RECEIVED",
     title: "Pembayaran QRIS diterima",
-    body: `${rupiah(item.amount)} dari ${item.source === "POS" ? "Kasir (POS)" : "QRIS Dinamis"}.`,
-    link: `/payments/${id}`,
+    body: `${rupiah(item.amount)} · ${description}`,
+    link: `/payments/${item.id}`,
   });
-  announceDemoPayment(item.amount, mockActor().role === "OWNER" ? OUTLETS[0].id : undefined);
-  bannerDemoPayment(item.amount, item.source === "POS" ? "Kasir (POS)" : "QRIS Dinamis", item.completedAt);
+  announceDemoPayment(item.amount, item.outlet?.id);
+  bannerDemoPayment(item.amount, description, item.completedAt ?? item.createdAt);
 }
 
 /** QR for a POS checkout; the order reads the payment status back (POS-04). */
-export function registerMockPosPayment(orderId: string, amount: number) {
+export function registerMockPosPayment(orderId: string, amount: number, outlet: OutletRef) {
   const now = Date.now();
-  const paymentId = `pos-${now}-${dynamic.size}`;
+  const paymentId = `pos-${now}-${generated.size}`;
   const expires = now + 900_000;
-  dynamic.set(paymentId, {
-    id: paymentId, amount, expires, orderId, createdAt: new Date(now).toISOString(),
+  generated.set(paymentId, {
+    id: paymentId, amount, expires, outlet, orderId, createdAt: new Date(now).toISOString(),
     source: "POS", method: "QRIS", status: "PENDING",
   });
   return { paymentId, qrString: `WONDR-MERCHANT-DEMO:${paymentId}:${amount}`, validityPeriod: new Date(expires).toISOString() };
@@ -83,55 +109,57 @@ export function registerMockPosPayment(orderId: string, amount: number) {
 export const mockPaymentStatus = (id: string) => detail(id).status;
 
 export function cancelMockPayment(id: string) {
-  const item = dynamic.get(id);
+  const item = generated.get(id);
   if (item && detail(id).status === "PENDING") item.status = "CANCELLED";
 }
 
 export const mockSuccessPayments = () =>
-  [...seed, ...Array.from(dynamic.keys()).map(detail)].filter((item) => item.status === "SUCCESS");
+  [...seed, ...Array.from(generated.keys()).map(detail)].filter((item) => item.status === "SUCCESS");
 
-export function mockManualPaymentsToday(date: string) {
+export function mockManualPaymentsToday(date: string, outletId?: string) {
   const actor = mockActor();
-  return Array.from(dynamic.values()).filter((item) =>
+  return Array.from(generated.values()).filter((item) =>
     item.status === "SUCCESS" && item.source === "TERIMA_PEMBAYARAN"
+    && (!outletId || item.outlet?.id === outletId)
     && item.creator?.role === actor.role && item.creator.id === actor.id
     && wibDay(new Date(item.createdAt)) === date);
 }
 
 export const mockPayments: PaymentService = {
   limits: async () => ({ min: 1, max: 10_000_000 }),
-  staticQr: async () => ({
-    merchantName: OUTLETS[0].name,
-    nmid: "DEMO",
-    qrString: "WONDR-MERCHANT-DEMO-STATIC",
-  }),
-  async create(amount) {
+  staticQr: async (id) => {
+    const outlet = getMockOutlet(id);
+    return { merchantName: "Kopi Senja", displayNameQris: outlet.displayNameQris, nmid: outlet.nmid, qrString: outlet.qrString, outlet: outletRef(outlet) };
+  },
+  async create(amount, _note, outletId) {
+    if (!Number.isInteger(amount) || amount < 1 || amount > 10_000_000) throw new ApiError(422, "Nominal QRIS tidak valid.");
+    const outlet = outletRef(requireActiveMockOutlet(outletId));
     const now = Date.now();
-    const paymentId = `demo-${now}-${dynamic.size}`;
+    const paymentId = `demo-${now}-${generated.size}`;
     const expires = now + 900_000;
-    dynamic.set(paymentId, {
-      id: paymentId, amount, expires, createdAt: new Date(now).toISOString(),
+    generated.set(paymentId, {
+      id: paymentId, amount, expires, outlet, createdAt: new Date(now).toISOString(),
       source: "TERIMA_PEMBAYARAN", method: "QRIS", status: "PENDING", creator: mockActor(),
     });
     return {
-      paymentId, amount, status: "PENDING",
+      paymentId, outlet, amount, status: "PENDING",
       qrString: `WONDR-MERCHANT-DEMO:${paymentId}:${amount}`,
       validityPeriod: new Date(expires).toISOString(),
     };
   },
   async cancel(id) {
-    const item = dynamic.get(id);
+    const item = generated.get(id);
     if (!item || detail(id).status !== "PENDING") throw new Error("Pembayaran sudah tidak bisa dibatalkan.");
     item.status = "CANCELLED";
     return detail(id);
   },
   detail: async (id) => detail(id),
   inquiry: async (id) => ({ status: detail(id).status }),
-  async list({ page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS" }) {
-    const items = [...seed, ...Array.from(dynamic.keys()).map(detail)]
+  async list({ outletId, page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS" }) {
+    const items = [...seed, ...Array.from(generated.keys()).map(detail)]
       .filter((item) => {
         const day = wibDay(new Date(item.createdAt));
-        return item.method === "QRIS" && item.status === status && (!source || item.source === source) &&
+        return (!outletId || item.outlet?.id === outletId) && item.method === "QRIS" && item.status === status && (!source || item.source === source) &&
           (!dateFrom || day >= dateFrom) && (!dateTo || day <= dateTo);
       })
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
@@ -141,3 +169,18 @@ export const mockPayments: PaymentService = {
     };
   },
 };
+
+export function mockOutletHasPendingPayments(id: string) {
+  return [...generated.keys()].some((paymentId) => {
+    const payment = detail(paymentId);
+    return payment.outlet?.id === id && payment.status === "PENDING";
+  });
+}
+
+export function recordMockPaymentRefund(id: string, at: string) {
+  refunded.set(id, at);
+}
+
+export function mockPaymentRefundedAt(id: string) {
+  return refunded.get(id);
+}

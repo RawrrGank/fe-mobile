@@ -1,10 +1,9 @@
-import { Image } from "expo-image";
-import * as ImagePicker from "expo-image-picker";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { StockBadge } from "@/components/pos/stock-badge";
+import { pickProductPhoto, ProductPhotos } from "@/components/pos";
 import {
   AppText, Badge, BottomSheet, Button, Card, ErrorView, Icon, InfoRow, LoadingView, PagedFooter, Screen, TextField,
 } from "@/components/ui";
@@ -12,7 +11,7 @@ import { usePagedList } from "@/hooks/use-paged-list";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { dateTime, onlyDigits, rupiah } from "@/lib/format";
 import {
-  MAX_PRODUCT_IMAGE_BYTES, MAX_PRODUCT_IMAGES, pos, stockMoveLabel, type Category, type Product, type StockMove,
+  pos, stockMoveLabel, type Category, type Product, type StockMove,
 } from "@/services/pos";
 import { colors, fonts, radius } from "@/theme";
 
@@ -89,25 +88,13 @@ export default function ProductDetail() {
       },
     ]);
 
-  const addPhoto = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return Alert.alert("Izin dibutuhkan", "Izinkan akses galeri untuk memilih foto produk.");
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6, exif: false });
-    const asset = result.canceled ? null : result.assets[0];
-    if (!asset) return;
-    if (asset.fileSize && asset.fileSize > MAX_PRODUCT_IMAGE_BYTES) {
-      return Alert.alert("Foto terlalu besar", "Ukuran foto produk maksimal 2 MB.");
-    }
-    await run(async () => {
-      const image = await pos.uploadImage(id, {
-        uri: asset.uri,
-        fileName: asset.fileName ?? "produk.jpg",
-        sizeBytes: asset.fileSize ?? 0,
-        mimeType: asset.mimeType ?? undefined,
-      });
+  const addPhoto = () =>
+    run(async () => {
+      const photo = await pickProductPhoto();
+      if (!photo) return;
+      const image = await pos.uploadImage(id, photo);
       setProduct((current) => current && { ...current, images: [...(current.images ?? []), image] });
     }, "Gagal mengunggah foto");
-  };
 
   const removePhoto = (imageId: string) =>
     run(async () => {
@@ -175,25 +162,7 @@ export default function ProductDetail() {
         <InfoRow label="Batas stok menipis" value={product.minStockThreshold == null ? "—" : String(product.minStockThreshold)} last />
       </Card>
 
-      <View style={{ gap: 8 }}>
-        <AppText variant="h2">Foto ({images.length}/{MAX_PRODUCT_IMAGES})</AppText>
-        <View style={styles.photos}>
-          {images.map((image) => (
-            <View key={image.id} style={styles.photo}>
-              <Image source={{ uri: image.url }} style={StyleSheet.absoluteFill} contentFit="cover" />
-              <Pressable onPress={() => void removePhoto(image.id)} style={styles.photoX} accessibilityRole="button" accessibilityLabel="Hapus foto">
-                <Icon name="x" size={14} color={colors.white} />
-              </Pressable>
-            </View>
-          ))}
-          {images.length < MAX_PRODUCT_IMAGES ? (
-            <Pressable onPress={() => void addPhoto()} disabled={busy} style={[styles.photo, styles.photoAdd]} accessibilityRole="button" accessibilityLabel="Tambah foto">
-              <Icon name="cam" size={22} color={colors.muted} />
-              <AppText variant="caption" color={colors.muted}>Maks 2 MB</AppText>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
+      <ProductPhotos images={images} disabled={busy} onAdd={() => void addPhoto()} onRemove={(imageId) => void removePhoto(imageId)} />
 
       <View style={styles.stockCard}>
         <View style={{ flex: 1 }}>
@@ -218,8 +187,10 @@ export default function ProductDetail() {
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="bodyStrong">{stockMoveLabel[move.type]}</AppText>
                 <AppText variant="caption" color={colors.muted}>
-                  {[dateTime(move.createdAt), move.actor, move.orderId ? `Order ${move.orderId.slice(0, 8)}` : null].filter(Boolean).join(" · ")}
+                  {[dateTime(move.createdAt), move.actor, move.outlet?.name, move.orderId ? `Order ${move.orderId.slice(0, 8)}` : null].filter(Boolean).join(" · ")}
                 </AppText>
+                {move.orderId && !move.outlet ? <Button title="Lihat order dan outlet" variant="link" size="sm"
+                  onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: move.orderId! } })} /> : null}
                 {move.note ? <AppText variant="caption">“{move.note}”</AppText> : null}
               </View>
               <View style={{ alignItems: "flex-end" }}>
@@ -264,10 +235,6 @@ export default function ProductDetail() {
 
 const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  photos: { flexDirection: "row", gap: 10 },
-  photo: { width: 88, height: 88, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surface },
-  photoAdd: { alignItems: "center", justifyContent: "center", gap: 4, borderWidth: 1, borderStyle: "dashed", borderColor: colors.border },
-  photoX: { position: "absolute", top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.overlay, alignItems: "center", justifyContent: "center" },
   stockCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14 },
   move: { flexDirection: "row", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
 });

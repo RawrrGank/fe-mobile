@@ -13,30 +13,25 @@ components:
   schemas:
     SimAccountUpdateRequest:
       type: object
-      minProperties: 1
+      description: >-
+        v2.2 (BREAKING untuk fe-backoffice): hanya status REKENING (SIM-03).
+        Data diri (nama, NIK, alamat, HP) dan status login pindah ke `PATCH
+        /backoffice/nasabah/{userId}` (`NasabahUpdateRequest`).
+      required:
+        - status
       additionalProperties: false
       properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-          description: Hanya bila rekening belum dipakai merchant (SIM-03).
-        phone:
-          type: string
-          pattern: ^08[0-9]{8,13}$
-          description: Ubah nomor HP terdaftar (ONB-13).
         status:
           $ref: '#/components/schemas/SimAccountStatus'
       x-apidog-orders:
-        - name
-        - phone
         - status
       x-apidog-folder: ''
     SimAccountStatus:
       type: string
       description: >-
         Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
-        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+        onboarding dan tidak menerima settlement; login nasabah tidak
+        terpengaruh (SIM-03 v2.2).
       enum:
         - ACTIVE
         - INACTIVE
@@ -45,6 +40,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

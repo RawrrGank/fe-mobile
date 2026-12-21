@@ -1,7 +1,9 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 
+import { OutletFilter } from "@/components/outlets";
+import { useOutletStore } from "@/store/outlet-store";
 import { AppText, Button, EmptyState, Screen, SelectField } from "@/components/ui";
 import { RANGE_OPTIONS, wibRange, type RangeKey } from "@/lib/date-range";
 import { dateLong, rupiah, wibDay } from "@/lib/format";
@@ -10,7 +12,9 @@ import { colors } from "@/theme";
 
 export default function Transactions() {
   const [source, setSource] = useState<Source>();
-  const [status, setStatus] = useState<Status>("SUCCESS");
+  const { status: initialStatus } = useLocalSearchParams<{ status?: string }>();
+  const [status, setStatus] = useState<Status>(initialStatus === "PENDING" ? "PENDING" : "SUCCESS");
+  const outletId = useOutletStore((state) => state.selectedOutletId);
   const [period, setPeriod] = useState<RangeKey | "all">("all");
   const [today, setToday] = useState(() => wibDay(new Date()));
   useEffect(() => {
@@ -45,12 +49,13 @@ export default function Transactions() {
             onChange={(value) => { setToday(wibDay(new Date())); setPeriod(value as RangeKey | "all"); }} />
         </View>
       </View>
-      <TransactionList key={`${source}:${status}:${dateFrom}:${dateTo}`} source={source} status={status} dateFrom={dateFrom} dateTo={dateTo} />
+      <OutletFilter />
+      <TransactionList outletId={outletId} key={`${outletId}:${source}:${status}:${dateFrom}:${dateTo}`} source={source} status={status} dateFrom={dateFrom} dateTo={dateTo} />
     </Screen>
   );
 }
 
-function TransactionList({ source, status, dateFrom, dateTo }: { source?: Source; status: Status; dateFrom?: string; dateTo?: string }) {
+function TransactionList({ outletId, source, status, dateFrom, dateTo }: { outletId: string | null; source?: Source; status: Status; dateFrom?: string; dateTo?: string }) {
   const [items, setItems] = useState<PaymentDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -68,7 +73,7 @@ function TransactionList({ source, status, dateFrom, dateTo }: { source?: Source
     setLoading(true);
     setError("");
     try {
-      const result = await payments.list({ page: next, dateFrom, dateTo, status, source });
+      const result = await payments.list({ outletId, page: next, dateFrom, dateTo, status, source });
       if (id !== pending.id) return;
       setItems((current) => {
         const merged = new Map((next === 1 ? [] : current).map((item) => [item.id, item]));
@@ -85,7 +90,7 @@ function TransactionList({ source, status, dateFrom, dateTo }: { source?: Source
         setLoading(false);
       }
     }
-  }, [dateFrom, dateTo, status, source]);
+  }, [dateFrom, dateTo, status, source, outletId]);
 
   useEffect(() => {
     const pending = request.current;
@@ -112,7 +117,7 @@ function TransactionList({ source, status, dateFrom, dateTo }: { source?: Source
           })}>
           <View style={{ flex: 1 }}>
             <AppText variant="bodyStrong">{sourceLabel[item.source]}</AppText>
-            <AppText variant="caption" color={colors.muted}>{dateLong(item.createdAt, "Asia/Jakarta")} · {statusLabel[item.status]}</AppText>
+            <AppText variant="caption" color={colors.muted}>{item.outlet?.name ?? "—"} · {dateLong(item.createdAt, "Asia/Jakarta")} · {statusLabel[item.status]}</AppText>
           </View>
           <AppText variant="bodyStrong">{rupiah(item.amount)}</AppText>
         </Pressable>

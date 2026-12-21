@@ -1,6 +1,7 @@
 import { mockAccount } from "@/mocks/account";
 import { withSession } from "@/store/session-store";
 import { data, useMock } from "./http";
+import { outletQuery } from "./outlets";
 
 export type MerchantProfile = {
   id: string;
@@ -21,6 +22,7 @@ export type MerchantProfile = {
 export type DailyRevenue = { date?: string; total?: number; count?: number };
 export type Revenue = {
   todayTotal?: number;
+  todayCount?: number;
   last7DaysTotal?: number;
   last30DaysTotal?: number;
   transactionCount?: number;
@@ -31,13 +33,13 @@ export type Revenue = {
 export type AccountService = {
   merchant: () => Promise<MerchantProfile>;
   /** SUCCESS QRIS payments only (BC-40, ANL-05). */
-  revenue: () => Promise<Revenue>;
+  revenue: (outletId?: string | null) => Promise<Revenue>;
 };
 
 const real: AccountService = {
   merchant: () => withSession((token) => data("/merchant", { token })),
   // TODO(BE): konfirmasi panjang `daily` (7 atau 30 hari) dan batas hari WIB.
-  revenue: () => withSession((token) => data("/analytics/revenue", { token })),
+  revenue: (outletId) => withSession((token) => data(`/analytics/revenue${outletQuery(outletId)}`, { token })),
 };
 
 export const account = useMock ? mockAccount : real;

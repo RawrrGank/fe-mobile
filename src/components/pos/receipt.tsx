@@ -12,6 +12,8 @@ const wib = (iso: string) =>
 export function receiptText(order: Order, merchantName?: string) {
   const lines = [
     merchantName ?? "wondr merchant",
+    order.outlet?.name,
+    order.outletAddress,
     order.orderNumber,
     wib(order.completedAt ?? order.createdAt),
     order.cashierName ? `Kasir: ${order.cashierName}` : null,
@@ -29,7 +31,7 @@ export function receiptText(order: Order, merchantName?: string) {
     "",
     "Terima kasih!",
   ];
-  return lines.filter((line) => line !== null).join("\n");
+  return lines.filter((line) => line != null).join("\n");
 }
 
 /** Struk digital (POS-06): merchant, nomor transaksi, kasir, item, total, metode, tunai/kembalian, waktu. */
@@ -38,6 +40,8 @@ export function Receipt({ order, merchantName }: { order: Order; merchantName?: 
     <View style={styles.paper} accessibilityLabel="Struk">
       <View style={{ alignItems: "center", gap: 2 }}>
         {merchantName ? <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }}>{merchantName}</AppText> : null}
+        <AppText weight="semibold">{order.outlet?.name ?? "—"}</AppText>
+        {order.outletAddress ? <AppText variant="caption">{order.outletAddress}</AppText> : null}
         <AppText variant="caption" color={colors.muted}>{order.orderNumber}</AppText>
         <AppText variant="caption" color={colors.muted}>{wib(order.completedAt ?? order.createdAt)}</AppText>
         {order.cashierName ? <AppText variant="caption" color={colors.muted}>Kasir: {order.cashierName}</AppText> : null}

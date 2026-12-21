@@ -2,7 +2,27 @@
 
 **16 Desember 2026 · Workspace M0–M9 terhadap PRD v2.2 dan kontrak Apidog 15 Desember.**
 
-> **Catatan 21 Des 2026 (PRD v2.3):** BC-51 direvisi menjadi stok per outlet, dan ditambahkan PRD-10 serta POS-18. Audit di bawah tetap memotret kondisi 16 Desember. Nomor baris `(Lxxx)` merujuk PRD v2.2, jadi sudah bergeser di PRD v2.3. Rencana penyesuaian ada di [handoff stok per outlet](stock-per-outlet-handoff.md) (M11).
+> **Catatan 21 Des 2026 (PRD v2.3):** BC-51 direvisi menjadi stok per outlet, dan ditambahkan PRD-10 serta POS-18. Audit di bawah tetap memotret kondisi 16–17 Desember. Nomor baris `(Lxxx)` merujuk PRD v2.2, jadi sudah bergeser di PRD v2.3. Rencana penyesuaian ada di [handoff stok per outlet](stock-per-outlet-handoff.md) (M11).
+
+## Pemeriksaan ulang untuk M10 · 17 Desember 2026
+
+Baseline `8c6edd1`. Working tree bersih saat pemeriksaan dan HEAD `main` di GitHub cocok dengan baseline. Acuan berurutan adalah [PRD v2.2](PRD%20-%20wondr%20Merchant.md), [ekspor Apidog 17 Desember](apidog/README.md), [Handoff Multi Outlet](multi-outlet-handoff.md), [Handoff Settlement](settlement-handoff.md), dan [implementation plan M10](IMPLEMENTATION_PLAN.md). `docs/wondr_merchant_api_full.md` adalah jalur historis. Ekspor penggantinya ada di [apidog/wondr-merchant-api.md](apidog/wondr-merchant-api.md). Checkout OpenAPI repo backend yang dirujuk handoff tidak tersedia di workspace ini.
+
+| Status awal | Temuan dan pembaruan | Lokasi |
+| --- | --- | --- |
+| Sudah sesuai | ONB-12/13, draft, revisi, peta onboarding, dan integrasi settlement satu merchant sudah ada. Handoff Settlement dan temuan lama tentang koordinat ketik saja mendeskripsikan baseline terdahulu. | [Onboarding](../src/services/onboarding.ts), [alamat](../src/app/onboarding/address.tsx), [settlement](../src/services/settlements.ts) |
+| Kurang | OUT-02–08 dan NOTIF-07 ditangani dengan daftar, detail, form, rekening eligible, OTP, riwayat, dan tautan notifikasi. | [Outlet](../src/app/%28main%29/outlets/index.tsx), [adapter](../src/services/outlets.ts), [notifikasi](../src/services/notifications.ts) |
+| Kurang | HOME-01, ANL-05, OUT-09, STL-04 dan NOTIF-06 ditangani dengan filter bersama, agregat hari WIB dari API, atribusi outlet, riwayat/tujuan per outlet dan tautan ke daftar settlement. | [Home](../src/app/%28main%29/home.tsx), [Mutasi](../src/app/%28main%29/transactions/index.tsx), [Settlement](../src/app/%28main%29/settlements/index.tsx), [laporan POS](../src/app/%28main%29/pos/reports.tsx) |
+| Kurang | QR-02/09, WEB-03, AUTH-08 dan CSH-04 ditangani dengan pilihan outlet yang sesuai, kode outlet tersimpan, checkout OWNER dengan `outletId`, dan mutasi penempatan kasir. CASHIER memakai outlet dari sesi. | [QRIS](../src/components/payments/qris.tsx), [login](../src/app/%28auth%29/login.tsx), [checkout](../src/app/kasir/checkout.tsx), [kasir](../src/services/cashiers.ts) |
+| Kurang | Guard mutasi OWNER SUSPENDED, OTP registrasi demo, dan galat per field rekening onboarding diperbaiki. Polling status QR dipercepat; SLA produksi tetap perlu pengukuran. | [Guard](../src/store/session-store.ts), [OTP](../src/app/register/otp.tsx), [order](../src/app/kasir/order/%5Bid%5D.tsx) |
+| Menunggu backend | OUT-01 perlu backfill/fixture di lingkungan uji. Agregat Hari Ini CASHIER masih dihitung dari order. ONB-10 tidak punya transisi pengajuan ulang. FCM, SLA callback, perpindahan/kedaluwarsa sesi lintas perangkat dan pencairan rekening perlu diuji dengan akun staging. | [Ringkasan Kasir](../src/services/kasir-summary.ts), [status onboarding](../src/app/onboarding/status.tsx), [gap backend](backend-gaps.md) |
+| Butuh klarifikasi | AUTH-05 meminta sufiks username, tetapi API pembuatan kasir hanya menerima nama dan outlet. AUTH-06 belum punya aksi unlock terdokumentasi. Kontrak struk/stock history belum menjamin alamat historis CASHIER maupun label outlet. PM perlu mengesahkan urutan register/onboarding, konten dan versi legal, serta cakupan QR nominal CASHIER. | [Pembuatan kasir](../src/services/cashiers.ts), [struk](../src/services/orders.ts), [riwayat stok](../src/services/pos.ts), [gap backend](backend-gaps.md) |
+
+Kontrak Apidog terbaru menetapkan `outletCode` wajib bagi klien meski server masih menerima permintaan lama selama transisi. Mobile selalu mengirim kode. Handoff menyebut notifikasi settlement berisi ringkasan satu jadwal sehingga tautan dibuka ke daftar semua outlet. Pembacaan settlement terfilter memakai rekening snapshot dari hasil API dan ringkasan `byOutlet` untuk jadwal berikutnya. Aplikasi memuat daftar outlet dari `GET /outlets` selama kompatibilitas `GET /merchant.outlets` di setiap lingkungan belum diuji.
+
+Verifikasi M10 meliputi lint, typecheck, dan pemeriksaan diff. Smoke service lulus 7 kelompok mode mock dan 5 kelompok kontrak real dengan HTTP stub. UI Chrome viewport ponsel lulus 3 kelompok M10 (filter dan detail settlement FAILED, ganti rekening via OTP lalu QRIS, checkout dan struk per outlet) serta 4 skenario regresi login, Home, dan registrasi. Expo Go di Pixel 4 API 35 merender layar login. Uji alur setelah login belum selesai karena Expo Go kembali ke launcher saat otomasi berjalan; Android mencatat penghentian proses karena memori rendah. Backend menjawab `401` untuk `GET /outlets` tanpa token. End-to-end backend **Belum terverifikasi** karena tidak ada akun staging yang mencakup perubahan outlet, OTP, dan settlement.
+
+Bagian berikut menyimpan bukti audit 16 Desember dan nomor baris pada baseline saat itu.
 
 ## Kesimpulan kesiapan
 

@@ -1,6 +1,7 @@
 import type { Href } from "expo-router";
 
 import { mockNotifications } from "@/mocks/notifications";
+import { useOutletStore } from "@/store/outlet-store";
 import { withSession } from "@/store/session-store";
 import { data, http, useMock } from "./http";
 import type { Page } from "./pos";
@@ -14,6 +15,7 @@ export const notificationTypes = [
   "PAYMENT_RECEIVED",
   "LOW_STOCK",
   "SETTLEMENT_SUCCESS",
+  "OUTLET_CHANGED",
 ] as const;
 
 export type NotificationType = typeof notificationTypes[number];
@@ -58,9 +60,12 @@ export function notificationTarget(item: Pick<AppNotification, "type" | "link">)
       const payment = id("/payments");
       return payment ? { pathname: "/transactions/[id]", params: { id: payment } } : "/transactions";
     }
-    case "SETTLEMENT_SUCCESS": {
-      const settlement = id("/settlements");
-      return settlement ? { pathname: "/settlements/[id]", params: { id: settlement } } : "/settlements";
+    case "SETTLEMENT_SUCCESS":
+      return { pathname: "/settlements", params: { scope: "all" } };
+    case "OUTLET_CHANGED": {
+      useOutletStore.getState().invalidate();
+      const outlet = id("/outlets");
+      return outlet ? { pathname: "/outlets/[id]", params: { id: outlet } } : "/outlets";
     }
     case "LOW_STOCK": {
       const product = id("/pos/products");

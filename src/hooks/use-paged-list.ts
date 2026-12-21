@@ -8,11 +8,12 @@ import type { Page } from "@/services/pos";
  */
 export function usePagedList<T>(load: (page: number) => Promise<Page<T>>, keyOf: (item: T) => string) {
   const [items, setItems] = useState<T[]>([]);
+  const [loadedFor, setLoadedFor] = useState<typeof load>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [hasNext, setHasNext] = useState(false);
   const [total, setTotal] = useState<number>();
-  const state = useRef({ id: 0, inFlight: false, page: 0, attempted: 1 });
+  const state = useRef({ id: 0, inFlight: false, page: 0, attempted: 1, load: undefined as typeof load | undefined });
 
   const fetchPage = useCallback(async (page: number) => {
     const current = state.current;
@@ -20,6 +21,14 @@ export function usePagedList<T>(load: (page: number) => Promise<Page<T>>, keyOf:
     current.inFlight = true;
     current.attempted = page;
     const id = ++current.id;
+    if (page === 1 && current.load !== load) {
+      current.load = load;
+      setLoadedFor(() => load);
+      setItems([]);
+      setHasNext(false);
+      setTotal(undefined);
+      current.page = 0;
+    }
     setLoading(true);
     setError("");
     try {
@@ -56,12 +65,12 @@ export function usePagedList<T>(load: (page: number) => Promise<Page<T>>, keyOf:
   }, [fetchPage]);
 
   return {
-    items,
+    items: loadedFor === load ? items : [],
     setItems,
-    loading,
-    error,
-    hasNext,
-    total,
+    loading: loadedFor !== load || loading,
+    error: loadedFor === load ? error : "",
+    hasNext: loadedFor === load && hasNext,
+    total: loadedFor === load ? total : undefined,
     refresh: useCallback(() => void fetchPage(1), [fetchPage]),
     loadMore: useCallback(() => {
       if (!state.current.inFlight) void fetchPage(state.current.page + 1);

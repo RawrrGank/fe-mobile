@@ -22,17 +22,20 @@ export class ApiError extends Error {
   }
 }
 
-export async function http<T>(path: string, options: {
+type RequestOptions = {
   method?: string;
   body?: object;
   token?: string;
   form?: FormData;
-} = {}): Promise<T> {
+  accept?: string;
+};
+
+async function request(path: string, options: RequestOptions) {
   const base = config?.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL;
   // TODO(BE): isi URL lingkungan backend melalui EXPO_PUBLIC_API_BASE_URL.
   if (typeof base !== "string" || !base.trim()) throw new Error("URL API belum dikonfigurasi.");
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: options.accept ?? "application/json" };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   if (options.body) headers["Content-Type"] = "application/json";
   const send = options.form ? expoFetch : fetch;
@@ -41,8 +44,8 @@ export async function http<T>(path: string, options: {
     headers,
     body: options.form ?? (options.body ? JSON.stringify(options.body) : undefined),
   });
-  const payload = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (!response.ok) {
+    const payload = await response.json().catch(() => undefined);
     const error = payload?.error;
     const retryAfter = response.headers.get("Retry-After");
     throw new ApiError(
@@ -54,6 +57,18 @@ export async function http<T>(path: string, options: {
       retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : undefined,
     );
   }
+  return response;
+}
+
+export async function binary(path: string, token: string, accept: string) {
+  const response = await request(path, { token, accept });
+  if (!response.headers.get("Content-Type")?.toLowerCase().startsWith(accept)) throw new Error("Format berkas tidak sesuai.");
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export async function http<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await request(path, options);
+  const payload = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (response.status !== 204 && payload === undefined) throw new Error("Respons API tidak valid.");
   return payload as T;
 }

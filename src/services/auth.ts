@@ -1,3 +1,4 @@
+import type { OutletRef } from "@/types";
 import { mockAuth } from "@/mocks/auth";
 import { data, http, useMock } from "./http";
 
@@ -17,6 +18,8 @@ export type Me = {
   email?: string | null;
   phone?: string | null;
   username?: string | null;
+  outletId?: string | null;
+  outlet?: OutletRef | null;
   merchantId?: string | null;
   isActive?: boolean;
   mustChangePassword?: boolean;
@@ -25,7 +28,7 @@ export type Me = {
 type Session = { user: Me; tokens: Tokens };
 export type AuthService = {
   login: (body: Credentials) => Promise<Session>;
-  cashierLogin: (body: { username: string; password: string }) => Promise<Session>;
+  cashierLogin: (body: { outletCode: string; username: string; password: string }) => Promise<Session>;
   refresh: (refreshToken: string) => Promise<Tokens>;
   logout: (tokens: Tokens) => Promise<void>;
   logoutAll: (token: string) => Promise<void>;

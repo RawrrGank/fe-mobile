@@ -17,6 +17,7 @@ const resetCodes = new Map<string, number>();
 export const DEMO_RESET_OTP = "123456";
 const RESET_WINDOW = 15 * 60_000;
 let ownerEmail = "rina@kopisenja.id";
+const registrationOtp = new Map<string, number>();
 const resendTimes = new Map<string, number[]>();
 
 function invalid(details: FieldError[]) {
@@ -45,8 +46,8 @@ export const mockAuth: AuthService = {
     ownerEmail = address;
     return { user: { role: "OWNER", name: MOCK_OWNER.name, email: address }, tokens };
   },
-  cashierLogin: async ({ username, password }) => {
-    const cashier = mockCashierLogin(username, password);
+  cashierLogin: async ({ username, password, outletCode }) => {
+    const cashier = mockCashierLogin(username, password, outletCode);
     return { user: { ...cashier, role: "CASHIER", email: null }, tokens };
   },
   refresh: async () => tokens,
@@ -120,10 +121,14 @@ export const mockAuth: AuthService = {
   },
   verifyOtp: async (email, otp) => {
     validateEmail(email);
-    // TODO(BE): mock menerima setiap kode 6 digit selama demo memakai OTP sebelum registrasi.
+    const address = email.trim().toLowerCase();
+    const expiry = registrationOtp.get(address);
+    if (!expiry || expiry <= Date.now()) throw new ApiError(422, "Kode OTP kedaluwarsa. Minta kode baru.", "OTP_EXPIRED");
     if (!/^\d{6}$/.test(otp)) {
       throw invalid([{ field: "otp", code: "INVALID_FORMAT", message: "OTP harus terdiri dari 6 digit." }]);
     }
+    if (otp !== "123456") throw new ApiError(422, "Kode OTP salah.", "OTP_INVALID");
+    registrationOtp.delete(address);
   },
   resendOtp: async (email) => {
     validateEmail(email);
@@ -132,5 +137,11 @@ export const mockAuth: AuthService = {
     const recent = (resendTimes.get(address) ?? []).filter((time) => now - time < 15 * 60_000);
     if (recent.length >= 3) throw new ApiError(429, "Batas kirim ulang OTP tercapai.", "OTP_RESEND_LIMIT");
     resendTimes.set(address, [...recent, now]);
+    registrationOtp.set(address, now + 300_000);
   },
 };
+
+/** The prototype requests its demo code before the account is created. */
+export function startMockRegistrationOtp(email: string) {
+  registrationOtp.set(email.trim().toLowerCase(), Date.now() + 300_000);
+}

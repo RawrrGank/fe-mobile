@@ -33,7 +33,7 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
                   <Icon name="qr" size={20} color={colors.subtle} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <AppText style={{ fontFamily: fonts.semibold, fontSize: 15 }}>Settlement QRIS</AppText>
+                  <AppText style={{ fontFamily: fonts.semibold, fontSize: 15 }}>{s.outlet?.name ?? "—"}</AppText>
                   <AppText variant="caption" color={colors.muted}>
                     {s.transactionCount} transaksi
                   </AppText>
@@ -49,6 +49,9 @@ export function SettlementGroups({ items, onPress }: { items: Settlement[]; onPr
                 <AppText style={styles.muted13}>Tanggal settlement</AppText>
                 <AppText style={styles.muted13}>{dateLong(s.createdAt, "Asia/Jakarta")}</AppText>
               </View>
+              <View style={styles.kv}><AppText style={styles.muted13}>Bruto</AppText><AppText>{rupiah(s.grossAmount)}</AppText></View>
+              <View style={styles.kv}><AppText style={styles.muted13}>MDR</AppText><AppText>{rupiah(s.mdrAmount)}</AppText></View>
+              <View style={styles.kv}><AppText style={styles.muted13}>Rekening</AppText><AppText>{s.accountNumberMasked ?? "—"}</AppText></View>
               <View style={styles.kv}>
                 <AppText style={styles.muted13}>Waktu</AppText>
                 <AppText style={styles.muted13}>{timeWib(s.createdAt)} WIB</AppText>

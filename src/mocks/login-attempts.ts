@@ -7,7 +7,7 @@ export function clearMockLogin(identifier: string) {
   attempts.delete(identifier);
 }
 
-export function checkMockLogin(identifier: string, correct: boolean) {
+export function checkMockLogin(identifier: string, correct: boolean, credentialsMessage = "Identitas atau password salah.") {
   const now = Date.now();
   const previous = attempts.get(identifier);
   const locked = (until: number) =>
@@ -23,5 +23,5 @@ export function checkMockLogin(identifier: string, correct: boolean) {
   const lockedUntil = failures >= 5 ? now + LOCK_MS : 0;
   attempts.set(identifier, { failures, lockedUntil });
   if (lockedUntil) throw locked(lockedUntil);
-  throw new ApiError(401, "Identitas atau password salah.", "INVALID_CREDENTIALS");
+  throw new ApiError(401, credentialsMessage, "INVALID_CREDENTIALS");
 }

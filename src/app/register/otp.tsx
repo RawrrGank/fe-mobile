@@ -72,6 +72,7 @@ export default function OtpStep() {
         }
       />
 
+      {useMock ? <AppText variant="caption">Kode demo 123456</AppText> : null}
       <OtpInput value={code} onChange={(value) => setCode(onlyDigits(value).slice(0, 6))} />
 
       <View style={{ alignItems: "center", gap: 4 }}>

@@ -11,6 +11,35 @@ info:
 paths: {}
 components:
   schemas:
+    OutletRef:
+      type: object
+      description: >-
+        Ringkasan outlet yang ditempelkan di item lain (pembayaran, order,
+        settlement, kasir).
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: >-
+            Kode outlet `<kode merchant>-NN`, immutable & tak dipakai ulang
+            (BC-49).
+          examples:
+            - k7q2-01
+        name:
+          type: string
+          examples:
+            - Kopi Senja Tebet
+      x-apidog-orders:
+        - id
+        - code
+        - name
+      x-apidog-folder: ''
     Settlement:
       allOf:
         - $ref: '#/components/schemas/SettlementListItem'
@@ -119,6 +148,9 @@ components:
           type: string
           format: date-time
           description: Waktu settlement diproses.
+        outlet:
+          $ref: '#/components/schemas/OutletRef'
+          description: Satu settlement per outlet per siklus (STL-02 v2.2).
       x-apidog-orders:
         - id
         - merchantId
@@ -134,6 +166,7 @@ components:
         - accountHolderName
         - failureReason
         - createdAt
+        - outlet
       x-apidog-folder: ''
     SettlementStatus:
       type: string
@@ -160,6 +193,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

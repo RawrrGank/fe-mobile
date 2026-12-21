@@ -11,6 +11,26 @@ info:
 paths: {}
 components:
   schemas:
+    SimAccountOutletUsage:
+      type: object
+      required:
+        - merchantName
+        - outletName
+        - outletCode
+      properties:
+        merchantName:
+          type: string
+        outletName:
+          type: string
+        outletCode:
+          type: string
+          examples:
+            - k7q2-01
+      x-apidog-orders:
+        - merchantName
+        - outletName
+        - outletCode
+      x-apidog-folder: ''
     SimAccountAdmin:
       type: object
       description: Detail rekening simulasi untuk SUPER_ADMIN (SIM-02).
@@ -42,6 +62,18 @@ components:
           type: string
           description: Nomor HP terdaftar di rekening (ONB-13).
           nullable: true
+        nik:
+          type: string
+          description: >-
+            NIK KTP nasabah, selalu termasking (BC-32). null = rekening lama
+            tanpa data KTP.
+          examples:
+            - 3201********0001
+          nullable: true
+        address:
+          type: string
+          description: Alamat sesuai KTP nasabah (SIM-01).
+          nullable: true
         balance:
           type: integer
         status:
@@ -52,6 +84,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/SimAccountMerchantRef'
             - type: 'null'
+        usedBy:
+          type: array
+          description: Outlet yang memakai rekening ini (SIM-02 v2.2).
+          items:
+            $ref: '#/components/schemas/SimAccountOutletUsage'
         lastLoginAt:
           type: string
           format: date-time
@@ -69,10 +106,13 @@ components:
         - holderName
         - username
         - phone
+        - nik
+        - address
         - balance
         - status
         - mustChangePassword
         - merchant
+        - usedBy
         - lastLoginAt
         - createdAt
         - updatedAt
@@ -104,7 +144,8 @@ components:
       type: string
       description: >-
         Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
-        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+        onboarding dan tidak menerima settlement; login nasabah tidak
+        terpengaruh (SIM-03 v2.2).
       enum:
         - ACTIVE
         - INACTIVE
@@ -122,6 +163,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

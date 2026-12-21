@@ -1,4 +1,4 @@
-# Ubah rekening simulasi
+# Detail merchant (backoffice)
 
 ## OpenAPI Specification
 
@@ -9,35 +9,29 @@ info:
   description: ''
   version: 1.0.0
 paths:
-  /backoffice/sim-accounts/{accountId}:
-    patch:
-      summary: Ubah rekening simulasi
+  /backoffice/merchants/{merchantId}:
+    get:
+      summary: Detail merchant (backoffice)
       deprecated: false
       description: >-
-        Ubah nama (hanya bila belum dipakai merchant) dan/atau status
-        ACTIVE/INACTIVE (SIM-03). INACTIVE juga menonaktifkan login nasabah dan
-        mencabut sesinya. Hanya SUPER_ADMIN.
-      operationId: updateSimAccount
+        Profil merchant untuk backoffice (header halaman outlet). VERIFIER &
+        SUPER_ADMIN.
+      operationId: getBackofficeMerchant
       tags:
         - Backoffice
         - Backoffice
       parameters:
-        - name: accountId
+        - name: merchantId
           in: path
-          description: ID rekening simulasi (UUID).
+          description: ID merchant (UUID).
           required: true
           example: ''
           schema:
             type: string
             format: uuid
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SimAccountUpdateRequest'
       responses:
         '200':
-          description: Rekening diperbarui.
+          description: Detail merchant.
           content:
             application/json:
               schema:
@@ -46,7 +40,7 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/SimAccountAdmin'
+                        $ref: '#/components/schemas/Merchant'
                     x-apidog-orders:
                       - data
                     x-apidog-ignore-properties: []
@@ -55,29 +49,14 @@ paths:
               schema:
                 type: string
           x-apidog-name: OK
-        '400':
-          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
-          content:
-            application/json:
-              schema: &ref_0
-                $ref: '#/components/schemas/ErrorEnvelope'
-              example:
-                error:
-                  code: MALFORMED_REQUEST
-                  message: Body request tidak dapat dibaca.
-                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
-          headers:
-            X-Request-Id:
-              schema:
-                type: string
-          x-apidog-name: Bad Request
         '401':
           description: >-
             401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
             (pesan login gagal selalu sama).
           content:
             application/json:
-              schema: *ref_0
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
               example:
                 error:
                   code: UNAUTHENTICATED
@@ -125,47 +104,6 @@ paths:
               schema:
                 type: string
           x-apidog-name: Record Not Found
-        '409':
-          description: >-
-            409 — Bentrok dengan kondisi data saat ini (mis. email dipakai,
-            transisi status tak sah, stok tidak cukup).
-          content:
-            application/json:
-              schema: *ref_0
-              example:
-                error:
-                  code: INVALID_STATUS_TRANSITION
-                  message: Transisi status tidak diizinkan.
-                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
-          headers:
-            X-Request-Id:
-              schema:
-                type: string
-          x-apidog-name: ''
-        '422':
-          description: >-
-            422 — Isi body/query gagal validasi. SEMUA field yang gagal
-            dikembalikan sekaligus di `details`.
-          content:
-            application/json:
-              schema: *ref_0
-              example:
-                error:
-                  code: VALIDATION_ERROR
-                  message: Data yang dikirim tidak valid.
-                  details:
-                    - field: email
-                      code: INVALID_FORMAT
-                      message: Format email tidak valid.
-                    - field: items.0.quantity
-                      code: TOO_SMALL
-                      message: Jumlah minimal 1.
-                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
-          headers:
-            X-Request-Id:
-              schema:
-                type: string
-          x-apidog-name: Parameter Error
         '500':
           description: >-
             500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
@@ -187,39 +125,168 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 3gh_nhT7qwnFkVnqkvj7c
+              - id: EqXsbzucFQQ59pKoWLIpK
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 3gh_nhT7qwnFkVnqkvj7c
+              id: EqXsbzucFQQ59pKoWLIpK
             scopes:
-              3gh_nhT7qwnFkVnqkvj7c:
+              EqXsbzucFQQ59pKoWLIpK:
                 bearerAuth: []
       x-apidog-folder: Backoffice
       x-apidog-status: released
-      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48534876-run
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48647665-run
 components:
   schemas:
-    SimAccountUpdateRequest:
+    Merchant:
       type: object
-      minProperties: 1
-      additionalProperties: false
+      required:
+        - id
+        - status
+        - businessName
       properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/MerchantStatus'
+        businessName:
+          type: string
+        displayNameQris:
+          type: string
+        merchantCode:
+          type: string
+          description: Kode merchant 4 char alfanumerik (BC-10).
+          examples:
+            - A1B2
+        mid:
+          type: string
+          description: Merchant ID simulasi (ASUMSI format numerik; BC-10).
+        nmid:
+          type: string
+          deprecated: true
+          description: >-
+            DEPRECATED (M9): NMID outlet utama. NMID kini per outlet (BC-48) —
+            pakai `outlets[].nmid`.
+        mcc:
+          type: string
+          description: Merchant Category Code (ISO 18245) dari jenis_usaha.
+        bankAccountMasked:
+          type: string
+          deprecated: true
+          description: >-
+            DEPRECATED (M9): rekening pencairan outlet utama. Rekening kini per
+            outlet (OUT-05) — pakai `outlets[].settlementAccount`.
+          examples:
+            - 1234****7890
+        accountHolderName:
+          type: string
+        city:
+          type: string
+        posActive:
+          type: boolean
+          description: Status modul POS (BC-19).
+        createdAt:
+          type: string
+          format: date-time
+        activatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        outlets:
+          type: array
+          description: >-
+            Ringkasan semua outlet (aktif & nonaktif), outlet utama lebih dulu
+            (WEB-05, v2.2).
+          items:
+            $ref: '#/components/schemas/OutletSummary'
+      x-apidog-orders:
+        - id
+        - status
+        - businessName
+        - displayNameQris
+        - merchantCode
+        - mid
+        - nmid
+        - mcc
+        - bankAccountMasked
+        - accountHolderName
+        - city
+        - posActive
+        - createdAt
+        - activatedAt
+        - outlets
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    OutletSummary:
+      type: object
+      description: Ringkasan outlet di profil merchant (WEB-05 v2.2).
+      required:
+        - id
+        - code
+        - name
+        - nmid
+        - status
+        - isPrimary
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          examples:
+            - k7q2-01
         name:
           type: string
-          minLength: 1
-          maxLength: 100
-          description: Hanya bila rekening belum dipakai merchant (SIM-03).
-        phone:
+        nmid:
           type: string
-          pattern: ^08[0-9]{8,13}$
-          description: Ubah nomor HP terdaftar (ONB-13).
-        status: &ref_1
+        status:
+          $ref: '#/components/schemas/OutletStatus'
+        isPrimary:
+          type: boolean
+          description: Outlet utama yang dibuat saat pengajuan disetujui (OUT-01).
+        settlementAccount:
+          oneOf:
+            - $ref: '#/components/schemas/OutletSettlementAccount'
+            - type: 'null'
+      x-apidog-orders:
+        - id
+        - code
+        - name
+        - nmid
+        - status
+        - isPrimary
+        - settlementAccount
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    OutletSettlementAccount:
+      type: object
+      description: >-
+        Rekening pencairan outlet (termasking, saldo tidak pernah dikirim;
+        BC-32/46).
+      required:
+        - id
+        - accountNumberMasked
+        - holderName
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID rekening simulasi (dipakai sebagai `settlementAccountId`).
+        accountNumberMasked:
+          type: string
+          examples:
+            - 1234**7890
+        holderName:
+          type: string
+        status:
           $ref: '#/components/schemas/SimAccountStatus'
       x-apidog-orders:
-        - name
-        - phone
+        - id
+        - accountNumberMasked
+        - holderName
         - status
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
@@ -227,100 +294,21 @@ components:
       type: string
       description: >-
         Status rekening simulasi wondr (SIM-03). INACTIVE tidak bisa dipakai
-        onboarding, tidak menerima settlement, nasabah tidak bisa login.
+        onboarding dan tidak menerima settlement; login nasabah tidak
+        terpengaruh (SIM-03 v2.2).
       enum:
         - ACTIVE
         - INACTIVE
       x-apidog-folder: ''
-    SimAccountAdmin:
-      type: object
-      description: Detail rekening simulasi untuk SUPER_ADMIN (SIM-02).
-      required:
-        - id
-        - userId
-        - accountNumber
-        - holderName
-        - username
-        - balance
-        - status
-        - mustChangePassword
-        - createdAt
-      properties:
-        id:
-          type: string
-          format: uuid
-        userId:
-          type: string
-          format: uuid
-          description: Akun NASABAH pemilik rekening.
-        accountNumber:
-          type: string
-        holderName:
-          type: string
-        username:
-          type: string
-        phone:
-          type: string
-          description: Nomor HP terdaftar di rekening (ONB-13).
-          nullable: true
-        balance:
-          type: integer
-        status: *ref_1
-        mustChangePassword:
-          type: boolean
-        merchant:
-          oneOf:
-            - $ref: '#/components/schemas/SimAccountMerchantRef'
-            - type: 'null'
-        lastLoginAt:
-          type: string
-          format: date-time
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-      x-apidog-orders:
-        - id
-        - userId
-        - accountNumber
-        - holderName
-        - username
-        - phone
-        - balance
-        - status
-        - mustChangePassword
-        - merchant
-        - lastLoginAt
-        - createdAt
-        - updatedAt
-      x-apidog-ignore-properties: []
-      x-apidog-folder: ''
-    SimAccountMerchantRef:
-      type: object
-      description: Merchant yang memakai rekening ini sebagai rekening pencairan (BC-45).
-      required:
-        - id
-        - businessName
-      properties:
-        id:
-          type: string
-          format: uuid
-        businessName:
-          type: string
-        merchantCode:
-          type: string
-          nullable: true
-        status:
-          $ref: '#/components/schemas/MerchantStatus'
-      x-apidog-orders:
-        - id
-        - businessName
-        - merchantCode
-        - status
-      x-apidog-ignore-properties: []
+    OutletStatus:
+      type: string
+      description: >-
+        Status outlet (BC-50), terpisah dari status merchant. INACTIVE = tidak
+        bisa membuat QRIS dinamis, checkout POS, atau menerima login kasir;
+        pembayaran ke QRIS statis-nya tetap dicatat & disettle.
+      enum:
+        - ACTIVE
+        - INACTIVE
       x-apidog-folder: ''
     MerchantStatus:
       type: string
@@ -457,18 +445,23 @@ components:
         REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
 
         - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
-        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER
-
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
         - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
-        lain & route tak dikenal)
-
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
         - 405: METHOD_NOT_ALLOWED
 
         - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
         PHONE_ALREADY_USED, SKU_ALREADY_USED,
                CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
                DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
-               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
         - 413: FILE_TOO_LARGE
 
         - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
@@ -477,7 +470,8 @@ components:
         - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
         CASH_INSUFFICIENT,
                BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
-               BANK_ACCOUNT_HOLDER_MISMATCH (nama pemilik ≠ nama pemegang rekening simulasi, BC-03)
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
         - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
         header Retry-After)
 
@@ -521,6 +515,7 @@ components:
         - PRODUCT_IMAGE_LIMIT
         - USERNAME_ALREADY_USED
         - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
         - BANK_ACCOUNT_ALREADY_LINKED
         - FILE_TOO_LARGE
         - UNSUPPORTED_MEDIA_TYPE
@@ -538,6 +533,15 @@ components:
         - UPSTREAM_ERROR
         - SERVICE_UNAVAILABLE
         - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
       x-apidog-folder: ''
   securitySchemes:
     bearerAuth:
@@ -593,6 +597,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

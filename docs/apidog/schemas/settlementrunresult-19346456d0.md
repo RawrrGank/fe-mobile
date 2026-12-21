@@ -21,6 +21,9 @@ components:
       properties:
         merchantsChecked:
           type: integer
+        outletsChecked:
+          type: integer
+          description: Jumlah outlet yang diperiksa (v2.2).
         succeeded:
           type: integer
           description: Settlement SUCCESS yang dibuat.
@@ -37,6 +40,7 @@ components:
             format: uuid
       x-apidog-orders:
         - merchantsChecked
+        - outletsChecked
         - succeeded
         - failed
         - skipped
@@ -46,6 +50,8 @@ components:
 servers:
   - url: ''
     description: Testing Local
+  - url: ''
+    description: Prod
 security: []
 
 ```

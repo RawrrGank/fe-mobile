@@ -2,11 +2,14 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
+import { pickProductPhoto, ProductPhotos } from "@/components/pos";
 import { AppText, Button, Checkbox, ErrorView, LoadingView, Notice, Screen, SelectField, TextField } from "@/components/ui";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
-import { pos, type Category, type Product, type ProductInput } from "@/services/pos";
+import { ApiError } from "@/services/http";
+import { MAX_PRODUCT_IMAGES, pos, type Category, type Product, type ProductImage, type ProductInput } from "@/services/pos";
 import { colors } from "@/theme";
+import type { Photo } from "@/types";
 
 type Form = {
   name: string;
@@ -50,6 +53,12 @@ export default function ProductForm() {
   const [loadError, setLoadError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
+  const [savedImages, setSavedImages] = useState<ProductImage[]>([]);
+  const [pendingPhotos, setPendingPhotos] = useState<Photo[]>([]);
+  const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
+  const [createdId, setCreatedId] = useState<string>();
+  const [photoError, setPhotoError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const locked = useRef(false);
 
@@ -60,8 +69,10 @@ export default function ProductForm() {
         if (!alive) return;
         setCategories(items);
         setLoadError("");
-        if (product) setForm(fromProduct(product));
-        else setForm((current) => (current.categoryId || !items[0] ? current : { ...current, categoryId: items[0].id }));
+        if (product) {
+          setForm(fromProduct(product));
+          setSavedImages(product.images ?? []);
+        } else setForm((current) => (current.categoryId || !items[0] ? current : { ...current, categoryId: items[0].id }));
       })
       .catch((error: unknown) => alive && setLoadError(errorMessage(error)));
     return () => { alive = false; };
@@ -70,6 +81,35 @@ export default function ProductForm() {
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: "" }));
+  };
+
+  const photos = [
+    ...savedImages.filter((image) => !removedImageIds.includes(image.id)),
+    ...pendingPhotos.map((photo) => ({ id: photo.uri, url: photo.uri })),
+  ];
+
+  const addPhoto = async () => {
+    if (locked.current || photos.length >= MAX_PRODUCT_IMAGES) return;
+    locked.current = true;
+    setPickingPhoto(true);
+    try {
+      const photo = await pickProductPhoto();
+      if (!photo) return;
+      setPhotoError("");
+      setPendingPhotos((current) => current.some((item) => item.uri === photo.uri) ? current : [...current, photo]);
+    } catch (error) {
+      setPhotoError(errorMessage(error));
+    } finally {
+      locked.current = false;
+      setPickingPhoto(false);
+    }
+  };
+
+  const removePhoto = (imageId: string) => {
+    if (locked.current) return;
+    setPhotoError("");
+    if (savedImages.some((image) => image.id === imageId)) setRemovedImageIds((current) => [...current, imageId]);
+    else setPendingPhotos((current) => current.filter((photo) => photo.uri !== imageId));
   };
 
   const submit = async () => {
@@ -82,6 +122,7 @@ export default function ProductForm() {
     setErrors(e);
     if (Object.values(e).some(Boolean)) return;
 
+    const productId = id ?? createdId;
     const input: ProductInput = {
       name: form.name.trim(),
       categoryId: form.categoryId,
@@ -91,13 +132,36 @@ export default function ProductForm() {
       unit: form.unit.trim(),
       description: form.description.trim() || undefined,
       unlimitedStock: form.unlimitedStock,
-      initialStock: !editing && !form.unlimitedStock ? optionalNumber(form.initialStock) ?? 0 : undefined,
+      initialStock: !productId && !form.unlimitedStock ? optionalNumber(form.initialStock) ?? 0 : undefined,
       minStockThreshold: form.unlimitedStock ? undefined : optionalNumber(form.minStockThreshold),
     };
     locked.current = true;
     setBusy(true);
+    setPhotoError("");
     try {
-      const saved = id ? await pos.updateProduct(id, input) : await pos.createProduct(input);
+      const saved = productId ? await pos.updateProduct(productId, input) : await pos.createProduct(input);
+      if (!productId) setCreatedId(saved.id);
+
+      try {
+        for (const imageId of removedImageIds) {
+          try {
+            await pos.deleteImage(saved.id, imageId);
+          } catch (error) {
+            if (!(error instanceof ApiError) || error.status !== 404) throw error;
+          }
+          setRemovedImageIds((current) => current.filter((value) => value !== imageId));
+          setSavedImages((current) => current.filter((image) => image.id !== imageId));
+        }
+        for (const photo of pendingPhotos) {
+          const image = await pos.uploadImage(saved.id, photo);
+          setPendingPhotos((current) => current.filter((item) => item !== photo));
+          setSavedImages((current) => [...current, image]);
+        }
+      } catch (error) {
+        setPhotoError(`Data produk tersimpan, tetapi perubahan foto belum selesai. ${errorMessage(error)}`);
+        return;
+      }
+
       if (editing) router.back();
       else router.replace({ pathname: "/pos/products/[id]", params: { id: saved.id } });
     } catch (error) {
@@ -110,7 +174,12 @@ export default function ProductForm() {
     }
   };
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/pos/products"));
+  const back = () => {
+    if (locked.current) return;
+    if (createdId) router.replace({ pathname: "/pos/products/[id]", params: { id: createdId } });
+    else if (router.canGoBack()) router.back();
+    else router.replace("/pos/products");
+  };
 
   if (loadError) return <Screen title={editing ? "Ubah Produk" : "Tambah Produk"} back={back}><ErrorView message={loadError} onRetry={() => setAttempt((n) => n + 1)} /></Screen>;
   if (!categories) return <Screen title={editing ? "Ubah Produk" : "Tambah Produk"} back={back}><LoadingView /></Screen>;
@@ -119,7 +188,8 @@ export default function ProductForm() {
     <Screen
       title={editing ? "Ubah Produk" : "Tambah Produk"}
       back={back}
-      footer={<Button title={editing ? "Simpan Perubahan" : "Simpan Produk"} loading={busy} onPress={() => void submit()} testID="btn-product-save" />}
+      footer={<Button title={editing || createdId ? "Simpan Perubahan" : "Simpan Produk"} loading={busy} disabled={pickingPhoto}
+        onPress={() => void submit()} testID="btn-product-save" />}
     >
       {!categories.length ? (
         <Notice tone="warn" title="Belum ada kategori">
@@ -146,13 +216,15 @@ export default function ProductForm() {
         </View>
       </View>
       <TextField label="Deskripsi (opsional)" value={form.description} onChangeText={(v) => set("description", v)} maxLength={200} multiline />
+      <ProductPhotos images={photos} disabled={busy || pickingPhoto} onAdd={() => void addPhoto()} onRemove={removePhoto} />
+      {photoError ? <Notice tone="err">{photoError}</Notice> : null}
 
       <AppText variant="h2">Stok</AppText>
       <Checkbox checked={form.unlimitedStock} onChange={(v) => set("unlimitedStock", v)}
         label="Tanpa stok (produk jasa atau tak terbatas)" />
       {!form.unlimitedStock ? (
         <>
-          {!editing ? (
+          {!editing && !createdId ? (
             <TextField label="Stok awal" value={form.initialStock} onChangeText={(v) => set("initialStock", onlyDigits(v).slice(0, 6))}
               error={errors.initialStock || undefined} keyboardType="number-pad" placeholder="0" />
           ) : (

@@ -2,6 +2,8 @@
 
 **16 Desember 2026 · Workspace M0–M9 terhadap PRD v2.2 dan kontrak Apidog 15 Desember.**
 
+> **Catatan 21 Des 2026 (PRD v2.3):** BC-51 direvisi menjadi stok per outlet, dan ditambahkan PRD-10 serta POS-18. Audit di bawah tetap memotret kondisi 16–17 Desember. Nomor baris `(Lxxx)` merujuk PRD v2.2, jadi sudah bergeser di PRD v2.3. Rencana penyesuaian ada di [handoff stok per outlet](stock-per-outlet-handoff.md) (M11).
+
 ## Pemeriksaan ulang untuk M10 · 17 Desember 2026
 
 Baseline `8c6edd1`. Working tree bersih saat pemeriksaan dan HEAD `main` di GitHub cocok dengan baseline. Acuan berurutan adalah [PRD v2.2](PRD%20-%20wondr%20Merchant.md), [ekspor Apidog 17 Desember](apidog/README.md), [Handoff Multi Outlet](multi-outlet-handoff.md), [Handoff Settlement](settlement-handoff.md), dan [implementation plan M10](IMPLEMENTATION_PLAN.md). `docs/wondr_merchant_api_full.md` adalah jalur historis. Ekspor penggantinya ada di [apidog/wondr-merchant-api.md](apidog/wondr-merchant-api.md). Checkout OpenAPI repo backend yang dirujuk handoff tidak tersedia di workspace ini.
@@ -334,7 +336,7 @@ Kode lokasi menggunakan awalan `src/`. Rujukan PRD menggunakan nomor baris snaps
 | BC-48 (L384) | Kode/NMID/QR unik dan semua pembayaran/order punya satu outlet | [`services/payments.ts:51`](../src/services/payments.ts#L51), [`services/orders.ts:65`](../src/services/orders.ts#L65) | Kontrak model dan pengiriman outlet belum ada. | Tidak sesuai |
 | BC-49 (L385) | Kode outlet unik dan tidak dapat diubah/dipakai ulang | [`services/auth.ts:28`](../src/services/auth.ts#L28) | Pembuatan kode di backend belum diuji; klien belum mengonsumsi kode. | Belum terverifikasi |
 | BC-50 (L386) | Outlet nonaktif tolak QR baru, checkout dan login; QR statis tetap bisa dibayar | [`services/payments.ts:65`](../src/services/payments.ts#L65), [`app/kasir/_layout.tsx:27`](../src/app/kasir/_layout.tsx#L27) | Guard outlet dan fallback UI belum ada. | Tidak sesuai |
-| BC-51 (L387) | Katalog/stok bersama lintas outlet dan riwayat mencatat asal | [`services/pos.ts:35`](../src/services/pos.ts#L35), [`mocks/pos.ts`](../src/mocks/pos.ts) | Satu katalog per merchant. Riwayat belum membawa outlet. | Sebagian sesuai |
+| BC-51 (L387) | Katalog/stok bersama lintas outlet dan riwayat mencatat asal *(direvisi v2.3: stok per outlet, belum diaudit)* | [`services/pos.ts:35`](../src/services/pos.ts#L35), [`mocks/pos.ts`](../src/mocks/pos.ts) | Satu katalog per merchant. Riwayat belum membawa outlet. | Sebagian sesuai |
 | BC-52 (L388) | Rekening baru menerima settlement berikutnya, histori tetap | [`services/settlements.ts:29`](../src/services/settlements.ts#L29) | Klien membaca rekening settlement legacy; transisi server belum tersedia untuk pengujian. | Belum terverifikasi |
 | BC-53 (L389) | Perubahan outlet wajib OTP; pindah kasir tanpa OTP | [`services/cashiers.ts:16`](../src/services/cashiers.ts#L16), [`services/auth.ts:36`](../src/services/auth.ts#L36) | Kedua alur outlet belum ada. | Tidak sesuai |
 

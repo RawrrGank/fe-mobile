@@ -3,7 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Modal, Pressable, Share, StyleSheet, View } from "react-native";
 
-import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
+import { iPadQrColumn, QrCode, useIPadQrFrame, useQrGraphic } from "@/components/payments";
 import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
 import { Receipt, receiptHtml, receiptText } from "@/components/pos/receipt";
 import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField } from "@/components/ui";
@@ -50,6 +50,8 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [fullscreen, setFullscreen] = useState(false);
+  const qrFrame = useIPadQrFrame(260, 32);
+  const fullscreenQrFrame = useIPadQrFrame(520, 48, 0.65);
   const [refundOpen, setRefundOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
@@ -167,6 +169,7 @@ export default function OrderDetail() {
     <Screen
       background={colors.surface}
       title={order.orderNumber}
+      contentStyle={pending ? iPadQrColumn : undefined}
       headerRight={!owner ? <Pressable accessibilityRole="button" accessibilityLabel="Keluar"
         disabled={busy} onPress={() => void logout()} hitSlop={12}><Icon name="out" size={22} /></Pressable> : undefined}
       back={back}
@@ -174,15 +177,15 @@ export default function OrderDetail() {
         pending && canManageOrder ? (
           <>
             {live ? (
-              <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={[styles.footerActions, iPadQrColumn]}>
                 <View style={{ flex: 1 }}><Button title="Cek status" variant="outline" loading={busy} onPress={() => void check()} testID="btn-order-check" /></View>
                 <View style={{ flex: 1 }}><Button title="Batalkan" variant="danger" disabled={busy} onPress={cancel} testID="btn-order-cancel" /></View>
               </View>
             ) : (
-              <Button title="Cek status" variant="outline" loading={busy} onPress={() => void check()} />
+              <Button title="Cek status" variant="outline" style={iPadQrColumn} loading={busy} onPress={() => void check()} />
             )}
             {useMock && live && paymentId ? (
-              <Button title="Simulasikan pembayaran" disabled={busy} onPress={() => { simulateMockPayment(paymentId); void check(); }} testID="btn-order-simulate" />
+              <Button title="Simulasikan pembayaran" style={iPadQrColumn} disabled={busy} onPress={() => { simulateMockPayment(paymentId); void check(); }} testID="btn-order-simulate" />
             ) : null}
           </>
         ) : !pending ? (
@@ -215,7 +218,7 @@ export default function OrderDetail() {
 
       {live && graphic ? (
         <View style={{ alignItems: "center", gap: 8 }}>
-          <Pressable onPress={() => setFullscreen(true)} style={styles.qr} accessibilityRole="button" accessibilityLabel="Tampilkan QR layar penuh">
+          <Pressable onPress={() => setFullscreen(true)} style={[styles.qr, qrFrame]} accessibilityRole="button" accessibilityLabel="Tampilkan QR layar penuh">
             <QrCode graphic={graphic} />
           </Pressable>
           <AppText>Berlaku <AppText weight="bold">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</AppText></AppText>
@@ -260,7 +263,7 @@ export default function OrderDetail() {
       <Modal visible={fullscreen && !!graphic} animationType="fade" onRequestClose={() => setFullscreen(false)}>
         <Pressable style={styles.full} onPress={() => setFullscreen(false)} accessibilityLabel="Tutup layar penuh">
           <AppText style={{ fontFamily: fonts.extrabold, fontSize: 30 }}>{rupiah(order.netTotal)}</AppText>
-          <View style={styles.fullQr}>{graphic ? <QrCode graphic={graphic} /> : null}</View>
+          <View style={[styles.fullQr, fullscreenQrFrame]}>{graphic ? <QrCode graphic={graphic} /> : null}</View>
           <AppText color={colors.muted}>Pindai dengan aplikasi pembayaran · ketuk untuk menutup</AppText>
         </Pressable>
       </Modal>
@@ -269,6 +272,7 @@ export default function OrderDetail() {
 }
 
 const styles = StyleSheet.create({
+  footerActions: { flexDirection: "row", gap: 10 },
   head: { alignItems: "center", gap: 2, paddingTop: 2 },
   total: { fontFamily: fonts.extrabold, fontSize: 38, lineHeight: 46, letterSpacing: -0.5 },
   qr: { width: "100%", maxWidth: 260, aspectRatio: 1, padding: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSoft },

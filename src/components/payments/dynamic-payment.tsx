@@ -14,6 +14,8 @@ import { clock, secondsLeft, useActiveQr } from "@/store/active-qr-store";
 import type { OutletRef } from "@/types";
 import { colors, fonts } from "@/theme";
 
+import { iPadQrColumn, useIPadQrFrame } from "./ipad-qr-layout";
+
 /** Data QR yang ditampilkan. `qrString`/`validityPeriod` opsional: backend belum menjaminnya untuk PENDING. */
 export type PayQr = {
   paymentId: string;
@@ -47,6 +49,7 @@ export function DynamicPayment({ qr, onBack, onNew, kasir = false, visible = tru
   const [error, setError] = useState("");
   const checkingRef = useRef(false);
   const graphic = useQrGraphic(qr.qrString ?? undefined);
+  const qrFrame = useIPadQrFrame(300, 74);
 
   const seconds = secondsLeft(qr.validityPeriod, now);
   const timed = seconds !== undefined;
@@ -153,14 +156,14 @@ export function DynamicPayment({ qr, onBack, onNew, kasir = false, visible = tru
   }
 
   return (
-    <Screen title="Terima Pembayaran" back={onBack}>
+    <Screen title="Terima Pembayaran" back={onBack} contentStyle={iPadQrColumn}>
       {useMock && kasir ? <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText> : null}
       <View style={styles.card}>
         <View accessibilityLiveRegion="polite"><StatusText status={shown} /></View>
         <AppText variant="amount" style={styles.bigAmount}>{rupiah(qr.amount)}</AppText>
         {outletLine ? <AppText color={colors.muted} center>{outletLine}</AppText> : null}
         {qr.note ? <AppText color={colors.muted} center>{qr.note}</AppText> : null}
-        {active && graphic ? <View style={styles.code}><QrCode graphic={graphic} /></View> : null}
+        {active && graphic ? <View style={[styles.code, qrFrame]}><QrCode graphic={graphic} /></View> : null}
         {active && !graphic ? <AppText color={colors.muted} center>
           Kode QR tidak tersedia di perangkat ini. Kamu tetap bisa mengecek atau membatalkan pembayaran ini.
         </AppText> : null}

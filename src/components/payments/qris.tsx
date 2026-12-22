@@ -19,6 +19,8 @@ import { DEFAULT_QRIS_LIMITS, downloadStaticQrPdf, payments, type DynamicQr } fr
 import { useActiveQr } from "@/store/active-qr-store";
 import { colors } from "@/theme";
 
+import { iPadQrColumn, useIPadQrFrame } from "./ipad-qr-layout";
+
 const STATIC_DEMO_AMOUNT = 22_000;
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
 
@@ -40,6 +42,7 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   const load = useCallback(() => staticId ? payments.staticQr(staticId) : Promise.resolve(undefined), [staticId]);
   const staticQr = usePaymentRequest(load);
   const graphic = useQrGraphic(staticQr.value?.qrString);
+  const qrFrame = useIPadQrFrame(280, 74);
 
   async function run(action: () => Promise<void>) {
     if (locked.current) return;
@@ -69,7 +72,8 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
       if (locked.current) return;
       leave();
     }}
-      footer={!kasir && !suspended ? <Button title="Terima Pembayaran" disabled={busy || !active?.length} onPress={() => setMode("amount")} /> : undefined}>
+      contentStyle={iPadQrColumn}
+      footer={!kasir && !suspended ? <Button title="Terima Pembayaran" style={iPadQrColumn} disabled={busy || !active?.length} onPress={() => setMode("amount")} /> : undefined}>
       {useMock && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
       {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} disabled={busy} /> : null}
       <AppText variant="h2">QRIS Statis</AppText>
@@ -82,7 +86,7 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
             <AppText variant="h2">{staticQr.value?.displayNameQris}</AppText>
             <AppText>{staticQr.value?.outlet?.name}</AppText>
             <AppText color={colors.muted}>NMID {staticQr.value?.nmid}</AppText>
-            <View style={styles.code}><QrCode graphic={graphic} /></View>
+            <View style={[styles.code, qrFrame]}><QrCode graphic={graphic} /></View>
             <AppText color={colors.muted}>Pelanggan memasukkan nominal setelah memindai QR.</AppText>
           </View>
           <View style={styles.actions}>

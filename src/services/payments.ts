@@ -36,8 +36,9 @@ export type PaymentDetail = {
   partnerReferenceNo?: string | null;
   mdr?: { tariffPercent?: number; mdrAmount?: number; netAmount?: number };
   /**
-   * Hanya ada bila backend mengirimnya di GET /payments/{id} untuk PENDING (belum dikonfirmasi).
-   * UI tidak boleh bergantung padanya: tanpa field ini QR hanya bisa dibuka dari memori sesi.
+   * Dikirim backend di GET /payments/{id} hanya untuk QRIS PENDING (null bila sudah lunas/batal/kedaluwarsa),
+   * sehingga QR bisa dibuka dari perangkat lain. Tetap opsional untuk backend lama: tanpa field ini
+   * QR hanya bisa dibuka dari memori sesi.
    */
   qrString?: string | null;
   validityPeriod?: string | null;

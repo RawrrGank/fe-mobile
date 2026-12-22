@@ -44,7 +44,7 @@ export function PendingQrRow({ outletId }: { outletId?: string | null }) {
   const detail = [rupiah(first.item.amount), first.item.outlet?.name, `sisa ${clock(first.seconds)}`].filter(Boolean).join(" · ");
   return (
     <FlatRow dot={colors.warning} title={`${live.length} QR menunggu pembayaran`}
-      subtitle={live.length > 1 ? `Berakhir lebih dulu: ${detail}` : detail} link="Buka"
+      subtitle={live.length > 1 ? `Berakhir lebih dulu: ${detail}` : detail} link="Buka" tone="alert"
       onPress={() => live.length === 1
         ? router.push({ pathname: "/qr/[id]", params: { id: first.item.paymentId } })
         : router.push("/transactions")}

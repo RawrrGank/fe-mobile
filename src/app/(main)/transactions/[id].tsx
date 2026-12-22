@@ -1,19 +1,24 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useCallback } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, Platform, Pressable, Share, StyleSheet, View } from "react-native";
 
-import { StatusText } from "@/components/payments/status-text";
-import { AppText, Button, Screen } from "@/components/ui";
+import { QrMiniIllustration, StoreCoinIllustration } from "@/components/detail-illustrations";
+import { receiptText } from "@/components/pos/receipt";
+import { statusColor } from "@/components/payments/status-text";
+import { AppText, Button, Icon, Screen } from "@/components/ui";
+import { useCopy } from "@/hooks/use-copy";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
-import { rupiah } from "@/lib/format";
+import { errorMessage } from "@/lib/errors";
+import { dateLong, rupiah, timeWib } from "@/lib/format";
+import { account } from "@/services/account";
 import { orders } from "@/services/orders";
 import { outlets } from "@/services/outlets";
-import { payments, sourceLabel, type Status } from "@/services/payments";
-import { colors } from "@/theme";
+import { payments, sourceLabel, statusLabel, type PaymentDetail, type Status } from "@/services/payments";
+import { colors, fonts, radius } from "@/theme";
 
-const formatTime = (iso: string) => new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short",
-}).format(new Date(iso)) + " WIB";
+const MONO = Platform.select({ ios: "Menlo", default: "monospace" });
+const stamp = (iso: string) => `${dateLong(iso, "Asia/Jakarta")} · ${timeWib(iso)} WIB`;
+const shorten = (value: string) => (value.length > 24 ? `${value.slice(0, 8)}…${value.slice(-12)}` : value);
 
 const explanation: Partial<Record<Status, string>> = {
   EXPIRED: "QR kedaluwarsa. Pelanggan tidak bisa membayar QR ini lagi.",
@@ -21,73 +26,207 @@ const explanation: Partial<Record<Status, string>> = {
   NEEDS_REVIEW: "Pembayaran masuk setelah QR berakhir dan sedang diperiksa.",
 };
 
+/** Detail transaksi: header bergambar → linimasa → dana → kode referensi; transaksi POS punya aksi struk di bawah. */
 export default function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(() => id ? payments.detail(id) : Promise.reject(new Error("Transaksi tidak ditemukan.")), [id]);
   const { value: item, error, retry } = usePaymentRequest(load);
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/transactions");
+  };
 
   // Pembayaran yang masih menunggu punya layar sendiri (QR, Cek, Batalkan).
   if (item?.status === "PENDING") return <Redirect href={{ pathname: "/qr/[id]", params: { id: item.id } }} />;
 
-  return (
-    <Screen title="Detail Transaksi" back={() => {
-      if (router.canGoBack()) router.back();
-      else router.replace("/transactions");
-    }}>
-      {error ? <>
+  if (error) {
+    return (
+      <Screen title="Detail Transaksi" back={back}>
         <AppText color={colors.danger}>{error}</AppText>
         <Button title="Coba Lagi" variant="outline" onPress={retry} />
-      </> : item ? <>
-        <View style={{ alignItems: "center", paddingVertical: 8, gap: 6 }}>
-          <AppText variant="h1" style={{ fontSize: 30, lineHeight: 38 }}>{rupiah(item.amount)}</AppText>
-          <StatusText status={item.status} />
-          {explanation[item.status] ? <AppText color={colors.muted} center>{explanation[item.status]}</AppText> : null}
+      </Screen>
+    );
+  }
+  if (!item) return <Screen title="Detail Transaksi" back={back}><ActivityIndicator color={colors.tealDark} /></Screen>;
+  return <Detail item={item} back={back} />;
+}
+
+function Detail({ item, back }: { item: PaymentDetail; back: () => void }) {
+  const { copied, copy } = useCopy();
+  const outletId = item.outlet?.id;
+  const loadOutlet = useCallback(() => outletId ? outlets.detail(outletId) : Promise.resolve(undefined), [outletId]);
+  const { value: outlet } = usePaymentRequest(loadOutlet);
+  const orderId = item.orderId;
+  const loadOrder = useCallback(() => orderId ? orders.detail(orderId) : Promise.resolve(undefined), [orderId]);
+  const { value: order } = usePaymentRequest(loadOrder);
+  const [sharing, setSharing] = useState(false);
+
+  const done = item.status === "SUCCESS";
+  const when = item.completedAt ?? item.createdAt;
+  const pos = item.source === "POS" && !!orderId;
+  const mdr = item.mdr?.mdrAmount;
+  const net = item.mdr?.netAmount;
+
+  const shareReceipt = async () => {
+    if (!orderId || sharing) return;
+    setSharing(true);
+    try {
+      const [receipt, merchant] = await Promise.all([
+        orders.receipt(orderId),
+        account.merchant().catch(() => undefined),
+      ]);
+      await Share.share({
+        message: receiptText({ ...receipt, outletAddress: receipt.outletAddress ?? outlet?.address }, merchant?.businessName),
+        title: receipt.orderNumber,
+      });
+    } catch (failure) {
+      Alert.alert("Gagal membagikan struk", errorMessage(failure));
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const refs: { key: string; label: string; value: string }[] = [
+    ...(order?.orderNumber ? [{ key: "order", label: "Nomor order", value: order.orderNumber }] : []),
+    { key: "id", label: "ID transaksi", value: item.id },
+    ...(item.referenceNo ? [{ key: "ref", label: "Nomor referensi", value: item.referenceNo }] : []),
+    ...(item.partnerReferenceNo ? [{ key: "partner", label: "Referensi mitra", value: item.partnerReferenceNo }] : []),
+  ];
+
+  return (
+    <Screen
+      title="Detail Transaksi"
+      back={back}
+      footer={pos ? (
+        <View style={styles.footer}>
+          <View style={{ flex: 1 }}><Button title="Bagikan" icon="share" variant="outline" loading={sharing} onPress={() => void shareReceipt()} testID="btn-trx-share" /></View>
+          <View style={{ flex: 1 }}><Button title="Lihat struk" icon="receipt" onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: orderId! } })} testID="btn-trx-receipt" /></View>
         </View>
-        <Field label="Outlet" value={item.outlet?.name ?? "—"} />
-        <Field label="Waktu transaksi" value={formatTime(item.createdAt)} />
-        {item.completedAt && <Field label="Waktu selesai" value={formatTime(item.completedAt)} />}
-        <Field label="Sumber" value={sourceLabel[item.source]} />
-        <Field label="Metode pembayaran" value={item.method} />
-        {item.orderId ? <PaymentOrder id={item.orderId} /> : null}
-        {item.outlet ? <PaymentOutletNmid id={item.outlet.id} /> : null}
-        <Field label="ID transaksi" value={item.id} />
-        {item.referenceNo && <Field label="Nomor referensi" value={item.referenceNo} />}
-        {item.partnerReferenceNo && <Field label="Referensi mitra" value={item.partnerReferenceNo} />}
-        {item.mdr?.mdrAmount != null && <Field label="Estimasi MDR" value={rupiah(item.mdr.mdrAmount)} />}
-        {item.mdr?.netAmount != null && <Field label="Estimasi dana bersih" value={rupiah(item.mdr.netAmount)} />}
-        {item.settlementId ? <Button title="Lihat settlement" variant="outline"
-          onPress={() => router.push({ pathname: "/settlements/[id]", params: { id: item.settlementId! } })} /> : null}
-        {(item.status === "EXPIRED" || item.status === "CANCELLED") && item.source === "TERIMA_PEMBAYARAN" ? (
-          <Button title="Buat QR baru" onPress={() => router.push({
-            pathname: "/qris",
-            params: { mode: "amount", amount: String(item.amount), ...(item.outlet ? { outletId: item.outlet.id } : {}) },
-          })} />
-        ) : null}
-      </> : <ActivityIndicator color={colors.tealDark} />}
+      ) : undefined}
+    >
+      {/* Header: nominal + status + ilustrasi warung */}
+      <View style={styles.hero}>
+        <View style={{ flex: 1, minWidth: 0, paddingBottom: 2 }}>
+          <AppText variant="small" weight="semibold" color={colors.muted}>
+            {`${item.outlet?.name ?? "Outlet"} · ${item.source === "POS" ? "Kasir (POS)" : item.method}`}
+          </AppText>
+          <AppText style={styles.amount}>{rupiah(item.amount)}</AppText>
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={statusColor[item.status]}>{statusLabel[item.status]}</AppText>
+          <AppText variant="caption" color={colors.muted} style={{ marginTop: 8 }}>{stamp(when)}</AppText>
+        </View>
+        <View style={styles.heroArt}><StoreCoinIllustration width={116} /></View>
+      </View>
+      {explanation[item.status] ? <AppText color={colors.muted}>{explanation[item.status]}</AppText> : null}
+
+      {/* Linimasa */}
+      <View style={styles.card}>
+        <Step done title={pos ? "Pesanan dibuat" : "Pembayaran dibuat"}
+          sub={`${stamp(item.createdAt)}${order?.cashierName ? ` · Kasir ${order.cashierName}` : ""}`} />
+        {done ? (
+          <>
+            <Step done title="Pembayaran selesai" sub={`${timeWib(when)} WIB · ${item.method} · ${sourceLabel[item.source]}`} />
+            {item.settlementId ? (
+              <Step done last title="Sudah masuk settlement" sub="Dana sudah diproses ke rekening outlet"
+                action="Lihat settlement" onAction={() => router.push({ pathname: "/settlements/[id]", params: { id: item.settlementId! } })} />
+            ) : (
+              <Step last title="Masuk ke settlement berikutnya" sub={net != null ? `Dana bersih ${rupiah(net)}` : "Sesuai jadwal settlement"} />
+            )}
+          </>
+        ) : (
+          <Step done last title={statusLabel[item.status]} sub={stamp(when)} />
+        )}
+      </View>
+
+      {/* Dana */}
+      {mdr != null || net != null ? (
+        <View style={styles.grid}>
+          {mdr != null ? <Stat label="Estimasi MDR" value={rupiah(mdr)} /> : null}
+          {net != null ? <Stat label="Estimasi dana bersih" value={rupiah(net)} highlight /> : null}
+        </View>
+      ) : null}
+
+      {(item.status === "EXPIRED" || item.status === "CANCELLED") && item.source === "TERIMA_PEMBAYARAN" ? (
+        <Button title="Buat QR baru" onPress={() => router.push({
+          pathname: "/qris",
+          params: { mode: "amount", amount: String(item.amount), ...(item.outlet ? { outletId: item.outlet.id } : {}) },
+        })} />
+      ) : null}
+
+      {/* Kode referensi */}
+      <View style={styles.refs}>
+        <View style={styles.refsTop}>
+          <View style={styles.qrBox}><QrMiniIllustration size={66} /></View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <AppText style={{ fontFamily: fonts.extrabold, fontSize: 16 }}>Kode referensi</AppText>
+            <AppText variant="caption" color={colors.muted}>Sebutkan kode ini bila menghubungi bantuan.</AppText>
+            <AppText variant="caption" color={colors.muted} style={{ marginTop: 6 }}>NMID outlet</AppText>
+            <AppText selectable style={{ fontFamily: MONO, fontSize: 13 }}>{outlet?.nmid ?? "—"}</AppText>
+          </View>
+        </View>
+        {refs.map((ref) => (
+          <View key={ref.key} style={styles.refRow}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="caption" color={colors.muted}>{ref.label}</AppText>
+              <AppText style={{ fontFamily: MONO, fontSize: 12.5 }} numberOfLines={1}>{shorten(ref.value)}</AppText>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Salin ${ref.label}`} hitSlop={4} style={styles.copy}
+              onPress={() => copy(ref.key, ref.value)}>
+              <Icon name={copied === ref.key ? "check" : "copy"} size={18} color={colors.tealDeep} />
+            </Pressable>
+          </View>
+        ))}
+      </View>
     </Screen>
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Step({ done, title, sub, last, action, onAction }: {
+  done?: boolean; title: string; sub: string; last?: boolean; action?: string; onAction?: () => void;
+}) {
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.divider, paddingBottom: 10, gap: 4 }}>
-      <AppText variant="caption" color={colors.muted}>{label}</AppText>
-      <AppText selectable>{value}</AppText>
+    <View style={{ flexDirection: "row", gap: 12 }}>
+      <View style={{ alignItems: "center" }}>
+        <View style={[styles.node, done ? { backgroundColor: colors.tealDeep } : styles.nodeFuture]}>
+          {done ? <Icon name="check" size={14} color={colors.white} strokeWidth={3} /> : null}
+        </View>
+        {last ? null : <View style={[styles.rail, { backgroundColor: colors.tealDeep }]} />}
+      </View>
+      <View style={{ flex: 1, paddingBottom: last ? 0 : 18, gap: 2 }}>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={done ? colors.ink : colors.muted}>{title}</AppText>
+        <AppText variant="caption" color={colors.muted}>{sub}</AppText>
+        {action ? (
+          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={6} style={{ minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }}>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{action}</AppText>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
 
-function PaymentOutletNmid({ id }: { id: string }) {
-  const load = useCallback(() => outlets.detail(id), [id]);
-  const { value } = usePaymentRequest(load);
-  return <Field label="NMID outlet" value={value?.nmid ?? "—"} />;
+function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <View style={[styles.stat, { backgroundColor: highlight ? colors.tealSoft : colors.surface }]}>
+      <AppText variant="caption" color={colors.muted}>{label}</AppText>
+      <AppText style={{ fontFamily: fonts.extrabold, fontSize: 16 }} color={highlight ? colors.tealDeep : colors.ink}>{value}</AppText>
+    </View>
+  );
 }
 
-function PaymentOrder({ id }: { id: string }) {
-  const load = useCallback(() => orders.detail(id), [id]);
-  const { value } = usePaymentRequest(load);
-  return <>
-    <Field label="Nomor order" value={value?.orderNumber ?? "—"} />
-    <Button title="Lihat order" variant="outline" onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id } })} />
-  </>;
-}
+const styles = StyleSheet.create({
+  hero: { flexDirection: "row", alignItems: "flex-end", gap: 4, backgroundColor: colors.tealSoft, borderRadius: radius.xl, paddingTop: 18, paddingBottom: 18, paddingLeft: 18, paddingRight: 10, overflow: "hidden" },
+  heroArt: { marginBottom: -18, marginRight: -4 },
+  amount: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 40, letterSpacing: -0.5, marginTop: 2, marginBottom: 8 },
+  card: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, padding: 16 },
+  node: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  nodeFuture: { borderWidth: 2, borderColor: colors.borderSoft, borderStyle: "dashed" },
+  rail: { width: 2, flex: 1, marginVertical: 2 },
+  grid: { flexDirection: "row", gap: 10 },
+  stat: { flex: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
+  refs: { backgroundColor: colors.surface, borderRadius: 20, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  refsTop: { flexDirection: "row", alignItems: "center", gap: 14, paddingBottom: 14 },
+  qrBox: { width: 84, height: 84, borderRadius: 14, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
+  refRow: { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderStyle: "dashed", borderColor: colors.border, paddingVertical: 2 },
+  copy: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  footer: { flexDirection: "row", gap: 10 },
+});

@@ -2,7 +2,7 @@
   "expo": {
     "name": "wondr merchant",
     "slug": "wondr-merchant-mobile",
-    "version": "0.1.5",
+    "version": "0.1.7",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "wondrmerchant",
@@ -35,7 +35,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "wondr merchant memakai lokasi perangkat untuk mengisi lintang dan bujur lokasi usaha saat pendaftaran merchant.",
+          "locationWhenInUsePermission": "wondr merchant memakai lokasi perangkat untuk memilih titik lokasi usaha dan outlet.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false

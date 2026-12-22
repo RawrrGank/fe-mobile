@@ -9,12 +9,15 @@ import { useApplicationDraft } from "@/hooks/use-application-draft";
 import { useStepNav } from "@/hooks/use-step-nav";
 import { getDeviceLocation, type DeviceLocationFailure } from "@/lib/device-location";
 import { onlyDigits } from "@/lib/format";
-import { addressSchema, formatBusinessLocation, parseBusinessLocation, type AddressForm } from "@/lib/validation";
+import { matchCity } from "@/lib/match-city";
+import { addressSchema, formatBusinessLocation, parseBusinessLocation, type AddressForm, type GeoPoint } from "@/lib/validation";
+import { reverseGeocode, type GeocodedPlace } from "@/services/geocoding";
 import { useMock } from "@/services/http";
 import { onboarding } from "@/services/onboarding";
 import { withSession } from "@/store/session-store";
 import { useOnboarding } from "@/store/onboarding-store";
 
+const ADDRESS_MAX_LENGTH = 500;
 const INVALID_COORDINATES = "Masukkan lintang dan bujur dengan format seperti -6.2000, 106.8167.";
 
 const LOCATION_FAILURE: Record<DeviceLocationFailure, string> = {
@@ -47,6 +50,7 @@ export default function AddressStep() {
   const savedLocation = stored?.location ?? application?.business?.location;
   const [coordinates, setCoordinates] = useState(savedLocation ? `${savedLocation.lat}, ${savedLocation.lng}` : "");
   const [locationError, setLocationError] = useState<string>();
+  const [locationHint, setLocationHint] = useState("");
   const [locating, setLocating] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   useEffect(() => {
@@ -65,10 +69,32 @@ export default function AddressStep() {
     setErrors((e) => ({ ...e, ...Object.fromEntries(Object.keys(p).map((k) => [k, undefined])) }));
   };
 
-  const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
+  const opts = (list: string[], current?: string) => [...new Set([...list, ...(current ? [current] : [])])]
+    .map((v) => ({ value: v, label: v }));
 
   const toggleKtp = (v: boolean) => {
     update(v ? { useKtpAddress: true, ...DUMMY_ACCOUNT.ktpAddress } : { useKtpAddress: false });
+  };
+
+  const applyLocation = (point: GeoPoint, place?: GeocodedPlace) => {
+    setCoordinates(formatBusinessLocation(point));
+    setLocationError(undefined);
+    if (!place) {
+      setLocationHint("Alamat belum ditemukan. Periksa atau isi data alamat secara manual.");
+      return;
+    }
+    const city = matchCity(cities, place.cityNames);
+    setCityCode(city?.code ?? "");
+    update({
+      useKtpAddress: false,
+      street: place.address.slice(0, ADDRESS_MAX_LENGTH),
+      city: city?.name ?? (useMock ? place.cityNames[0] ?? "" : ""),
+      province: place.province ?? "",
+      district: place.district ?? "",
+      village: place.village ?? "",
+      postalCode: place.postalCode ?? "",
+    });
+    setLocationHint(city || useMock ? "Alamat dari peta bisa disunting." : "Pilih kota/kabupaten yang sesuai dari daftar.");
   };
 
   const fillFromCurrentLocation = async () => {
@@ -76,7 +102,10 @@ export default function AddressStep() {
     setLocationError(undefined);
     const result = await getDeviceLocation();
     if ("failure" in result) setLocationError(LOCATION_FAILURE[result.failure]);
-    else setCoordinates(formatBusinessLocation(result.point));
+    else {
+      const place = await reverseGeocode(result.point).catch(() => undefined);
+      applyLocation(result.point, place);
+    }
     setLocating(false);
   };
 
@@ -118,32 +147,37 @@ export default function AddressStep() {
       <ScreenTitle title="Isi alamat usaha kamu" subtitle="Pastiin data yang kamu masukin udah sesuai." />
 
       {useMock ? <Checkbox checked={f.useKtpAddress} onChange={toggleKtp} label="Gunakan alamat KTP untuk alamat usaha" /> : null}
+      <Button title={parseBusinessLocation(coordinates) ? "Cari atau ubah lokasi" : "Cari alamat"} variant="outline"
+        icon="map" disabled={locating || draft.busy} onPress={() => setMapOpen(true)} testID="btn-open-map" />
       <TextField
         label="Alamat toko/usaha"
         value={f.street}
         onChangeText={(street) => update({ street })}
+        disabled={locating}
         error={errors.street}
         placeholder="Nama jalan, nomor, RT/RW"
-        maxLength={120}
+        maxLength={ADDRESS_MAX_LENGTH}
       />
-      {useMock ? <SelectField label="Provinsi" value={f.province} options={opts(REGIONS.province)} onChange={(province) => update({ province })} error={errors.province} /> : null}
+      {useMock ? <TextField label="Provinsi" value={f.province} onChangeText={(province) => update({ province })} error={errors.province} disabled={locating} /> : null}
       <SelectField
-        label="Kota"
+        label="Kota/kabupaten"
         value={useMock ? f.city : cityCode}
-        options={useMock ? opts(REGIONS.city) : cities.map(({ code, name }) => ({ value: code, label: name }))}
+        options={useMock ? opts(REGIONS.city, f.city) : cities.map(({ code, name }) => ({ value: code, label: name }))}
         onChange={(value) => {
           setCityCode(value);
           update({ city: cities.find((city) => city.code === value)?.name ?? value });
         }}
+        disabled={locating}
         error={errors.city}
       />
       {useMock ? <>
-      <SelectField label="Kecamatan" value={f.district} options={opts(REGIONS.district)} onChange={(district) => update({ district })} error={errors.district} />
-      <SelectField label="Kelurahan" value={f.village} options={opts(REGIONS.village)} onChange={(village) => update({ village })} error={errors.village} />
+      <TextField label="Kecamatan" value={f.district} onChangeText={(district) => update({ district })} error={errors.district} disabled={locating} />
+      <TextField label="Kelurahan/desa" value={f.village} onChangeText={(village) => update({ village })} error={errors.village} disabled={locating} />
       <TextField
         label="Kode Pos"
         value={f.postalCode}
         onChangeText={(t) => update({ postalCode: onlyDigits(t) })}
+        disabled={locating}
         error={errors.postalCode}
         placeholder="5 digit"
         keyboardType="number-pad"
@@ -159,19 +193,18 @@ export default function AddressStep() {
           setLocationError(undefined);
         }}
         disabled={locating || draft.busy}
-        hint="Pilih titik di peta, gunakan lokasi saat ini saat kamu berada di tempat usaha, atau isi koordinat secara manual."
+        hint="Cari alamat, gunakan lokasi saat ini, atau isi koordinat secara manual."
         placeholder="-6.2000, 106.8167"
         error={locationError}
       />
-      <Button title={parseBusinessLocation(coordinates) ? "Ubah di peta" : "Pilih di peta"} variant="outline" icon="map" disabled={locating || draft.busy} onPress={() => setMapOpen(true)} testID="btn-open-map" />
+      {locationHint ? <Notice tone="info">{locationHint}</Notice> : null}
       <Button title="Gunakan lokasi saat ini" variant="outline" icon="pin" loading={locating} disabled={draft.busy} onPress={fillFromCurrentLocation} />
       {mapOpen ? (
         <LocationPicker
           value={parseBusinessLocation(coordinates)}
           onClose={() => setMapOpen(false)}
-          onConfirm={(point) => {
-            setCoordinates(formatBusinessLocation(point));
-            setLocationError(undefined);
+          onConfirm={(point, place) => {
+            applyLocation(point, place);
             setMapOpen(false);
           }}
         />

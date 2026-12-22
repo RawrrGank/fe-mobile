@@ -24,6 +24,7 @@ export function FlatRow({
   topBorder,
   bottomBorder = true,
   danger,
+  tone,
   testID,
 }: {
   icon?: IconName;
@@ -42,13 +43,15 @@ export function FlatRow({
   bottomBorder?: boolean;
   /** red title, e.g. "Keluar" */
   danger?: boolean;
+  /** alert: status yang butuh tindakan (latar kuning); quiet: info sekunder */
+  tone?: "alert" | "quiet";
   testID?: string;
 }) {
   const body = (
     <>
-      {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : icon ? <Icon name={icon} size={20} color={disabled ? colors.disabledText : iconColor} /> : null}
+      {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : icon ? <Icon name={icon} size={20} color={disabled ? colors.disabledText : tone === "quiet" ? colors.muted : iconColor} /> : null}
       <View style={{ flex: 1, gap: 1 }}>
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={disabled ? colors.disabledText : danger ? colors.danger : colors.ink}>{title}</AppText>
+        <AppText style={{ fontFamily: tone === "quiet" ? fonts.semibold : fonts.bold, fontSize: 14 }} color={disabled ? colors.disabledText : danger ? colors.danger : colors.ink}>{title}</AppText>
         {subtitle ? <AppText variant="caption" color={disabled ? colors.disabledText : colors.muted}>{subtitle}</AppText> : null}
       </View>
       {link ? <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{link}</AppText> : null}
@@ -56,7 +59,7 @@ export function FlatRow({
       {chevron ? <Icon name="chev" size={18} color={disabled ? colors.disabledText : colors.muted} /> : null}
     </>
   );
-  const style = [styles.row, topBorder && styles.top, !bottomBorder && { borderBottomWidth: 0 }];
+  const style = [styles.row, topBorder && styles.top, !bottomBorder && { borderBottomWidth: 0 }, tone === "alert" && styles.alert];
   if (!onPress) return <View style={style} testID={testID}>{body}</View>;
   return (
     <Pressable
@@ -76,5 +79,6 @@ export function FlatRow({
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
   top: { borderTopWidth: 1, borderTopColor: colors.divider },
+  alert: { backgroundColor: colors.warningBg, borderRadius: 12, paddingHorizontal: 10, marginVertical: 4, borderBottomWidth: 0 },
   dot: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 5 },
 });

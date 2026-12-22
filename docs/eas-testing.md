@@ -74,3 +74,10 @@ Runtime `0.1.3` menambahkan Expo DocumentPicker untuk memilih PDF KYC dan KYB. B
 Runtime `0.1.4` menambahkan Expo Location untuk mengisi lintang dan bujur lokasi usaha di Langkah 8. Buat APK preview dengan `bash scripts/eas-build.sh` dan pasang APK baru di perangkat penguji. Di Langkah 8, ketuk **Gunakan lokasi saat ini** dan izinkan akses lokasi untuk menguji pengisian koordinat. Ulangi dengan izin ditolak untuk memeriksa input manual.
 
 Runtime `0.1.5` menambahkan `react-native-webview` untuk memilih titik lokasi usaha di peta pada Langkah 8 (Leaflet dan tile OpenStreetMap, butuh internet). Buat APK preview dengan `bash scripts/eas-build.sh` dan pasang APK baru di perangkat penguji. Ketuk **Pilih di peta**, geser peta, lalu ketuk **Pakai titik ini** dan pastikan koordinat terisi. Ulangi dengan izin lokasi ditolak dan dengan internet mati. Tile publik OpenStreetMap cukup untuk pengujian; sebelum produksi, pindah ke penyedia tile yang memberi jaminan layanan.
+
+## Runtime 0.1.7 dan peta Leaflet
+
+Android, iOS, dan web memakai Leaflet dengan tile OpenStreetMap. Android dan iOS memakai `react-native-webview`. Penguji Android perlu memasang APK runtime `0.1.7` dari `bash scripts/eas-build.sh`. Tidak diperlukan API key Google Maps. Peta dan pencarian alamat memerlukan koneksi internet. [Kebijakan tile OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
+
+- Pencarian dan pengisian alamat memakai Photon. Untuk pengujian ringan, aplikasi memakai endpoint demo publik. Atur `EXPO_PUBLIC_GEOCODING_URL` ke server Photon yang dikelola tim untuk trafik produksi. [Dokumentasi Photon](https://github.com/komoot/photon)
+- Di tambah/ubah outlet dan onboarding Langkah 8, cari **Bandung**, pilih hasil, lalu ketuk **Pakai titik ini**. Periksa koordinat, alamat, dan pilihan kota/kabupaten. Uji ulang dengan mengetuk atau menggeser peta, memakai **Lokasi saya**, dan menolak izin. Coba juga tanpa koneksi untuk memeriksa pengisian koordinat dan alamat secara manual.

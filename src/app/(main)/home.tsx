@@ -4,10 +4,9 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PendingQrRow } from "@/components/payments/pending-qr-row";
-import { PaymentRow, RevenueChart, SettlementGroups, SettlementUpcomingCard } from "@/components/home";
+import { PaymentRow, RevenueChart, SettlementList, SettlementUpcomingCard } from "@/components/home";
 import { AppText, BottomSheet, Button, EmptyState, FlatRow, Icon, Logo, Notice, QrisFab, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
-import { useOutlets } from "@/hooks/use-outlets";
-import { useOutletStore } from "@/store/outlet-store";
+import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { dateLong, firstName, greeting, rupiah, timeWib, wibDay } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
@@ -27,11 +26,13 @@ type Sheet = null | "outlet" | "setinfo";
 export default function Home() {
   const user = useSession((s) => s.user);
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
-  const businessName = useMerchantStatus((state) => state.businessName);
   const [tab, setTab] = useState<Tab>("trx");
-  const outletId = useOutletStore((state) => state.selectedOutletId);
-  const setOutletId = useOutletStore((state) => state.select);
-  const { value: outletList, error: outletError, retry: retryOutlets } = useOutlets();
+  const {
+    outletId, selectOutlet, outlet, outletName, outlets: outletList, error: outletError, retry: retryOutlets,
+  } = useOutletFilter();
+  const onlyOutlet = outletList?.length === 1 ? outletList[0] : undefined;
+  const hasMultipleOutlets = (outletList?.length ?? 0) > 1;
+  const displayedOutletName = onlyOutlet?.name ?? (hasMultipleOutlets || outletId ? outletName : "Outlet");
   const [hide, setHide] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -76,7 +77,7 @@ export default function Home() {
   const loadSettlements = useCallback(async () => {
     if (tab !== "set") return;
     const [recent, successful] = await Promise.all([
-      settlements.list({ outletId, size: 6, now: today }),
+      settlements.list({ outletId, size: 20, now: today }),
       settlements.list({ outletId, size: 20, status: "SUCCESS", now: today }),
     ]);
     const first = successful.data[0];
@@ -95,14 +96,24 @@ export default function Home() {
   const todayTotal = revenue?.value?.todayTotal;
   const todayCount = revenue?.value?.todayCount ?? revenue?.value?.daily?.find((day) => day.date === wibDay(today))?.count;
   const last = history?.last;
+  const failedRecent = history?.items.filter((item) => item.status !== "SUCCESS" && today.getTime() - new Date(item.periodEnd).getTime() <= 7 * 86400000).length ?? 0;
   const nextToday = upcoming ? wibDay(new Date(upcoming.nextSettlementAt)) === wibDay(today) : false;
   const nextTime = upcoming && nextToday ? timeWib(upcoming.nextSettlementAt) : undefined;
   const nextLabel = upcoming ? `${timeWib(upcoming.nextSettlementAt)} WIB` : "";
-  const outletName = outletId ? outletList?.find((item) => item.id === outletId)?.name ?? "Outlet terpilih" : "Semua outlet";
-  const outletInactive = !!outletId && outletList?.find((item) => item.id === outletId)?.status === "INACTIVE";
+  const outletInactive = (onlyOutlet ?? outlet)?.status === "INACTIVE";
+  // Nama outlet sudah ada di pill atas; di kartu hanya perlu saat cakupan "Semua outlet" atau outlet nonaktif.
+  const showOutletLine = (hasMultipleOutlets && !outletId) || outletInactive;
   const loadFailed = homeError?.outletId === outletId ? homeError.message : undefined;
   const unread = current?.unread ?? 0;
   const posOff = current?.posActive === false;
+
+  function pickOutlet(id: string | null) {
+    if (hasMultipleOutlets) {
+      selectOutlet(id);
+      setBar(null);
+    }
+    setSheet(null);
+  }
 
   const eye = (
     <Pressable onPress={() => setHide((h) => !h)} hitSlop={10} style={styles.eye} accessibilityRole="button" accessibilityLabel={hide ? "Tampilkan nominal" : "Sembunyikan nominal"}>
@@ -115,17 +126,17 @@ export default function Home() {
       {/* .mtop */}
       <View style={styles.top}>
         <Logo />
-        <Pressable style={styles.pill} onPress={() => setSheet("outlet")} accessibilityRole="button" accessibilityLabel={`Outlet: ${outletName}`} testID="btn-outlet">
+        <Pressable style={styles.pill} onPress={() => setSheet("outlet")} accessibilityRole="button" accessibilityLabel={`Outlet: ${displayedOutletName}`} testID="btn-outlet">
           <Icon name="store" size={16} />
           <AppText variant="small" weight="semibold" numberOfLines={1} style={{ maxWidth: 140 }}>
-            {outletName}
+            {displayedOutletName}
           </AppText>
           <Icon name="down" size={16} />
         </Pressable>
       </View>
       {/* .greet */}
       <View style={styles.greet}>
-        <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 17 }} numberOfLines={1}>
+        <AppText weight="semibold" style={{ flex: 1, fontSize: 17 }}>
           Hai, {firstName(user?.fullName)}! Selamat {greeting(today)}
         </AppText>
         <Pressable style={styles.iconBtn} onPress={() => router.push("/notifications")} accessibilityRole="button" accessibilityLabel={`Notifikasi, ${unread} belum dibaca`} testID="btn-notifications">
@@ -150,7 +161,6 @@ export default function Home() {
         showsVerticalScrollIndicator={false}
       >
 
-        {businessName ? <AppText variant="caption">{businessName}</AppText> : null}
         {suspended ? <Notice tone="warn">{suspendedMessage}</Notice> : null}
         <Segmented<Tab> value={tab} onChange={setTab} options={[{ value: "trx", label: "Transaksi" }, { value: "set", label: "Settlement" }]} />
 
@@ -160,18 +170,22 @@ export default function Home() {
             <SummaryCard
               top={
                 <>
-                  <View style={styles.outletLine}>
+                  {showOutletLine ? <View style={styles.outletLine}>
                     <Icon name="store" size={15} />
-                    <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{outletName}</AppText>
+                    <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{displayedOutletName}</AppText>
                     {outletInactive ? <AppText variant="caption" color={colors.muted}>· Nonaktif</AppText> : null}
-                  </View>
+                  </View> : null}
                   <AppText variant="caption">Transaksi hari ini</AppText>
                   <View style={styles.amtRow}>
                     <AppText style={styles.amt}>{hide ? "Rp••••••" : todayTotal === undefined ? "—" : rupiah(todayTotal)}</AppText>
                     {eye}
                   </View>
                   <AppText variant="caption">
-                    {todayCount === undefined ? dateLong(today, "Asia/Jakarta") : `Ada ${todayCount} transaksi berhasil di tanggal ${dateLong(today, "Asia/Jakarta")}`}
+                    {todayCount === undefined ? dateLong(today, "Asia/Jakarta") : (
+                      <>
+                        <AppText style={styles.b12}>{todayCount} transaksi berhasil</AppText> · {dateLong(today, "Asia/Jakarta")}
+                      </>
+                    )}
                   </AppText>
                 </>
               }
@@ -187,7 +201,7 @@ export default function Home() {
                   <PendingQrRow outletId={outletId} />
                   <FlatRow icon="clock" title={upcoming ? `Settlement berikutnya · ${nextLabel}` : "Settlement berikutnya"}
                     subtitle={upcoming ? (upcoming.pendingNet > 0 ? (hide ? "Rp••••••" : `± ${rupiah(upcoming.pendingNet)}`) : "Tidak ada dana yang menunggu") : upcomingError ? "Belum bisa dimuat" : "Memuat jadwal…"}
-                    chevron bottomBorder={false} onPress={() => setTab("set")} testID="row-settlement-berikutnya" />
+                    chevron tone="quiet" bottomBorder={false} onPress={() => setTab("set")} testID="row-settlement-berikutnya" />
                 </View>
               }
             />
@@ -205,23 +219,21 @@ export default function Home() {
                   ["grid", "Kasir", "/kasir"],
                   ["box", "Produk", "/pos/products"],
                   ["chart", "Laporan", "/pos/reports"],
-                  ["list", "Menu POS", "/pos"],
                 ] as const).filter(([, , href]) => !suspended || href !== "/kasir").map(([icon, label, href]) => (
                   <Pressable key={label} style={styles.shortcut} onPress={() => router.push(href)} accessibilityRole="button" testID={`shortcut-${label}`}>
-                    <Icon name={icon} size={20} color={colors.tealDark} />
+                    <Icon name={icon} size={18} color={colors.tealDark} />
                     <AppText variant="caption" weight="semibold">{label}</AppText>
                   </Pressable>
                 ))}
               </View>
             ) : null}
 
-            <RevenueChart daily={revenue?.value?.daily} hide={hide} error={revenue?.error} picked={bar} onPick={setBar} onRetry={() => void load()} />
-
             <View>
               <View style={styles.sectionHead}>
                 <AppText variant="h2" style={{ flex: 1 }}>Transaksi terakhir</AppText>
-                <Pressable onPress={() => router.push("/transactions")} hitSlop={8} style={styles.linkBtn} accessibilityRole="button" accessibilityLabel="Lihat semua transaksi" testID="link-all-transactions">
+                <Pressable onPress={() => router.push("/transactions")} hitSlop={8} style={[styles.linkBtn, styles.linkRow]} accessibilityRole="button" accessibilityLabel="Lihat semua transaksi" testID="link-all-transactions">
                   <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Lihat semua</AppText>
+                  <Icon name="chev" size={16} color={colors.tealDeep} />
                 </Pressable>
               </View>
               {payments.length ? (
@@ -237,30 +249,16 @@ export default function Home() {
                 <EmptyState title={current ? "Belum ada transaksi" : "Data transaksi belum tersedia"} />
               )}
             </View>
+
+            <View style={[styles.section, styles.sectionDivided]}>
+              <RevenueChart daily={revenue?.value?.daily} hide={hide} error={revenue?.error} picked={bar} onPick={setBar} onRetry={() => void load()} />
+            </View>
           </>
         ) : (
           <>
-            {/* Settlement berikutnya + stepper jadwal */}
-            <View style={{ gap: 4 }}>
-              <View style={styles.sth}>
-                <AppText variant="caption" color={colors.muted} style={{ flex: 1 }}>{upcoming ? `Settlement berikutnya · ${nextLabel}` : "Settlement berikutnya"}</AppText>
-                <Pressable disabled={!upcoming} onPress={() => setSheet("setinfo")} style={styles.iconBtnSm} accessibilityRole="button" accessibilityLabel="Info jadwal settlement">
-                  <Icon name="info" size={22} color={colors.orange} />
-                </Pressable>
-              </View>
-              {upcoming ? (
-                <>
-                  <AppText style={styles.amt}>{upcoming.pendingNet > 0 ? (hide ? "Rp••••••" : `± ${rupiah(upcoming.pendingNet)}`) : "Rp0"}</AppText>
-                  <AppText variant="caption" color={colors.muted}>
-                    {upcoming.pendingCount > 0 ? `Estimasi dari ${upcoming.pendingCount} transaksi · ${destination(upcoming, !outletId)}` : "Tidak ada dana yang menunggu."}
-                  </AppText>
-                  <View style={{ paddingTop: 10 }}><ScheduleStepper times={upcoming.scheduleWib} nextTime={nextTime} /></View>
-                </>
-              ) : upcomingError ? (
-                <EmptyState title={upcomingError} action={<Button title="Coba lagi" onPress={retryUpcoming} />} />
-              ) : <ActivityIndicator />}
-            </View>
+            {failedRecent > 0 ? <Notice tone="err">{`${failedRecent} settlement gagal dalam 7 hari terakhir. Cek di Riwayat Settlement.`}</Notice> : null}
 
+            {/* 1. Total settlement terakhir */}
             <SummaryCard
               variant="arc"
               top={
@@ -275,7 +273,7 @@ export default function Home() {
               }
               bottom={
                 <View style={styles.hcRows}>
-                  <View style={{ paddingTop: 12 }}>
+                  <View style={{ paddingVertical: 12 }}>
                     <AppText variant="caption" color={colors.muted}>
                       {last ? (
                         <>
@@ -287,16 +285,46 @@ export default function Home() {
                       )}
                     </AppText>
                   </View>
-                  <FlatRow title="Lihat Semua Settlement" chevron bottomBorder={false} onPress={() => router.push("/settlements")} testID="row-all-settlements" />
                 </View>
               }
             />
 
-            {settlementError ? <EmptyState title={settlementError} action={<Button title="Coba lagi" onPress={retrySettlements} />} />
-              : !history ? <ActivityIndicator /> : null}
-            {history ? <SettlementGroups items={history.items.slice(0, 6)}
-              onPress={(item) => router.push({ pathname: "/settlements/[id]", params: { id: item.id } })} />
-              : null}
+            {/* 2. Dana menunggu + stepper jadwal (label "berikutnya" sudah ada di stepper) */}
+            <View style={[styles.section, { gap: 4 }]}>
+              {upcoming ? (
+                <>
+                  {upcoming.pendingNet > 0 ? <AppText variant="caption" weight="semibold" color={colors.muted}>Menunggu dicairkan</AppText> : null}
+                  <View style={styles.sth}>
+                    <AppText style={[styles.amtSub, { flex: 1 }, upcoming.pendingNet <= 0 && { color: colors.subtle }]}>{upcoming.pendingNet > 0 ? (hide ? "Rp••••••" : `± ${rupiah(upcoming.pendingNet)}`) : "Rp0"}</AppText>
+                    <Pressable onPress={() => setSheet("setinfo")} style={styles.iconBtnSm} accessibilityRole="button" accessibilityLabel="Info jadwal settlement">
+                      <Icon name="info" size={22} color={colors.orange} />
+                    </Pressable>
+                  </View>
+                  <AppText variant="caption" color={colors.muted}>
+                    {upcoming.pendingCount > 0 ? `Estimasi dari ${upcoming.pendingCount} transaksi · ${destination(upcoming, !outletId)}` : "Tidak ada dana yang menunggu."}
+                  </AppText>
+                  <View style={{ paddingTop: 10 }}><ScheduleStepper times={upcoming.scheduleWib} nextTime={nextTime} showNextLabel={false} /></View>
+                </>
+              ) : upcomingError ? (
+                <EmptyState title={upcomingError} action={<Button title="Coba lagi" onPress={retryUpcoming} />} />
+              ) : <ActivityIndicator />}
+            </View>
+
+            {/* 3. Riwayat Settlement */}
+            <View style={[styles.section, styles.sectionDivided]}>
+              <View style={styles.sectionHead}>
+                <AppText variant="h2" style={{ flex: 1 }} accessibilityRole="header">Riwayat Settlement</AppText>
+                <Pressable onPress={() => router.push("/settlements")} hitSlop={8} style={[styles.linkBtn, styles.linkRow]} accessibilityRole="button" accessibilityLabel="Lihat semua settlement" testID="link-all-settlements">
+                  <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Lihat semua</AppText>
+                  <Icon name="chev" size={16} color={colors.tealDeep} />
+                </Pressable>
+              </View>
+              {settlementError ? <EmptyState title={settlementError} action={<Button title="Coba lagi" onPress={retrySettlements} />} />
+                : !history ? <ActivityIndicator /> : null}
+              {history ? <SettlementList items={history.items.slice(0, 6)}
+                onPress={(item) => router.push({ pathname: "/settlements/[id]", params: { id: item.id } })} />
+                : null}
+            </View>
           </>
         )}
 
@@ -306,23 +334,28 @@ export default function Home() {
       <QrisFab label="QRIS" onPress={() => router.push("/qris")} testID="fab-qris" />
 
       {/* outlet sheet */}
-      <BottomSheet visible={sheet === "outlet"} onClose={() => setSheet(null)} title="Pilih outlet">
+      <BottomSheet visible={sheet === "outlet"} onClose={() => setSheet(null)} title={hasMultipleOutlets ? "Pilih outlet" : "Outlet"}>
         <View>
-          <AppText variant="caption" color={colors.muted} style={{ paddingBottom: 4 }}>Berlaku juga di Mutasi, Settlement, Transaksi POS, dan Laporan.</AppText>
+          {hasMultipleOutlets ? (
+            <AppText variant="caption" color={colors.muted} style={{ paddingBottom: 4 }}>Berlaku juga di Mutasi, Settlement, Transaksi POS, dan Laporan.</AppText>
+          ) : null}
           {outletError ? <EmptyState title={outletError} action={<Button title="Coba lagi" onPress={retryOutlets} />} /> : null}
           {!outletList && !outletError ? <ActivityIndicator /> : null}
-          {[{ id: null, name: "Semua outlet", status: "ACTIVE" }, ...(outletList ?? [])].map((x) => (
+          {hasMultipleOutlets ? (
+            <SheetOption label="Semua outlet" selected={outletId === null} onPress={() => pickOutlet(null)} />
+          ) : null}
+          {outletList?.map((x) => (
             <SheetOption
-              key={x.id ?? "all"}
+              key={x.id}
               label={x.name + (x.status === "INACTIVE" ? " (Nonaktif)" : "")}
-              selected={x.id === outletId}
-              onPress={() => {
-                setOutletId(x.id);
-                setBar(null);
-                setSheet(null);
-              }}
+              selected={x.id === (onlyOutlet?.id ?? outletId)}
+              onPress={() => pickOutlet(x.id)}
             />
           ))}
+          {onlyOutlet && !suspended ? (
+            <Button title="Tambah outlet" icon="plus" variant="link" style={{ marginTop: 8 }}
+              onPress={() => { setSheet(null); router.push("/outlets/form"); }} testID="link-add-outlet" />
+          ) : null}
           <Button title="Kelola outlet" variant="link" style={{ marginTop: 8 }} onPress={() => { setSheet(null); router.push("/outlets"); }} testID="link-manage-outlets" />
         </View>
       </BottomSheet>
@@ -365,6 +398,7 @@ function KV({ k, v, last }: { k: string; v: string; last?: boolean }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 6 },
+  greet: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 8, paddingTop: 4 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
@@ -376,7 +410,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
     maxWidth: 200,
   },
-  greet: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 8, paddingTop: 4 },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12 },
   iconBtnSm: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   dot: {
@@ -392,17 +425,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   dotText: { color: colors.white, fontFamily: fonts.bold, fontSize: 10, lineHeight: 12 },
-  body: { padding: 16, gap: 14 },
+  body: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 14 },
   amtRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34 },
   amt: { fontFamily: fonts.extrabold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
+  amtSub: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26 },
   eye: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   outletLine: { flexDirection: "row", alignItems: "center", gap: 6, paddingBottom: 6 },
   hcRows: { paddingHorizontal: 16 },
   posRow: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.divider, paddingHorizontal: 0 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   linkBtn: { minHeight: 44, justifyContent: "center" },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
+  section: { marginTop: 10 },
+  sectionDivided: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 20 },
   shortcuts: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  shortcut: { flexGrow: 1, flexBasis: "22%", minHeight: 64, alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.surface },
+  shortcut: { flexGrow: 1, flexBasis: "28%", minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.surface },
   b12: { fontFamily: fonts.bold, fontSize: 12 },
   sth: { flexDirection: "row", alignItems: "center", gap: 2 },
   kvs: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },

@@ -1,4 +1,4 @@
 export { PaymentRow } from "./payment-row";
 export { RevenueChart } from "./revenue-chart";
-export { SettlementGroups } from "./settlement-groups";
+export { SettlementList } from "./settlement-list";
 export { SettlementUpcomingCard } from "./settlement-upcoming-card";

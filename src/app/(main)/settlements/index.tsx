@@ -1,16 +1,15 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { OutletChip, SectionBand } from "@/components/pos/sales/controls";
 import { DEFAULT_SCHEDULE, dot, SettlementTimeline } from "@/components/settlements";
 import { AppText, Button, EmptyState, Notice, Screen, Segmented } from "@/components/ui";
-import { errorMessage } from "@/lib/errors";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { rupiah, timeWib, wibDay } from "@/lib/format";
 import { useMock } from "@/services/http";
-import { settlements, type SettlementUpcoming } from "@/services/settlements";
+import { settlements } from "@/services/settlements";
 import { useOutletStore } from "@/store/outlet-store";
-import type { Settlement } from "@/types";
 import { colors, fonts } from "@/theme";
 
 type Day = "today" | "yesterday";
@@ -23,11 +22,7 @@ export default function SettlementList() {
   const { scope } = useLocalSearchParams<{ scope?: string }>();
   const outletId = useOutletStore((state) => state.selectedOutletId);
   const [day, setDay] = useState<Day>("today");
-  const [items, setItems] = useState<Settlement[]>();
-  const [upcoming, setUpcoming] = useState<SettlementUpcoming>();
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [loadedAt, setLoadedAt] = useState<number>();
+  const focused = useIsFocused();
 
   useFocusEffect(useCallback(() => {
     if (scope === "all") {
@@ -36,22 +31,17 @@ export default function SettlementList() {
     }
   }, [scope]));
 
-  useFocusEffect(useCallback(() => {
-    let alive = true;
+  const load = useCallback(async () => {
+    if (!focused || scope === "all") return;
     const now = new Date();
-    setError("");
-    Promise.all([settlements.list({ outletId, page: 1, size: PAGE, now }), settlements.upcoming(outletId, now)])
-      .then(([page, next]) => {
-        if (!alive) return;
-        setItems(page.data);
-        setUpcoming(next);
-        setLoadedAt(now.getTime());
-      })
-      .catch((failure: unknown) => alive && setError(errorMessage(failure)));
-    return () => { alive = false; };
-    // `attempt` re-runs the load after "Coba lagi".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outletId, attempt]));
+    const [page, upcoming] = await Promise.all([
+      settlements.list({ outletId, page: 1, size: PAGE, now }),
+      settlements.upcoming(outletId, now),
+    ]);
+    return { items: page.data, upcoming, loadedAt: now.getTime() };
+  }, [focused, outletId, scope]);
+  const { value, error, retry } = usePaymentRequest(load);
+  const { items, upcoming, loadedAt } = value ?? {};
 
   // Days are relative to when the data was loaded, so render stays pure.
   const base = loadedAt ?? 0;
@@ -69,7 +59,7 @@ export default function SettlementList() {
         options={[{ value: "today", label: "Hari ini" }, { value: "yesterday", label: "Kemarin" }]} />
       {useMock ? <Notice tone="info" icon="info">Demo settlement QRIS</Notice> : null}
 
-      {error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={() => setAttempt((n) => n + 1)} />} />
+      {error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} />
         : !items ? <ActivityIndicator style={{ marginTop: 24 }} />
         : (
           <View>

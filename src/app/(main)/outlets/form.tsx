@@ -7,6 +7,8 @@ import { OutletOtp } from "@/components/outlets";
 import { AppText, Button, EmptyState, Icon, Notice, Screen, SelectField, TextField } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { errorMessage } from "@/lib/errors";
+import { matchCity } from "@/lib/match-city";
+import { formatBusinessLocation, parseBusinessLocation } from "@/lib/validation";
 import { ApiError, useMock } from "@/services/http";
 import { onboarding } from "@/services/onboarding";
 import { rupiah, timeWib } from "@/lib/format";
@@ -93,7 +95,11 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   const [qrisName, setQrisName] = useState(outlet?.displayNameQris ?? "");
   const [address, setAddress] = useState(outlet?.address ?? "");
   const [city, setCity] = useState(outlet?.cityCode ?? "");
-  const [location, setLocation] = useState(outlet?.location ?? undefined);
+  const [coordinates, setCoordinates] = useState(() => outlet?.location
+    ? `${outlet.location.lat}, ${outlet.location.lng}`
+    : "");
+  const location = parseBusinessLocation(coordinates);
+  const [locationHint, setLocationHint] = useState("");
   const [accountId, setAccountId] = useState(outlet?.settlementAccount?.id ?? "");
   const [mapOpen, setMapOpen] = useState(false);
   const [pending, setPending] = useState<PendingOutletChange>();
@@ -132,6 +138,10 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
       return;
     }
     if (editFields) {
+      if (coordinates.trim() && !location) {
+        setError({ message: "Isi koordinat dengan format lintang, bujur atau pilih titik di peta." });
+        return;
+      }
       if (name.trim().length < 3) {
         setError({ field: "name", message: "Nama outlet minimal 3 karakter." });
         return;
@@ -237,14 +247,28 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
       {editFields ? <>
         <TextField label="Nama outlet" value={name} onChangeText={setName} maxLength={40} error={error?.field === "name" ? error.message : undefined} />
         <TextField label="Nama tampilan QRIS" value={qrisName} onChangeText={setQrisName} maxLength={25} />
+        <Button title={location ? "Cari atau ubah lokasi" : "Cari alamat"} variant="outline" icon="map"
+          disabled={busy} onPress={() => setMapOpen(true)} />
+        <TextField label="Koordinat outlet" value={coordinates} onChangeText={setCoordinates} editable={!busy}
+          placeholder="-6.921846, 107.607083" hint="Lintang, bujur" />
         <TextField label="Alamat" value={address} onChangeText={setAddress} maxLength={500} multiline />
         <SelectField label="Kota/kabupaten" value={city} onChange={setCity}
           options={cities.map(({ code, name }) => ({ value: code, label: name }))} />
-        <Button title={location ? "Ubah titik lokasi" : "Pilih titik lokasi"} variant="outline" onPress={() => setMapOpen(true)} />
-        {location ? <AppText variant="caption">{location.lat.toFixed(5)}, {location.lng.toFixed(5)}</AppText> : null}
+        {locationHint ? <AppText variant="caption" color={colors.muted}>{locationHint}</AppText> : null}
       </> : null}
       {mapOpen ? <LocationPicker value={location} onClose={() => setMapOpen(false)}
-        onConfirm={(point) => { setLocation(point); setMapOpen(false); }} /> : null}
+        onConfirm={(point, place) => {
+          setCoordinates(formatBusinessLocation(point));
+          if (place) {
+            const match = matchCity(cities, place.cityNames);
+            setAddress(place.address.slice(0, 500));
+            setCity(match?.code ?? "");
+            setLocationHint(match ? "Alamat dari peta bisa disunting." : "Pilih kota/kabupaten yang sesuai dari daftar.");
+          } else {
+            setLocationHint("Alamat belum ditemukan. Periksa atau isi alamat dan kota/kabupaten.");
+          }
+          setMapOpen(false);
+        }} /> : null}
       {pickAccount ? <>
         <SelectField label="Rekening pencairan" value={accountId} onChange={setAccountId}
           error={error?.field === "account" ? error.message : undefined}

@@ -25,6 +25,7 @@ import { isCashier, useSession } from "@/store/session-store";
 import { colors, fonts, radius, shadow } from "@/theme";
 
 type View_ = "catalog" | "amount" | "history";
+type HistoryFilters = { date: OrderDateFilterValue; status: OrderStatus | "all" };
 const TABLET = 768;
 
 /** Mode Kasir — prototype `M.khome` + `M.dyncat` (POS-01/02/13/15/16). Part 5 Arah A. */
@@ -41,6 +42,7 @@ export default function Kasir() {
   const { width } = useWindowDimensions();
   const tablet = width >= TABLET;
   const [view, setView] = useState<View_>("catalog");
+  const [historyFilters, setHistoryFilters] = useState<HistoryFilters>({ date: "today", status: "all" });
   const [outletSheet, setOutletSheet] = useState(false);
   const cartCount = useCart((s) => cartTotals(s.items).count);
   const { view: viewParam, t: viewStamp } = useLocalSearchParams<{ view?: string; t?: string }>();
@@ -114,7 +116,10 @@ export default function Kasir() {
       <View style={nominal ? styles.nominal : styles.hidden}>
         {outlet && !suspended && canUseNominal ? <ManualQris embedded visible={nominal} lockedOutletId={outlet.id} /> : null}
       </View>
-      {view === "history" && (cashier || outlet) ? <History showCashier={!cashier} outletId={cashier ? undefined : outlet?.id} staticQris={staticQris} /> : null}
+      {view === "history" && (cashier || outlet) ? (
+        <History showCashier={!cashier} outletId={cashier ? undefined : outlet?.id} staticQris={staticQris}
+          filters={historyFilters} onFiltersChange={setHistoryFilters} />
+      ) : null}
 
       {/* ganti outlet (Pemilik); keranjang dikosongkan karena stok dan harga mengikuti outlet */}
       <BottomSheet visible={outletSheet} onClose={() => setOutletSheet(false)} title="Pilih outlet">
@@ -292,9 +297,14 @@ const STATUS_OPTIONS: { value: OrderStatus | "all"; label: string }[] = [
   { value: "REFUNDED", label: orderStatusLabel.REFUNDED },
 ];
 
-function History({ showCashier, outletId, staticQris }: { showCashier: boolean; outletId?: string; staticQris: ReactNode }) {
-  const [dateFilter, setDateFilter] = useState<OrderDateFilterValue>("today");
-  const [status, setStatus] = useState<OrderStatus | "all">("all");
+function History({ showCashier, outletId, staticQris, filters, onFiltersChange }: {
+  showCashier: boolean;
+  outletId?: string;
+  staticQris: ReactNode;
+  filters: HistoryFilters;
+  onFiltersChange: (filters: HistoryFilters) => void;
+}) {
+  const { date: dateFilter, status } = filters;
   const [statusSheet, setStatusSheet] = useState(false);
   const [version, setVersion] = useState(0);
   const seen = useRef(false);
@@ -327,7 +337,7 @@ function History({ showCashier, outletId, staticQris }: { showCashier: boolean; 
   const pending = summary?.pending ?? 0;
   const mine = summary?.mine;
   // "Lihat ›" menyaring daftar ke order QR yang menunggu bayar hari ini (sama dengan hitungan di kartu).
-  const showPending = () => { setDateFilter("today"); setStatus("PENDING"); };
+  const showPending = () => onFiltersChange({ date: "today", status: "PENDING" });
 
   return (
     <View style={{ flex: 1, paddingHorizontal: 16, gap: 10 }}>
@@ -376,7 +386,7 @@ function History({ showCashier, outletId, staticQris }: { showCashier: boolean; 
             />
             {summaryError ? <FlatRow dot={colors.danger} title="Ringkasan gagal dimuat" link="Coba lagi" onPress={refreshSummary} bottomBorder={false} /> : null}
             <View style={styles.filters}>
-              <OrderDateFilter chip value={dateFilter} onChange={setDateFilter} />
+              <OrderDateFilter chip value={dateFilter} onChange={(date) => onFiltersChange({ ...filters, date })} />
               <Chip dropdown selected label={STATUS_OPTIONS.find((option) => option.value === status)?.label ?? "Semua status"}
                 onPress={() => setStatusSheet(true)} testID="chip-status-filter" />
             </View>
@@ -392,7 +402,7 @@ function History({ showCashier, outletId, staticQris }: { showCashier: boolean; 
       <BottomSheet visible={statusSheet} onClose={() => setStatusSheet(false)} title="Status transaksi">
         {STATUS_OPTIONS.map((option) => (
           <SheetOption key={option.value} label={option.label} selected={option.value === status}
-            onPress={() => { setStatus(option.value); setStatusSheet(false); }} />
+            onPress={() => { onFiltersChange({ ...filters, status: option.value }); setStatusSheet(false); }} />
         ))}
       </BottomSheet>
     </View>

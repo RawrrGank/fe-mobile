@@ -1,21 +1,21 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { OutletFilter, OutletSelect } from "@/components/outlets";
 import { useOutlets } from "@/hooks/use-outlets";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { useOutletStore } from "@/store/outlet-store";
 import { PasswordReveal } from "@/components/pos";
 import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField } from "@/components/ui";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { dateTime } from "@/lib/format";
-import { cashiers, type Cashier } from "@/services/cashiers";
+import { cashiers } from "@/services/cashiers";
 import { colors, fonts } from "@/theme";
 
 /** Akun kasir (CSH-01, AUTH-05). */
 export default function Cashiers() {
-  const [items, setItems] = useState<Cashier[]>();
-  const [error, setError] = useState("");
+  const focused = useIsFocused();
   const [creating, setCreating] = useState(false);
   const outletFilter = useOutletStore((state) => state.selectedOutletId);
   const { value: active, error: outletError, retry } = useOutlets("ACTIVE");
@@ -27,20 +27,8 @@ export default function Cashiers() {
   const [created, setCreated] = useState<{ username: string; password: string }>();
   const locked = useRef(false);
 
-  const load = useCallback(() => {
-    setError("");
-    setItems(undefined);
-    return cashiers.list(outletFilter);
-  }, [outletFilter]);
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    void load().then((list) => { if (active) setItems(list); })
-      .catch((failure: unknown) => { if (active) setError(errorMessage(failure)); });
-    return () => { active = false; };
-  }, [load]));
-  function retryList() {
-    void load().then(setItems).catch((failure: unknown) => setError(errorMessage(failure)));
-  }
+  const load = useCallback(() => focused ? cashiers.list(outletFilter) : Promise.resolve(undefined), [focused, outletFilter]);
+  const { value: items, error, retry: retryList } = usePaymentRequest(load);
 
   const create = async () => {
     if (locked.current || !outletId) return;

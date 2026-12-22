@@ -1,10 +1,11 @@
+import * as Print from "expo-print";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Modal, Pressable, Share, StyleSheet, View } from "react-native";
 
 import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
 import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
-import { Receipt, receiptText } from "@/components/pos/receipt";
+import { Receipt, receiptHtml, receiptText } from "@/components/pos/receipt";
 import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
@@ -14,7 +15,7 @@ import { dateTime, rupiah, wibDay } from "@/lib/format";
 import { simulateMockPayment } from "@/mocks/payments";
 import { account } from "@/services/account";
 import { useMock } from "@/services/http";
-import { orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
+import { methodLabel, orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
 import { payments } from "@/services/payments";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { isCashier, useSession } from "@/store/session-store";
@@ -154,10 +155,17 @@ export default function OrderDetail() {
       await Share.share({ message: receiptText({ ...receipt, outletAddress: receipt.outletAddress ?? receiptOutlet?.address }, merchantName), title: receipt.orderNumber });
     }, "Gagal membagikan struk");
 
+  const reprint = () =>
+    run(async () => {
+      const receipt = await orders.receipt(id).catch(() => order);
+      await Print.printAsync({ html: receiptHtml({ ...receipt, outletAddress: receipt.outletAddress ?? receiptOutlet?.address }, merchantName) });
+    }, "Gagal mencetak struk");
+
   const done = order.status === "PAID" || order.status === "REFUNDED";
 
   return (
     <Screen
+      background={colors.surface}
       title={order.orderNumber}
       headerRight={!owner ? <Pressable accessibilityRole="button" accessibilityLabel="Keluar"
         disabled={busy} onPress={() => void logout()} hitSlop={12}><Icon name="out" size={22} /></Pressable> : undefined}
@@ -179,7 +187,12 @@ export default function OrderDetail() {
           </>
         ) : !pending ? (
           <>
-            {done ? <Button title="Bagikan struk" icon="share" variant="outline" disabled={busy} onPress={() => void share()} testID="btn-order-share" /> : null}
+            {done ? (
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <View style={{ flex: 1 }}><Button title="Cetak ulang" icon="receipt" variant="outline" disabled={busy} onPress={() => void reprint()} testID="btn-order-print" /></View>
+                <View style={{ flex: 1 }}><Button title="Bagikan" icon="share" variant="outline" disabled={busy} onPress={() => void share()} testID="btn-order-share" /></View>
+              </View>
+            ) : null}
             {/* T-6: kembali ke katalog yang sama (bukan instance baru) agar tombol X Pemilik tetap sekali ketuk. */}
             <Button title="Transaksi baru" onPress={() => router.dismissTo({ pathname: "/kasir", params: { view: "catalog", t: String(Date.now()) } })} testID="btn-new-transaction" />
           </>
@@ -187,13 +200,14 @@ export default function OrderDetail() {
       }
     >
       <View style={styles.head}>
-        {order.status === "PAID" ? <View style={styles.succ}><Icon name="check" size={30} color={colors.success} /></View> : null}
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }} color={ORDER_STATUS_COLOR[order.status]} accessibilityLiveRegion="polite">
-          {pending && canManageOrder && !live && validity ? "QR kedaluwarsa" : orderStatusLabel[order.status]}
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={ORDER_STATUS_COLOR[order.status]} accessibilityLiveRegion="polite">
+          {pending && canManageOrder && !live && validity
+            ? "QR kedaluwarsa"
+            : order.status === "PAID" ? `${orderStatusLabel[order.status]} · ${methodLabel[order.method]}` : orderStatusLabel[order.status]}
         </AppText>
-        <AppText variant="amount">{rupiah(order.netTotal)}</AppText>
+        <AppText style={styles.total}>{rupiah(order.netTotal)}</AppText>
         {order.method === "CASH" && order.change != null && order.status === "PAID" ? (
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 16 }}>Kembalian {rupiah(order.change)}</AppText>
+          <AppText style={{ fontFamily: fonts.semibold, fontSize: 14 }}>Kembalian {rupiah(order.change)}</AppText>
         ) : null}
       </View>
 
@@ -255,8 +269,8 @@ export default function OrderDetail() {
 }
 
 const styles = StyleSheet.create({
-  head: { alignItems: "center", gap: 4, paddingTop: 4 },
-  succ: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.successBg, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  head: { alignItems: "center", gap: 2, paddingTop: 2 },
+  total: { fontFamily: fonts.extrabold, fontSize: 38, lineHeight: 46, letterSpacing: -0.5 },
   qr: { width: "100%", maxWidth: 260, aspectRatio: 1, padding: 8, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSoft },
   full: { flex: 1, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 },
   fullQr: { width: "100%", maxWidth: 520, aspectRatio: 1 },

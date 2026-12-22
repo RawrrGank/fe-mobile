@@ -4,12 +4,11 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-
 
 import { StatusText } from "@/components/payments/status-text";
 import { AppText, BottomSheet, Button, Chip, EmptyState, FlatRow, Icon, Screen, SheetOption } from "@/components/ui";
-import { useOutlets } from "@/hooks/use-outlets";
+import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { RANGE_OPTIONS, wibRange, type RangeKey } from "@/lib/date-range";
 import { dateLong, rupiah, timeWib, wibDay } from "@/lib/format";
 import { payments, sourceLabel, statusLabel, type PaymentDetail, type Source, type Status } from "@/services/payments";
-import { useOutletStore } from "@/store/outlet-store";
 import { colors, fonts } from "@/theme";
 
 type SheetKey = null | "outlet" | "status" | "period" | "source";
@@ -28,9 +27,7 @@ export default function Transactions() {
   const [period, setPeriod] = useState<RangeKey | "all">("all");
   const [sheet, setSheet] = useState<SheetKey>(null);
   const [reload, setReload] = useState(0);
-  const outletId = useOutletStore((state) => state.selectedOutletId);
-  const selectOutlet = useOutletStore((state) => state.select);
-  const { value: outlets } = useOutlets();
+  const { outletId, selectOutlet, outlets, outletName, error: outletError, retry: retryOutlets } = useOutletFilter();
   const [today, setToday] = useState(() => wibDay(new Date()));
   const firstFocus = useRef(true);
 
@@ -51,7 +48,6 @@ export default function Transactions() {
     : wibRange(period, new Date(`${today}T00:00:00+07:00`));
   const { dateFrom, dateTo } = range;
   const filters = Number(status !== "SUCCESS") + Number(period !== "all") + Number(!!source);
-  const outletName = outletId ? outlets?.find((outlet) => outlet.id === outletId)?.name ?? "Outlet" : "Semua outlet";
   const periodLabel = period === "all" ? "Semua tanggal" : RANGE_OPTIONS.find((option) => option.value === period)?.label ?? "";
   const reset = () => { setStatus("SUCCESS"); setPeriod("all"); setSource(undefined); };
   const pick = (action: () => void) => () => { action(); setSheet(null); };
@@ -81,6 +77,8 @@ export default function Transactions() {
 
       <BottomSheet visible={sheet === "outlet"} onClose={() => setSheet(null)} title="Outlet">
         <SheetOption label="Semua outlet" selected={!outletId} onPress={pick(() => selectOutlet(null))} />
+        {outletError ? <EmptyState title={outletError} action={<Button title="Coba lagi" onPress={retryOutlets} />} />
+          : !outlets ? <ActivityIndicator accessibilityLabel="Memuat outlet" /> : null}
         {outlets?.map((outlet) => (
           <SheetOption key={outlet.id} label={`${outlet.name}${outlet.status === "INACTIVE" ? " (Nonaktif)" : ""}`}
             selected={outlet.id === outletId} onPress={pick(() => selectOutlet(outlet.id))} />

@@ -33,7 +33,7 @@ export const CATEGORIES: MerchantCategory[] = [
 
 export const REGIONS = {
   province: ["DKI Jakarta", "Jawa Barat", "Banten"],
-  city: ["Jakarta Selatan", "Jakarta Barat", "Jakarta Pusat"],
+  city: ["Jakarta Selatan", "Jakarta Barat", "Jakarta Pusat", "Kota Bandung", "Kabupaten Bandung"],
   district: ["Tebet", "Setiabudi", "Grogol Petamburan"],
   village: ["Tebet Barat", "Tebet Timur", "Tomang"],
 };

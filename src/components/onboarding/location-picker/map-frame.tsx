@@ -3,38 +3,38 @@ import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Linking } from "react-native";
 import { WebView } from "react-native-webview";
 
-import { mapDocument, parseMapEvent, type MapFrameHandle, type MapFrameProps } from "./map-document";
+import { mapDocument, OSM_COPYRIGHT, parseMapEvent } from "./map-document";
+import type { MapFrameHandle, MapFrameProps } from "./map-types";
 
-/** OSM serves a "blocked" tile to pages without a Referer, so the inline page needs an origin. */
 const BASE_URL = "https://localhost/";
-/** The OSM tile policy requires a User-Agent that names the app. */
-const USER_AGENT = `wondrMerchant/${Constants.expoConfig?.version ?? "dev"}`;
+const USER_AGENT = `wondrMerchant/${Constants.expoConfig?.version ?? "dev"} (+https://github.com/RawrrGank/fe-mobile)`;
 
 export function MapFrame({ initial, onEvent, ref }: MapFrameProps & { ref?: Ref<MapFrameHandle> }) {
   const webview = useRef<WebView<object>>(null);
-  const [html] = useState(() => mapDocument(initial));
+  const [html] = useState(() => mapDocument(initial, true));
+  const reportError = () => onEvent({ type: "error" });
 
   useImperativeHandle(ref, () => ({
-    focus: ({ lat, lng }) => webview.current?.injectJavaScript(`window.focusPoint && window.focusPoint(${lat}, ${lng}); true;`),
+    focus: (camera) => webview.current?.injectJavaScript(`window.focusPoint?.(${JSON.stringify(camera)}); true;`),
   }), []);
 
   return (
     <WebView<object>
       ref={webview}
       source={{ html, baseUrl: BASE_URL }}
+      originWhitelist={["*"]}
       applicationNameForUserAgent={USER_AGENT}
       onMessage={({ nativeEvent }) => {
         const event = parseMapEvent(nativeEvent.data);
         if (event) onEvent(event);
       }}
-      onError={() => onEvent({ type: "error" })}
-      onRenderProcessGone={() => onEvent({ type: "error" })}
-      onContentProcessDidTerminate={() => onEvent({ type: "error" })}
-      // Keep the map page in place; attribution links open in the browser.
+      onError={reportError}
+      onRenderProcessGone={reportError}
+      onContentProcessDidTerminate={reportError}
       setSupportMultipleWindows={false}
       onShouldStartLoadWithRequest={({ url }) => {
-        if (url === BASE_URL || url.startsWith("about:")) return true;
-        void Linking.openURL(url).catch(() => undefined);
+        if (url === BASE_URL || url === "about:blank") return true;
+        if (url === OSM_COPYRIGHT) void Linking.openURL(url).catch(() => undefined);
         return false;
       }}
       allowFileAccess={false}

@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { router } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TOTAL_STEPS } from "@/lib/routing";
 import { colors, fonts } from "@/theme";
@@ -34,6 +34,10 @@ type Props = {
   refreshing?: boolean;
   onRefresh?: () => void;
   contentStyle?: StyleProp<ViewStyle>;
+  /** warna latar seluruh layar (header, isi, footer); default putih */
+  background?: string;
+  /** warna khusus header sampai tepi atas layar (mis. band tosca); isi tetap memakai `background` */
+  headerBackground?: string;
 };
 
 /**
@@ -53,7 +57,10 @@ export function Screen({
   refreshing,
   onRefresh,
   contentStyle,
+  background,
+  headerBackground,
 }: Props) {
+  const insets = useSafeAreaInsets();
   const showHeader = !!back || !!step || !!title || !!headerRight;
   const onBack = typeof back === "function" ? back : () => (router.canGoBack() ? router.back() : undefined);
 
@@ -71,10 +78,10 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+    <SafeAreaView style={[styles.safe, background ? { backgroundColor: background } : null]} edges={headerBackground ? ["bottom"] : ["top", "bottom"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {showHeader ? (
-          <>
+          <View style={headerBackground ? { backgroundColor: headerBackground, paddingTop: insets.top } : background ? { backgroundColor: background } : undefined}>
             <View style={styles.header}>
               {back ? (
                 <Pressable onPress={onBack} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Kembali" hitSlop={6}>
@@ -98,10 +105,10 @@ export function Screen({
                 <View style={[styles.barFill, { width: `${(step / totalSteps) * 100}%` }]} />
               </View>
             ) : null}
-          </>
+          </View>
         ) : null}
         {body}
-        {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {footer ? <View style={[styles.footer, background ? { backgroundColor: background } : null]}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

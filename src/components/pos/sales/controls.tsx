@@ -1,26 +1,29 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { AppText, BottomSheet, Chip, Icon, SheetOption } from "@/components/ui";
-import { useOutlets } from "@/hooks/use-outlets";
+import { AppText, BottomSheet, Button, Chip, EmptyState, Icon, SheetOption } from "@/components/ui";
+import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { RANGE_OPTIONS, type RangeKey } from "@/lib/date-range";
-import { useOutletStore } from "@/store/outlet-store";
 import { colors, fonts, radius } from "@/theme";
 
 /** Lime "outlet ▾" chip; the choice is the shared outlet filter (same as Beranda). */
 export function OutletChip() {
-  const selected = useOutletStore((state) => state.selectedOutletId);
-  const select = useOutletStore((state) => state.select);
-  const { value: outlets } = useOutlets();
+  const { outletId, selectOutlet, outlets, outletName, error, retry } = useOutletFilter();
   const [open, setOpen] = useState(false);
-  const label = outlets?.find((outlet) => outlet.id === selected)?.name ?? "Semua outlet";
+  const choose = (id: string | null) => {
+    selectOutlet(id);
+    setOpen(false);
+  };
   return (
     <>
-      <Chip dropdown selected label={label} onPress={() => setOpen(true)} testID="chip-outlet" />
+      <Chip dropdown selected label={outletName} onPress={() => setOpen(true)} testID="chip-outlet" />
       <BottomSheet visible={open} onClose={() => setOpen(false)} title="Outlet">
-        {[{ id: null, name: "Semua outlet" }, ...(outlets ?? [])].map((outlet) => (
-          <SheetOption key={outlet.id ?? "all"} label={outlet.name} selected={outlet.id === selected}
-            onPress={() => { select(outlet.id); setOpen(false); }} />
+        <SheetOption label="Semua outlet" selected={!outletId} onPress={() => choose(null)} />
+        {error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} />
+          : !outlets ? <ActivityIndicator accessibilityLabel="Memuat outlet" /> : null}
+        {outlets?.map((outlet) => (
+          <SheetOption key={outlet.id} label={`${outlet.name}${outlet.status === "INACTIVE" ? " (Nonaktif)" : ""}`}
+            selected={outlet.id === outletId} onPress={() => choose(outlet.id)} />
         ))}
       </BottomSheet>
     </>

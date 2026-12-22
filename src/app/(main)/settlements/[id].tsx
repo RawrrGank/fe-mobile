@@ -1,15 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { dot } from "@/components/settlements";
-import { SectionBand } from "@/components/pos/sales/controls";
-import { AppText, Button, EmptyState, FlatRow, Notice, Screen } from "@/components/ui";
+import { SettlementFlowIllustration } from "@/components/detail-illustrations";
+import { AppText, Button, EmptyState, Icon, Notice, Screen } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { dateLong, rupiah, timeWib } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { settlements } from "@/services/settlements";
-import { colors, fonts } from "@/theme";
+import { colors, fonts, radius } from "@/theme";
 
 const SOURCE_LABEL = { STATIC_QRIS: "QRIS Statis", TERIMA_PEMBAYARAN: "Terima Pembayaran", POS: "Kasir (POS)" } as const;
 
@@ -21,7 +21,7 @@ function reasonText(reason: string | null) {
   return reason;
 }
 
-/** Detail settlement (Part 3): bersih besar, rumus, rekening, periode, langkah bila gagal, dan pembayaran sebagai baris. */
+/** Detail settlement: band ilustrasi alur dana + nominal bersih, tiket rincian (rekening, periode, kotor − MDR), langkah bila gagal, pembayaran, bagikan bukti. */
 export default function SettlementDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(async () => {
@@ -31,6 +31,8 @@ export default function SettlementDetail() {
     return { item, upcoming };
   }, [id]);
   const { value, error, retry } = usePaymentRequest(load);
+  const { width } = useWindowDimensions();
+  const [open, setOpen] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/settlements"));
 
   if (error) return <Screen title="Detail settlement" back={back}><EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} /></Screen>;
@@ -41,24 +43,61 @@ export default function SettlementDetail() {
   const nowAccount = upcoming?.byOutlet[0]?.account;
   // Account active again (reactivated or replaced): the failed amount is retried in a later settlement (STL-03).
   const fixed = failed && nowAccount?.status === "ACTIVE";
-  const period = `${dot(timeWib(item.periodStart))}–${dot(timeWib(item.periodEnd))} WIB, ${dateLong(item.periodEnd, "Asia/Jakarta")}`;
+  const range = `${dot(timeWib(item.periodStart))}–${dot(timeWib(item.periodEnd))} WIB`;
+  const settleAt = dot(timeWib(item.periodEnd));
+  const band = failed ? colors.dangerBg : colors.teal;
+  const artWidth = Math.min(358, width - 32);
+  const first = item.payments[0];
+  const summary = item.payments.length
+    ? `${item.payments.length} pembayaran${first ? ` · ${SOURCE_LABEL[first.source]}${first.paidAt ? ` ${dot(timeWib(first.paidAt))} WIB` : ""}` : ""}`
+    : "Belum ada rincian pembayaran.";
+
+  const share = () => void Share.share({
+    title: "Bukti pencairan",
+    message: [
+      "Bukti pencairan settlement",
+      item.outlet?.name,
+      `Settlement ${settleAt} WIB · ${dateLong(item.periodEnd, "Asia/Jakarta")}`,
+      `Dicairkan ke BNI ${item.accountNumberMasked ?? "—"}${item.accountHolderName ? ` a.n. ${item.accountHolderName}` : ""}`,
+      `Kotor ${rupiah(item.grossAmount)} − MDR ${rupiah(item.mdrAmount)} = bersih ${rupiah(item.netAmount)}`,
+    ].filter(Boolean).join("\n"),
+  });
 
   return (
-    <Screen title="Detail settlement" back={back} contentStyle={{ gap: 0 }}>
-      {useMock ? <Notice tone="info" icon="info">Demo settlement QRIS</Notice> : null}
-      <View style={{ paddingTop: 8 }}>
-        <AppText variant="small" color={colors.muted}>{`${item.outlet?.name ?? "Outlet"} · settlement ${dot(timeWib(item.periodEnd))} WIB`}</AppText>
-        <AppText style={styles.big} color={failed ? colors.danger : colors.ink}>{rupiah(item.netAmount)}</AppText>
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={failed ? colors.danger : colors.success}>
-          {failed ? "Gagal dicairkan" : "Berhasil dicairkan"}
-        </AppText>
-        <AppText variant="caption" color={colors.muted} style={{ marginTop: 6 }}>
-          {`Kotor ${rupiah(item.grossAmount)} − MDR ${rupiah(item.mdrAmount)} = bersih ${rupiah(item.netAmount)}`}
-        </AppText>
+    <Screen title="Detail settlement" back={back} background={colors.surface} headerBackground={band} contentStyle={{ padding: 0, gap: 0 }}>
+      {/* Band: ilustrasi alur dana + nominal */}
+      <View style={[styles.band, { backgroundColor: band }]}>
+        <View style={{ alignItems: "center" }}><SettlementFlowIllustration width={artWidth} failed={failed} /></View>
+        <View style={{ alignItems: "center", paddingHorizontal: 16, paddingTop: 6 }}>
+          <View style={styles.statusRow}>
+            <Icon name={failed ? "alert" : "check"} size={16} color={failed ? colors.danger : colors.ink} strokeWidth={3} />
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={failed ? colors.danger : colors.ink}>
+              {failed ? "Dana gagal dicairkan" : "Dana berhasil dicairkan"}
+            </AppText>
+          </View>
+          <AppText style={styles.big} color={failed ? colors.danger : colors.ink}>{rupiah(item.netAmount)}</AppText>
+          <AppText variant="small" weight="semibold">{`${dateLong(item.periodEnd, "Asia/Jakarta")} · Settlement ${settleAt} WIB`}</AppText>
+        </View>
+      </View>
+
+      {/* Tiket rincian */}
+      <View style={styles.ticket}>
+        <KV label="Outlet" value={item.outlet?.name ?? "—"} />
+        <KV label="Rekening tujuan" value={item.accountNumberMasked ? `BNI ${item.accountNumberMasked}` : "—"} />
+        {item.accountHolderName ? <KV label="Atas nama" value={item.accountHolderName} /> : null}
+        <KV label="Periode transaksi" value={range} />
+        <KV label="Jumlah transaksi" value={`${item.transactionCount} pembayaran`} last />
+        <View style={styles.perforation}>
+          <View style={[styles.notch, { left: -27 }]} />
+          <View style={[styles.notch, { right: -27 }]} />
+        </View>
+        <KV label="Kotor" value={rupiah(item.grossAmount)} />
+        <KV label="MDR" value={`− ${rupiah(item.mdrAmount)}`} />
+        <KV label="Bersih" value={rupiah(item.netAmount)} strong color={failed ? colors.danger : colors.tealDeep} last />
       </View>
 
       {failed ? (
-        <View style={styles.fail}>
+        <View style={[styles.fail, { marginHorizontal: 16 }]}>
           <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }}>{fixed ? "Rekening sudah bisa dipakai" : "Kenapa gagal?"}</AppText>
           <AppText variant="small" color={colors.muted}>
             {fixed
@@ -76,36 +115,61 @@ export default function SettlementDetail() {
         </View>
       ) : null}
 
-      <View style={{ marginTop: 12 }}>
-        <FlatRow title="Rekening tujuan" subtitle={item.accountNumberMasked ? `BNI ${item.accountNumberMasked}${item.accountHolderName ? ` · ${item.accountHolderName}` : ""}` : "—"} />
-        <FlatRow title="Periode transaksi" subtitle={period} />
-        <FlatRow title="Jumlah transaksi" subtitle={`${item.transactionCount} pembayaran`} />
+      {/* Pembayaran di settlement ini */}
+      <View style={styles.accordion}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} disabled={!item.payments.length}
+          onPress={() => setOpen((value) => !value)} style={styles.accHead}>
+          <View style={{ flex: 1 }}>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }}>Pembayaran di settlement ini</AppText>
+            <AppText variant="caption" color={colors.muted}>{summary}</AppText>
+          </View>
+          <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}><Icon name="down" size={18} color={colors.muted} /></View>
+        </Pressable>
+        {open ? item.payments.map((payment) => (
+          <Pressable key={payment.paymentId} accessibilityRole="button"
+            onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: payment.paymentId } })}
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
+            <View style={{ flex: 1 }}>
+              <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{SOURCE_LABEL[payment.source]}</AppText>
+              <AppText variant="caption" color={colors.muted}>
+                {`${payment.paidAt ? `${dot(timeWib(payment.paidAt))} WIB` : "—"}${payment.mdrAmount ? ` · MDR ${rupiah(payment.mdrAmount)}` : ""}`}
+              </AppText>
+            </View>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{rupiah(payment.amount)}</AppText>
+          </Pressable>
+        )) : null}
       </View>
 
-      <SectionBand />
-      <AppText style={styles.section}>Pembayaran</AppText>
-      {!item.payments.length ? <AppText variant="small" color={colors.muted}>Belum ada rincian pembayaran.</AppText> : null}
-      {item.payments.map((payment) => (
-        <Pressable key={payment.paymentId} accessibilityRole="button"
-          onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: payment.paymentId } })}
-          style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
-          <View style={{ flex: 1 }}>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{SOURCE_LABEL[payment.source]}</AppText>
-            <AppText variant="caption" color={colors.muted}>
-              {`${payment.paidAt ? `${dot(timeWib(payment.paidAt))} WIB` : "—"}${payment.mdrAmount ? ` · MDR ${rupiah(payment.mdrAmount)}` : ""}`}
-            </AppText>
-          </View>
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{rupiah(payment.amount)}</AppText>
-        </Pressable>
-      ))}
+      {!failed ? <View style={{ paddingHorizontal: 16, paddingTop: 12 }}><Button title="Bagikan bukti" icon="share" onPress={share} testID="btn-settlement-share" /></View> : null}
+      {useMock ? <View style={{ padding: 16 }}><Notice tone="info" icon="info">Demo settlement QRIS</Notice></View> : null}
+      <View style={{ height: 24 }} />
     </Screen>
   );
 }
 
+function KV({ label, value, strong, color, last }: { label: string; value: string; strong?: boolean; color?: string; last?: boolean }) {
+  return (
+    <View style={[styles.kv, last && { borderBottomWidth: 0 }]}>
+      <AppText variant="small" color={colors.muted}>{label}</AppText>
+      <AppText style={{ flexShrink: 1, textAlign: "right", fontFamily: strong ? fonts.extrabold : fonts.semibold, fontSize: 14 }} color={color ?? colors.ink}>{value}</AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  big: { fontFamily: fonts.extrabold, fontSize: 28, lineHeight: 36 },
+  band: { paddingBottom: 70, overflow: "hidden" },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  big: { fontFamily: fonts.extrabold, fontSize: 38, lineHeight: 46, letterSpacing: -0.6, marginTop: 8 },
+  ticket: {
+    marginTop: -48, marginHorizontal: 16, backgroundColor: colors.white, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6,
+    shadowColor: "#12302D", shadowOpacity: 0.1, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 4,
+  },
+  kv: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 16, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  perforation: { marginVertical: 8, marginHorizontal: -16, borderTopWidth: 2, borderStyle: "dashed", borderColor: colors.border, borderRadius: 1 },
+  notch: { position: "absolute", top: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surface },
   fail: { gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.divider },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  section: { fontFamily: fonts.extrabold, fontSize: 16, paddingTop: 16, paddingBottom: 4 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  accordion: { marginTop: 14, marginHorizontal: 16, backgroundColor: colors.white, borderRadius: radius.lg, overflow: "hidden" },
+  accHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16, paddingVertical: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: colors.divider },
 });

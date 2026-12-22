@@ -7,8 +7,8 @@ export const TOTAL_STEPS = 10;
 export const STEP_ROUTES = {
   1: "/register/account",
   2: "/register/email",
-  3: "/register/otp",
-  4: "/register/password",
+  3: "/register/password",
+  4: "/register/otp",
   5: "/onboarding/submission-type",
   6: "/onboarding/business-scale",
   7: "/onboarding/business-info",

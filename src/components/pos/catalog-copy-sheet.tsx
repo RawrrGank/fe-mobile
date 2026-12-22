@@ -1,0 +1,53 @@
+import { useRef, useState } from "react";
+import { Alert } from "react-native";
+
+import { OutletSelect } from "@/components/outlets";
+import { AppText, BottomSheet, Button, Notice } from "@/components/ui";
+import { errorMessage } from "@/lib/errors";
+import { pos } from "@/services/pos";
+import type { Outlet } from "@/types";
+
+type Props = {
+  target: Outlet;
+  outlets: Outlet[];
+  onCopied: () => void;
+  onClose: () => void;
+};
+
+export function CatalogCopySheet({ target, outlets, onCopied, onClose }: Props) {
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const locked = useRef(false);
+  const sources = outlets.filter((outlet) => outlet.id !== target.id);
+  const source = sources.find((outlet) => outlet.id === sourceId);
+
+  const copy = async () => {
+    if (!source || locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await pos.copyCatalog(source.id, target.id);
+      onCopied();
+      Alert.alert("Katalog disalin", `${result.productsCopied} produk dan ${result.categoriesCopied} kategori baru di ${target.name}.`);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  };
+
+  return (
+    <BottomSheet visible title="Salin katalog" onClose={() => { if (!locked.current) onClose(); }}>
+      <AppText variant="bodyStrong">Outlet tujuan {target.name}</AppText>
+      <OutletSelect inline items={sources} value={sourceId} onChange={setSourceId} label="Outlet sumber" disabled={busy} />
+      <Notice tone="warn" title="Katalog tujuan akan diganti">
+        Produk tujuan yang pernah terjual akan dinonaktifkan dan riwayatnya tetap tersimpan. Produk tanpa riwayat akan dihapus. Foto produk dari outlet sumber tidak ikut disalin.
+      </Notice>
+      {error ? <Notice tone="err">{error}</Notice> : null}
+      <Button title="Ganti katalog tujuan" variant="danger" disabled={!source} loading={busy} onPress={() => void copy()} />
+    </BottomSheet>
+  );
+}

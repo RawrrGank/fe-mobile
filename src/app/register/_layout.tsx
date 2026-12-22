@@ -4,8 +4,8 @@ import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 
 /**
- * The live API requires a password before sending OTP.
- * The demo keeps the prototype order and simulated phone-update screens.
+ * Registration sets a password before sending OTP.
+ * The demo keeps the simulated phone-update screens.
  */
 export default function RegisterLayout() {
   const accountNumber = useOnboarding((s) => s.accountNumber);

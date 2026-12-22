@@ -159,12 +159,12 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
 
   useFocusEffect(useCallback(() => {
     let alive = true;
-    pos.categories().then((list) => alive && setCategories(list)).catch(() => undefined);
+    pos.categories(outletId).then((list) => alive && setCategories(list)).catch(() => undefined);
     // Stock changes after each checkout; refresh the grid when coming back.
     if (seen.current) setVersion((n) => n + 1);
     seen.current = true;
     return () => { alive = false; };
-  }, []));
+  }, [outletId]));
 
   const load = useCallback(
     (page: number) => pos.products({ page, size: 60, active: true, search, outletId, categoryId: categoryId === "all" ? undefined : categoryId }),

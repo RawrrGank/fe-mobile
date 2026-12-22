@@ -5,7 +5,7 @@ import { ApiError, type FieldError } from "@/services/http";
 import type { CartLine, Discount, Order, OrderItem, OrderService } from "@/services/orders";
 import type { Category, Page, PosService, Product, ProductInput, StockMove } from "@/services/pos";
 import type { CashierSales, ReportService } from "@/services/reports";
-import { productImageMime } from "@/services/upload";
+import { MAX_PRODUCT_IMAGES, productImageMime } from "@/services/upload";
 import type { OutletRef } from "@/types";
 import { OUTLETS } from "./fixtures";
 import { getMockOutlet, mockOutletList, outletRef, requireActiveMockOutlet } from "./outlet-state";
@@ -46,18 +46,19 @@ function paginate<T>(items: T[], page: number, size = 20): Page<T> {
 
 let posActive = false;
 
-const categories: Category[] = [
-  { id: "cat-kopi", name: "Kopi", createdAt: ago(20) },
-  { id: "cat-nonkopi", name: "Non-Kopi", createdAt: ago(20) },
-  { id: "cat-makanan", name: "Makanan", createdAt: ago(20) },
+const primaryOutletId = OUTLETS[0].id;
+const categories: (Category & { outletId: string })[] = [
+  { id: "cat-kopi", name: "Kopi", outletId: primaryOutletId, createdAt: ago(20) },
+  { id: "cat-nonkopi", name: "Non-Kopi", outletId: primaryOutletId, createdAt: ago(20) },
+  { id: "cat-makanan", name: "Makanan", outletId: primaryOutletId, createdAt: ago(20) },
 ];
 
-type MockProduct = Product & { sold?: boolean; stocks: Map<string, number> };
+type MockProduct = Product & { outletId: string; sold?: boolean; stocks: Map<string, number> };
 const product = (
   id: string, categoryId: string, name: string, sellPrice: number, costPrice: number | null,
   stock: number | null, minStockThreshold: number | null = null, active = true,
 ): MockProduct => ({
-  id, categoryId, name, sellPrice, costPrice, active, minStockThreshold,
+  id, categoryId, name, sellPrice, costPrice, active, outletId: primaryOutletId, minStockThreshold,
   sku: `KS-${id.slice(2).padStart(3, "0")}`,
   unit: categoryId === "cat-makanan" ? "pcs" : "gelas",
   description: null,
@@ -174,7 +175,7 @@ function requireOwner() {
 
 function findProduct(id: string) {
   const found = products.find((item) => item.id === id);
-  if (!found) throw notFound("Produk");
+  if (!found || (mockActor().role === "CASHIER" && found.outletId !== stockOutlet().id)) throw notFound("Produk");
   return found;
 }
 
@@ -265,7 +266,7 @@ function validateLines(items: CartLine[], outletId: string) {
   for (const line of items) quantities.set(line.productId, (quantities.get(line.productId) ?? 0) + line.quantity);
   const lines = items.map((line) => {
     const p = products.find((item) => item.id === line.productId);
-    if (!p) return { productId: line.productId, requested: line.quantity, available: 0, ok: false, reason: "Produk sudah dihapus.", code: "NOT_FOUND" };
+    if (!p || p.outletId !== outletId) return { productId: line.productId, requested: line.quantity, available: 0, ok: false, reason: "Produk sudah dihapus.", code: "NOT_FOUND" };
     const left = available(p, outletId);
     const insufficient = left < (quantities.get(line.productId) ?? line.quantity);
     const reason = !p.active ? "Produk sedang nonaktif." : insufficient ? (left > 0 ? `Stok tersisa ${left}.` : "Stok habis.") : null;
@@ -337,28 +338,33 @@ export const mockPos: PosService = {
     for (const cashier of cashierList) cashier.active = false;
     return { posActive };
   },
-  async categories() {
+  async categories(outletId) {
     requirePos();
-    return categories
+    const outlet = stockOutlet(outletId);
+    return categories.filter((item) => item.outletId === outlet.id)
       .map((item) => ({ ...item, productCount: products.filter((p) => p.categoryId === item.id).length }))
       .sort((a, b) => a.name.localeCompare(b.name, "id"));
   },
-  async createCategory(name) {
+  async createCategory(name, outletId) {
     requirePos();
-    const clean = checkCategoryName(name);
-    const item = { id: uid("cat"), name: clean, createdAt: nowIso() };
+    requireOwner();
+    const outlet = stockOutlet(outletId);
+    const clean = checkCategoryName(name, outlet.id);
+    const item = { id: uid("cat"), name: clean, outletId: outlet.id, createdAt: nowIso() };
     categories.push(item);
     return { ...item, productCount: 0 };
   },
   async renameCategory(id, name) {
     requirePos();
+    requireOwner();
     const item = categories.find((entry) => entry.id === id);
     if (!item) throw notFound("Kategori");
-    item.name = checkCategoryName(name, id);
+    item.name = checkCategoryName(name, item.outletId, id);
     return { ...item, productCount: products.filter((p) => p.categoryId === id).length };
   },
   async deleteCategory(id) {
     requirePos();
+    requireOwner();
     const index = categories.findIndex((entry) => entry.id === id);
     if (index < 0) throw notFound("Kategori");
     if (products.some((p) => p.categoryId === id)) {
@@ -366,22 +372,68 @@ export const mockPos: PosService = {
     }
     categories.splice(index, 1);
   },
+  async copyCatalog(sourceOutletId, targetOutletId) {
+    requirePos();
+    requireOwner();
+    const source = getMockOutlet(sourceOutletId);
+    const target = getMockOutlet(targetOutletId);
+    if (source.id === target.id) {
+      throw invalid([{ field: "targetOutletId", code: "INVALID", message: "Pilih outlet tujuan yang berbeda." }]);
+    }
+
+    syncAll();
+    const sourceProducts = products.filter((item) => item.outletId === source.id && item.active);
+    const sourceCategories = categories.filter((item) => item.outletId === source.id);
+    const referenced = new Set(orderList.flatMap((order) => order.items.map((line) => line.productId)));
+    const categoryIds = new Map<string, string>();
+    let categoriesCopied = 0;
+    for (const category of sourceCategories) {
+      let destination = categories.find((item) =>
+        item.outletId === target.id && item.name.toLowerCase() === category.name.toLowerCase());
+      if (!destination) {
+        destination = { id: uid("cat"), outletId: target.id, name: category.name, createdAt: nowIso() };
+        categories.push(destination);
+        categoriesCopied += 1;
+      }
+      categoryIds.set(category.id, destination.id);
+    }
+
+    for (const item of products.filter((product) => product.outletId === target.id)) {
+      if (item.sold || referenced.has(item.id)) {
+        item.active = false;
+        item.updatedAt = nowIso();
+      } else {
+        products.splice(products.indexOf(item), 1);
+        history.delete(item.id);
+      }
+    }
+    for (const item of sourceProducts) {
+      const categoryId = categoryIds.get(item.categoryId);
+      if (!categoryId) continue;
+      products.push({
+        ...item, id: uid("p"), categoryId, outletId: target.id, images: [], stocks: new Map(),
+        sold: false, createdAt: nowIso(), updatedAt: nowIso(),
+      });
+    }
+    return { targetOutletId: target.id, categoriesCopied, productsCopied: sourceProducts.length };
+  },
   async products({ search, categoryId, active, outletId, page, size = 20 }) {
     requirePos();
     syncAll();
     const outlet = stockOutlet(outletId);
     const term = search?.trim().toLowerCase();
     const list = products
-      .filter((p) => (!term || p.name.toLowerCase().includes(term) || p.sku?.toLowerCase().includes(term))
+      .filter((p) => p.outletId === outlet.id && (!term || p.name.toLowerCase().includes(term) || p.sku?.toLowerCase().includes(term))
         && (!categoryId || p.categoryId === categoryId) && (active === undefined || p.active === active))
       .sort((a, b) => a.name.localeCompare(b.name, "id"))
       .map((item) => publicProduct(item, outlet));
     return paginate(list, page, size);
   },
-  product: async (id, outletId) => {
+  product: async (id) => {
     requirePos();
     syncAll();
-    return publicProduct(findProduct(id), stockOutlet(outletId), true);
+    const item = findProduct(id);
+    return publicProduct(item, getMockOutlet(item.outletId), true);
   },
   async createProduct(input) {
     requirePos();
@@ -391,10 +443,11 @@ export const mockPos: PosService = {
     if (!Number.isSafeInteger(initial) || initial < 0) {
       throw invalid([{ field: "initialStock", code: "INVALID", message: "Stok awal harus bilangan bulat nonnegatif." }]);
     }
-    const clean = checkProduct(input);
+    const clean = checkProduct(input, outlet.id);
     const item: MockProduct = {
       ...clean,
       id: uid("p"),
+      outletId: outlet.id,
       sku: clean.sku || `KS-${(products.length + 1).toString().padStart(3, "0")}`,
       images: [],
       active: true,
@@ -412,7 +465,7 @@ export const mockPos: PosService = {
     requireOwner();
     syncAll();
     const item = findProduct(id);
-    const clean = checkProduct(input, id);
+    const clean = checkProduct(input, item.outletId, id, item.active);
     const unlimitedStock = input.unlimitedStock ?? item.unlimitedStock;
     if (unlimitedStock && !item.unlimitedStock) {
       item.stocks.clear();
@@ -421,7 +474,7 @@ export const mockPos: PosService = {
       }
     }
     Object.assign(item, clean, { sku: clean.sku || item.sku, unlimitedStock, updatedAt: nowIso() });
-    return publicProduct(item, stockOutlet(), true);
+    return publicProduct(item, getMockOutlet(item.outletId), true);
   },
   async deleteProduct(id) {
     requirePos();
@@ -434,32 +487,35 @@ export const mockPos: PosService = {
     requirePos();
     requireOwner();
     const item = findProduct(id);
+    if (active) checkProductUniqueness(item.name, item.sku, item.outletId, id);
     item.active = active;
     item.updatedAt = nowIso();
-    return publicProduct(item, stockOutlet());
+    return publicProduct(item, getMockOutlet(item.outletId));
   },
   async uploadImage(id, photo) {
     requirePos();
     const item = findProduct(id);
+    requireOwner();
     productImageMime(photo);
     const images = item.images ?? [];
-    if (images.length >= 3) throw conflict("PRODUCT_IMAGE_LIMIT", "Maksimal 3 foto per produk.");
+    if (images.length >= MAX_PRODUCT_IMAGES) throw conflict("PRODUCT_IMAGE_LIMIT", "Maksimal 3 foto per produk.");
     const image = { id: uid("img"), url: photo.uri, position: images.length + 1 };
     item.images = [...images, image];
     return image;
   },
   async deleteImage(id, imageId) {
     requirePos();
+    requireOwner();
     const item = findProduct(id);
     if (!item.images?.some((image) => image.id === imageId)) throw notFound("Foto");
     item.images = item.images.filter((image) => image.id !== imageId).map((image, index) => ({ ...image, position: index + 1 }));
   },
-  async changeStock(id, { type, quantity, note, outletId }) {
+  async changeStock(id, { type, quantity, note }) {
     requirePos();
     if (type !== "IN") requireOwner();
     syncAll();
-    const outlet = stockOutlet(outletId);
     const item = findProduct(id);
+    const outlet = getMockOutlet(item.outletId);
     if (item.unlimitedStock) throw conflict("UNLIMITED_STOCK", "Produk ini memakai opsi tanpa stok.");
     const details: FieldError[] = [];
     if (!Number.isInteger(quantity) || quantity === 0 || (type === "IN" && quantity < 0)) {
@@ -489,7 +545,7 @@ export const mockPos: PosService = {
       : mockOutletList().filter((outlet) => outlet.status === "ACTIVE");
     return scope.flatMap((outlet) => products.flatMap((p) => {
       const stockCurrent = stockAt(p, outlet.id);
-      return p.active && isLow(p, stockCurrent)
+      return p.outletId === outlet.id && p.active && isLow(p, stockCurrent)
         ? [{ productId: p.id, name: p.name, stockCurrent, minStockThreshold: p.minStockThreshold ?? undefined, outlet: outletRef(outlet) }]
         : [];
     }));
@@ -497,36 +553,45 @@ export const mockPos: PosService = {
 };
 
 function publicProduct(p: MockProduct, outlet: OutletRef, detail = false): Product {
-  const { sold: _sold, stocks, ...rest } = p;
+  const { sold: _sold, stocks: _stocks, ...rest } = p;
   const result: Product = {
     ...rest, images: [...(p.images ?? [])], stockCurrent: stockAt(p, outlet.id), stockOutletId: outlet.id,
   };
   if (mockActor().role === "OWNER") {
-    result.stockTotal = [...stocks.values()].reduce((sum, amount) => sum + amount, 0);
+    result.stockTotal = stockAt(p, outlet.id);
     if (detail) {
-      result.outletStocks = mockOutletList().map((entry) => {
-        const stockCurrent = stockAt(p, entry.id);
-        return { outlet: { ...outletRef(entry), status: entry.status }, stockCurrent, low: isLow(p, stockCurrent) };
-      });
+      const entry = getMockOutlet(outlet.id);
+      const stockCurrent = stockAt(p, outlet.id);
+      result.outletStocks = [{ outlet: { ...outletRef(entry), status: entry.status }, stockCurrent, low: isLow(p, stockCurrent) }];
     }
   }
   return result;
 }
 
-function checkCategoryName(name: string, id?: string) {
+function checkCategoryName(name: string, outletId: string, id?: string) {
   const clean = name.trim();
   if (!clean || clean.length > 50) throw invalid([{ field: "name", code: "INVALID", message: "Nama kategori 1–50 karakter." }]);
-  if (categories.some((item) => item.id !== id && item.name.toLowerCase() === clean.toLowerCase())) {
+  if (categories.some((item) => item.outletId === outletId && item.id !== id && item.name.toLowerCase() === clean.toLowerCase())) {
     throw conflict("CATEGORY_NAME_TAKEN", "Nama kategori sudah dipakai.");
   }
   return clean;
 }
 
-function checkProduct(input: ProductInput, id?: string) {
+function checkProductUniqueness(name: string, sku: string | null | undefined, outletId: string, id?: string) {
+  const activeProducts = products.filter((item) => item.outletId === outletId && item.active && item.id !== id);
+  if (activeProducts.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+    throw conflict("PRODUCT_NAME_TAKEN", "Nama produk sudah dipakai.");
+  }
+  if (sku && activeProducts.some((item) => item.sku?.toLowerCase() === sku.toLowerCase())) {
+    throw conflict("SKU_TAKEN", "SKU sudah dipakai produk lain.");
+  }
+}
+
+function checkProduct(input: ProductInput, outletId: string, id?: string, active = true) {
   const details: FieldError[] = [];
   const name = input.name.trim();
   if (!name) details.push({ field: "name", code: "REQUIRED", message: "Nama produk wajib diisi." });
-  if (!categories.some((item) => item.id === input.categoryId)) {
+  if (!categories.some((item) => item.id === input.categoryId && item.outletId === outletId)) {
     details.push({ field: "categoryId", code: "REQUIRED", message: "Pilih kategori." });
   }
   if (!Number.isInteger(input.sellPrice) || input.sellPrice < 1) {
@@ -537,13 +602,8 @@ function checkProduct(input: ProductInput, id?: string) {
   }
   if (!input.unit.trim()) details.push({ field: "unit", code: "REQUIRED", message: "Satuan wajib diisi." });
   if (details.length) throw invalid(details);
-  if (products.some((p) => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) {
-    throw conflict("PRODUCT_NAME_TAKEN", "Nama produk sudah dipakai.");
-  }
   const sku = input.sku?.trim();
-  if (sku && products.some((p) => p.id !== id && p.sku?.toLowerCase() === sku.toLowerCase())) {
-    throw conflict("SKU_TAKEN", "SKU sudah dipakai produk lain.");
-  }
+  if (active) checkProductUniqueness(name, sku, outletId, id);
   return {
     categoryId: input.categoryId,
     name,

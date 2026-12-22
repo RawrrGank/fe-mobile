@@ -35,8 +35,7 @@ export default function PasswordStep() {
         password: pass,
       });
       set({ passwordSet: true });
-      if (useMock) router.push("/onboarding/submission-type");
-      else router.replace("/register/otp");
+      router.replace("/register/otp");
     } catch (error) {
       const message = error instanceof ApiError && error.details?.length
         ? error.details.map((detail) => detail.message).join("\n")
@@ -49,7 +48,7 @@ export default function PasswordStep() {
   };
 
   return (
-    <Screen back step={useMock ? 4 : 3} footer={<Button title="Lanjut" loading={busy} disabled={!valid} onPress={submit} testID="btn-next" />}>
+    <Screen back step={3} footer={<Button title="Lanjut" loading={busy} disabled={!valid} onPress={submit} testID="btn-next" />}>
       <ScreenTitle title="Buat password login baru" subtitle={`Password akan dipakai untuk masuk ke akun wondr merchant ${email}.`} />
       {!useMock ? (
         <TextField

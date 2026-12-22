@@ -35,8 +35,8 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
       orders.list({ page: 1, dateFrom, dateTo, status: "PAID" }),
       pos.lowStock(outletId ?? undefined),
       cashierService.list(),
-      pos.categories(),
-      pos.products({ page: 1, size: 1 }),
+      pos.categories(outletId ?? undefined),
+      pos.products({ page: 1, size: 1, outletId: outletId ?? undefined }),
     ]).then(([sales, paid, low, cashierList, categories, products]) => {
       if (!alive) return;
       setData({

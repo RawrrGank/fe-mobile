@@ -6,3 +6,4 @@ export { OrderDateFilter, type OrderDateFilterValue } from "./order-date-filter"
 export { StockChangeSheet } from "./stock-change-sheet";
 export { StockHistory } from "./stock-history";
 export { CashierStock } from "./cashier-stock";
+export { CatalogCopySheet } from "./catalog-copy-sheet";

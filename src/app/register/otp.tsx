@@ -7,6 +7,7 @@ import { AppText, Button, Screen, ScreenTitle } from "@/components/ui";
 import { mmss, useCountdown } from "@/hooks/use-countdown";
 import { errorMessage } from "@/lib/errors";
 import { onlyDigits } from "@/lib/format";
+import { mockRegistrationCode } from "@/mocks/auth";
 import { auth } from "@/services/auth";
 import { ApiError, useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
@@ -33,10 +34,12 @@ export default function OtpStep() {
       if (resend) {
         await auth.resendOtp(email);
         setResendAt(plus(RESEND_SECONDS));
+        setCode("");
       } else {
         await auth.verifyOtp(email, code);
         if (useMock) {
-          router.push("/register/password");
+          useOnboarding.getState().set({ registrationVerified: true });
+          router.replace("/onboarding/submission-type");
         } else {
           useOnboarding.getState().set({ registrationVerified: true });
         }
@@ -61,7 +64,7 @@ export default function OtpStep() {
   }
 
   return (
-    <Screen back step={useMock ? 3 : 4} footer={<Button title="Verifikasi" loading={busy} disabled={code.length !== 6} onPress={() => void submitOtp(false)} testID="btn-next" />}>
+    <Screen back step={4} footer={<Button title="Verifikasi" loading={busy} disabled={code.length !== 6} onPress={() => void submitOtp(false)} testID="btn-next" />}>
       <ScreenTitle
         title="Cek email kamu"
         subtitle={
@@ -72,7 +75,7 @@ export default function OtpStep() {
         }
       />
 
-      {useMock ? <AppText variant="caption">Kode demo 123456</AppText> : null}
+      {useMock ? <AppText variant="caption">Kode demo {mockRegistrationCode(email) ?? "–"}</AppText> : null}
       <OtpInput value={code} onChange={(value) => setCode(onlyDigits(value).slice(0, 6))} />
 
       <View style={{ alignItems: "center", gap: 4 }}>

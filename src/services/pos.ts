@@ -8,7 +8,7 @@ export { MAX_PRODUCT_IMAGE_BYTES };
 
 export type Page<T> = { data: T[]; meta: { page: number; perPage: number; total: number; totalPages: number } };
 
-export type Category = { id: string; name: string; productCount?: number; createdAt?: string };
+export type Category = { id: string; name: string; outletId?: string | null; productCount?: number; createdAt?: string };
 export type ProductImage = { id: string; url: string; position?: number };
 export type ProductOutletStock = {
   outlet: OutletRef & { status?: OutletStatus };
@@ -27,6 +27,7 @@ export type Product = {
   images?: ProductImage[];
   active: boolean;
   stockCurrent?: number;
+  outletId?: string | null;
   stockOutletId?: string | null;
   stockTotal?: number;
   outletStocks?: ProductOutletStock[];
@@ -48,6 +49,8 @@ export type ProductInput = {
   outletId?: string;
   minStockThreshold?: number;
 };
+type ProductUpdate = Omit<ProductInput, "initialStock" | "outletId">;
+export type CatalogCopyResult = { targetOutletId: string; categoriesCopied: number; productsCopied: number };
 export type StockMoveType = "IN" | "SALE" | "ADJUSTMENT" | "RELEASE" | "REFUND";
 export type StockMove = {
   id: string;
@@ -64,7 +67,7 @@ export type StockMove = {
 export type LowStock = { productId: string; name: string; stockCurrent: number; minStockThreshold?: number; outlet?: OutletRef };
 export type ProductQuery = { search?: string; categoryId?: string; active?: boolean; outletId?: string; page: number; size?: number };
 /** IN adds stock. ADJUSTMENT applies a signed correction and needs a note. */
-export type StockChange = { type: "IN" | "ADJUSTMENT"; quantity: number; note?: string; outletId?: string };
+export type StockChange = { type: "IN" | "ADJUSTMENT"; quantity: number; note?: string };
 
 export const PRODUCT_PAGE_SIZE = 20;
 
@@ -80,14 +83,15 @@ export type PosService = {
   status: () => Promise<{ posActive?: boolean }>;
   activate: () => Promise<{ posActive?: boolean }>;
   deactivate: () => Promise<{ posActive?: boolean }>;
-  categories: () => Promise<Category[]>;
-  createCategory: (name: string) => Promise<Category>;
+  categories: (outletId?: string) => Promise<Category[]>;
+  createCategory: (name: string, outletId?: string) => Promise<Category>;
   renameCategory: (id: string, name: string) => Promise<Category>;
   deleteCategory: (id: string) => Promise<void>;
+  copyCatalog: (sourceOutletId: string, targetOutletId: string) => Promise<CatalogCopyResult>;
   products: (query: ProductQuery) => Promise<Page<Product>>;
   product: (id: string, outletId?: string) => Promise<Product>;
   createProduct: (input: ProductInput) => Promise<Product>;
-  updateProduct: (id: string, input: ProductInput) => Promise<Product>;
+  updateProduct: (id: string, input: ProductUpdate) => Promise<Product>;
   deleteProduct: (id: string) => Promise<void>;
   setProductStatus: (id: string, active: boolean) => Promise<Product>;
   uploadImage: (id: string, photo: Photo) => Promise<ProductImage>;
@@ -114,12 +118,14 @@ const real: PosService = {
   status: () => withSession((token) => data("/pos/status", { token })),
   activate: () => withMerchantWrite((token) => data("/pos/activate", { method: "POST", token })),
   deactivate: () => withMerchantWrite((token) => data("/pos/deactivate", { method: "POST", token })),
-  categories: () => withSession((token) => data("/pos/categories", { token })),
-  createCategory: (name) => withMerchantWrite((token) => data("/pos/categories", { method: "POST", body: { name }, token })),
+  categories: (outletId) => withSession((token) => data(outletPath("/pos/categories", outletId), { token })),
+  createCategory: (name, outletId) => withMerchantWrite((token) => data("/pos/categories", { method: "POST", body: { name, outletId }, token })),
   renameCategory: (id, name) =>
     withMerchantWrite((token) => data(`/pos/categories/${encodeURIComponent(id)}`, { method: "PATCH", body: { name }, token })),
   deleteCategory: (id) =>
     withMerchantWrite((token) => http(`/pos/categories/${encodeURIComponent(id)}`, { method: "DELETE", token })),
+  copyCatalog: (sourceOutletId, targetOutletId) => withMerchantWrite((token) =>
+    data("/pos/catalog/copy", { method: "POST", body: { sourceOutletId, targetOutletId }, token })),
   products: ({ search, categoryId, active, outletId, page, size = PRODUCT_PAGE_SIZE }) => {
     const query = new URLSearchParams({ page: String(page), size: String(size) });
     if (search?.trim()) query.set("search", search.trim());

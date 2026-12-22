@@ -8,15 +8,13 @@ import { colors } from "@/theme";
 
 type Props = {
   product: Product;
-  outletId?: string;
   outletName?: string;
   type: StockChange["type"];
   onClose: () => void;
   onSaved: (product: Product) => void;
-  onFailure?: (failure: unknown) => boolean;
 };
 
-export function StockChangeSheet({ product, outletId, outletName, type, onClose, onSaved, onFailure }: Props) {
+export function StockChangeSheet({ product, outletName, type, onClose, onSaved }: Props) {
   const stock = product.stockCurrent ?? 0;
   const incoming = type === "IN";
   const [quantity, setQuantity] = useState(incoming ? "" : String(stock));
@@ -39,15 +37,11 @@ export function StockChangeSheet({ product, outletId, outletName, type, onClose,
     locked.current = true;
     setBusy(true);
     try {
-      const saved = await pos.changeStock(product.id, { type, quantity: delta, note: note.trim() || undefined, outletId });
+      const saved = await pos.changeStock(product.id, { type, quantity: delta, note: note.trim() || undefined });
       onSaved(saved);
     } catch (failure) {
-      if (onFailure?.(failure)) {
-        onClose();
-      } else {
-        const details = fieldErrors(failure);
-        setErrors(Object.keys(details).length ? details : { request: errorMessage(failure) });
-      }
+      const details = fieldErrors(failure);
+      setErrors(Object.keys(details).length ? details : { request: errorMessage(failure) });
     } finally {
       locked.current = false;
       setBusy(false);

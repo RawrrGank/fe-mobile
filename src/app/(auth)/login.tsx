@@ -81,7 +81,7 @@ export default function Login() {
       await login({ id: user.id, fullName: user.name, email: user.email ?? email.trim(), role: "OWNER", merchantAccess: useMock || !!user.merchantId }, tokens);
       router.replace(useMock || user.merchantId ? "/home" : "/onboarding/status");
     } catch (error) {
-      if (!useMock && tab === "owner" && error instanceof ApiError && error.code === "ACCOUNT_NOT_VERIFIED") {
+      if (tab === "owner" && error instanceof ApiError && error.code === "ACCOUNT_NOT_VERIFIED") {
         const address = email.trim().toLowerCase();
         if (useOnboarding.getState().email !== address) resetOnboarding();
         useOnboarding.getState().set({ email: address, passwordSet: true, registrationVerified: false });

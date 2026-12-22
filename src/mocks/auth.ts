@@ -11,17 +11,43 @@ const tokens: Tokens = {
   tokenType: "Bearer",
   expiresIn: 900,
 };
-const registrations = new Map<string, string>();
+type Registration = { userId: string; phone: string; verified: boolean };
+const registrations = new Map<string, Registration>();
+let lastRegistrationId = 0;
 const ownerPasswords = new Map([["rina@kopisenja.id", "Pemilik123!"]]);
 const resetCodes = new Map<string, number>();
 export const DEMO_RESET_OTP = "123456";
 const RESET_WINDOW = 15 * 60_000;
 let ownerEmail = "rina@kopisenja.id";
-const registrationOtp = new Map<string, number>();
+const registrationOtp = new Map<string, { code: string; expiresAt: number }>();
+let nextRegistrationCode = 123456;
 const resendTimes = new Map<string, number[]>();
 
 function invalid(details: FieldError[]) {
   return new ApiError(422, "Data yang dikirim tidak valid.", "VALIDATION_ERROR", details);
+}
+
+function issueRegistrationOtp(email: string) {
+  registrationOtp.set(email, {
+    code: String(nextRegistrationCode),
+    expiresAt: Date.now() + 300_000,
+  });
+  nextRegistrationCode = nextRegistrationCode === 999999 ? 123456 : nextRegistrationCode + 1;
+}
+
+function consumeResend(addresses: string[]) {
+  const now = Date.now();
+  const recent = addresses.flatMap((email) => resendTimes.get(email) ?? [])
+    .filter((time) => time > now - RESET_WINDOW);
+  if (recent.length >= 3) {
+    const retryAfter = Math.ceil((Math.min(...recent) + RESET_WINDOW - now) / 1000);
+    throw new ApiError(429, "Batas kirim ulang OTP tercapai.", "OTP_RESEND_LIMIT", undefined, undefined, retryAfter);
+  }
+  return [...recent, now];
+}
+
+export function mockRegistrationCode(email: string) {
+  return registrationOtp.get(email.trim().toLowerCase())?.code;
 }
 
 function validateEmail(email: string) {
@@ -54,6 +80,9 @@ export const mockAuth: AuthService = {
     const address = identifier.trim().toLowerCase();
     const expected = ownerPasswords.get(address);
     checkMockLogin(address, expected === undefined ? !!password : password === expected);
+    if (registrations.get(address)?.verified === false) {
+      throw new ApiError(403, "Email belum terverifikasi.", "ACCOUNT_NOT_VERIFIED");
+    }
     if (expected === undefined) ownerPasswords.set(address, password);
     setMockActor(MOCK_OWNER);
     ownerEmail = address;
@@ -120,37 +149,53 @@ export const mockAuth: AuthService = {
     }
     if (details.length) throw invalid(details);
     const address = email.trim().toLowerCase();
-    if (registrations.has(address)) throw new ApiError(409, "Email sudah digunakan.", "EMAIL_ALREADY_USED");
-    if ([...registrations.values()].includes(phone)) {
+    const byEmail = registrations.get(address);
+    if (address === "rina@kopisenja.id" || byEmail?.verified) {
+      throw new ApiError(409, "Email sudah digunakan.", "EMAIL_ALREADY_USED");
+    }
+    const byPhone = [...registrations].find(([, account]) => account.phone === phone);
+    if (byPhone?.[1].verified) {
       throw new ApiError(409, "Nomor HP sudah digunakan.", "PHONE_ALREADY_USED");
     }
-    registrations.set(address, phone);
+
+    const existing = byEmail ?? byPhone?.[1];
+    if (existing) {
+      const replaced = [...new Set([address, byPhone?.[0] ?? address])];
+      const recent = consumeResend(replaced);
+      for (const oldAddress of replaced) {
+        registrations.delete(oldAddress);
+        registrationOtp.delete(oldAddress);
+        ownerPasswords.delete(oldAddress);
+        resendTimes.delete(oldAddress);
+      }
+      resendTimes.set(address, recent);
+    }
+    const userId = existing?.userId ?? `00000000-0000-4000-8000-${String(++lastRegistrationId).padStart(12, "0")}`;
+    registrations.set(address, { userId, phone, verified: false });
     ownerPasswords.set(address, password);
-    return { userId: "00000000-0000-4000-8000-000000000001", otpRequired: true };
+    issueRegistrationOtp(address);
+    return { userId, otpRequired: true };
   },
   verifyOtp: async (email, otp) => {
     validateEmail(email);
     const address = email.trim().toLowerCase();
-    const expiry = registrationOtp.get(address);
-    if (!expiry || expiry <= Date.now()) throw new ApiError(422, "Kode OTP kedaluwarsa. Minta kode baru.", "OTP_EXPIRED");
+    const challenge = registrationOtp.get(address);
+    const registration = registrations.get(address);
+    if (!registration || !challenge || challenge.expiresAt <= Date.now()) {
+      throw new ApiError(422, "Kode OTP kedaluwarsa. Minta kode baru.", "OTP_EXPIRED");
+    }
     if (!/^\d{6}$/.test(otp)) {
       throw invalid([{ field: "otp", code: "INVALID_FORMAT", message: "OTP harus terdiri dari 6 digit." }]);
     }
-    if (otp !== "123456") throw new ApiError(422, "Kode OTP salah.", "OTP_INVALID");
+    if (otp !== challenge.code) throw new ApiError(422, "Kode OTP salah.", "OTP_INVALID");
+    registration.verified = true;
     registrationOtp.delete(address);
   },
   resendOtp: async (email) => {
     validateEmail(email);
     const address = email.trim().toLowerCase();
-    const now = Date.now();
-    const recent = (resendTimes.get(address) ?? []).filter((time) => now - time < 15 * 60_000);
-    if (recent.length >= 3) throw new ApiError(429, "Batas kirim ulang OTP tercapai.", "OTP_RESEND_LIMIT");
-    resendTimes.set(address, [...recent, now]);
-    registrationOtp.set(address, now + 300_000);
+    if (registrations.get(address)?.verified !== false) return;
+    resendTimes.set(address, consumeResend([address]));
+    issueRegistrationOtp(address);
   },
 };
-
-/** The prototype requests its demo code before the account is created. */
-export function startMockRegistrationOtp(email: string) {
-  registrationOtp.set(email.trim().toLowerCase(), Date.now() + 300_000);
-}

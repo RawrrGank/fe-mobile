@@ -35,6 +35,7 @@ export function documentMime(photo: Photo) {
   return mime;
 }
 
+export const MAX_PRODUCT_IMAGES = 3;
 export const MAX_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024;
 
 /** Product photos: JPG/PNG up to 2 MB (PRD-02). */

@@ -5,7 +5,6 @@ import { Pressable } from "react-native";
 import { Button, Icon, Screen, ScreenTitle, TextField } from "@/components/ui";
 import { useStepNav } from "@/hooks/use-step-nav";
 import { isEmail } from "@/lib/validation";
-import { startMockRegistrationOtp } from "@/mocks/auth";
 import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors } from "@/theme";
@@ -21,18 +20,17 @@ export default function EmailStep() {
   const submit = () => {
     if (!isEmail(email)) return setError("Format email belum benar");
     const normalized = email.trim().toLowerCase();
-    if (!useMock && !fromReview) {
-      if (normalized === stored && useOnboarding.getState().passwordSet) {
-        router.push("/register/otp");
-      } else {
-        set({ email: normalized, passwordSet: false, registrationVerified: false });
-        router.push("/register/password");
-      }
+    if (fromReview) {
+      set({ email: normalized });
+      next(3);
       return;
     }
-    if (useMock && !fromReview) startMockRegistrationOtp(normalized);
-    set({ email: normalized });
-    next(3);
+    if (!useMock && normalized === stored && useOnboarding.getState().passwordSet) {
+      router.push("/register/otp");
+    } else {
+      set({ email: normalized, passwordSet: false, registrationVerified: false });
+      router.push("/register/password");
+    }
   };
 
   return (

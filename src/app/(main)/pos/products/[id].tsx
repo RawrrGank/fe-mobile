@@ -2,7 +2,6 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
-import { OutletSelect } from "@/components/outlets";
 import { StockBadge } from "@/components/pos/stock-badge";
 import { pickProductPhoto, ProductPhotos, StockChangeSheet, StockHistory } from "@/components/pos";
 import {
@@ -11,7 +10,7 @@ import {
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { errorMessage } from "@/lib/errors";
 import { rupiah } from "@/lib/format";
-import { ApiError } from "@/services/http";
+import { MAX_PRODUCT_IMAGES } from "@/services/upload";
 import { pos, type Category, type Product } from "@/services/pos";
 import { colors, fonts, radius } from "@/theme";
 
@@ -20,14 +19,13 @@ type StockSheet = null | "IN" | "ADJUSTMENT";
 /** Detail produk: status, foto, stok masuk/koreksi, dan riwayat stok (PRD-02–05). */
 export default function ProductDetail() {
   const { id, stock: stockAction, outletId: preferred } = useLocalSearchParams<{ id: string; stock?: string; outletId?: string }>();
-  const { outlets, outlet, outletId, choose, recover, error: outletError, retry: retryOutlets } = useStockOutlet(preferred);
+  const { outlets, outletId, error: outletError, retry: retryOutlets } = useStockOutlet(preferred);
   const [loadedOutlet, setLoadedOutlet] = useState<string>();
   const [product, setProduct] = useState<Product>();
   const [category, setCategory] = useState<Category>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState<StockSheet>(null);
-  const [historyOutlet, setHistoryOutlet] = useState<string | null>(null);
   const request = useRef(0);
   const [historyVersion, setHistoryVersion] = useState(0);
   const locked = useRef(false);
@@ -38,17 +36,18 @@ export default function ProductDetail() {
     if (!id || !outletId) return;
     const current = ++request.current;
     setError("");
-    void Promise.all([pos.product(id, outletId), pos.categories()])
-      .then(([item, categories]) => {
+    void pos.product(id, outletId)
+      .then(async (item) => {
+        const categories = await pos.categories(item.outletId ?? item.stockOutletId ?? outletId);
         if (current !== request.current) return;
         setProduct(item);
         setLoadedOutlet(outletId);
         setCategory(categories.find((entry) => entry.id === item.categoryId));
       })
       .catch((failure: unknown) => {
-        if (current === request.current && !recover(failure, outletId)) setError(errorMessage(failure));
+        if (current === request.current) setError(errorMessage(failure));
       });
-  }, [id, outletId, recover]);
+  }, [id, outletId]);
 
   useFocusEffect(useCallback(() => {
     reload();
@@ -63,12 +62,6 @@ export default function ProductDetail() {
     }, 0);
     return () => clearTimeout(timer);
   }, [stockAction, product, loadedOutlet, outletId]);
-
-  const recoverHistory = useCallback((failure: unknown) => {
-    if (historyOutlet && failure instanceof ApiError && failure.code === "OUTLET_NOT_FOUND") {
-      setHistoryOutlet((current) => current === historyOutlet ? null : current);
-    }
-  }, [historyOutlet]);
 
   const run = async (action: () => Promise<void>, title: string) => {
     if (locked.current) return;
@@ -91,6 +84,8 @@ export default function ProductDetail() {
   if (error) return <Screen title="Produk" back={back}><ErrorView message={error} onRetry={reload} /></Screen>;
   if (!product || !id || !outletId || loadedOutlet !== outletId) return <Screen title="Produk" back={back}><LoadingView /></Screen>;
 
+  const ownerOutletId = product.outletId ?? product.stockOutletId ?? outletId;
+  const outletName = outlets?.find((item) => item.id === ownerOutletId)?.name;
   const stock = product.stockCurrent ?? 0;
   const images = product.images ?? [];
 
@@ -114,7 +109,7 @@ export default function ProductDetail() {
     ]);
 
   const addPhoto = () => {
-    if (images.length) return;
+    if (images.length >= MAX_PRODUCT_IMAGES) return;
     return run(async () => {
       const photo = await pickProductPhoto();
       if (!photo) return;
@@ -134,7 +129,7 @@ export default function ProductDetail() {
       title="Detail Produk"
       back={back}
       headerRight={
-        <Pressable onPress={() => router.push({ pathname: "/pos/products/form", params: { id } })} style={styles.iconBtn}
+        <Pressable onPress={() => router.push({ pathname: "/pos/products/form", params: { id, outletId: ownerOutletId } })} style={styles.iconBtn}
           accessibilityRole="button" accessibilityLabel="Ubah produk" testID="btn-product-edit">
           <Icon name="edit" size={20} />
         </Pressable>
@@ -151,6 +146,7 @@ export default function ProductDetail() {
       </View>
 
       <Card>
+        {outletName ? <InfoRow label="Outlet" value={outletName} /> : null}
         <InfoRow label="Kategori" value={category?.name ?? "—"} />
         <InfoRow label="SKU" value={product.sku ?? "—"} />
         <InfoRow label="Satuan" value={product.unit ?? "—"} />
@@ -158,10 +154,8 @@ export default function ProductDetail() {
         <InfoRow label="Batas stok menipis" value={product.minStockThreshold == null ? "—" : String(product.minStockThreshold)} last />
       </Card>
 
-      <ProductPhotos image={images[0]} disabled={busy} onAdd={() => void addPhoto()} onRemove={(imageId) => void removePhoto(imageId)} />
+      <ProductPhotos images={images} disabled={busy} onAdd={() => void addPhoto()} onRemove={(imageId) => void removePhoto(imageId)} />
 
-      <OutletSelect items={outlets} value={outletId} onChange={(next) => { setSheet(null); choose(next); }}
-        label="Outlet stok" disabled={busy || !!sheet} />
       <View style={styles.stockCard}>
         <View style={{ flex: 1 }}>
           <AppText variant="caption" color={colors.muted}>Stok saat ini</AppText>
@@ -177,22 +171,9 @@ export default function ProductDetail() {
         ) : null}
       </View>
 
-      {!product.unlimitedStock && product.stockTotal != null ? (
-        <Card>
-          <AppText variant="h2">Stok per outlet</AppText>
-          <InfoRow label="Total semua outlet" value={String(product.stockTotal)} last={!product.outletStocks?.length} />
-          {product.outletStocks?.map((entry, index, items) => (
-            <InfoRow key={entry.outlet.id}
-              label={`${entry.outlet.name}${entry.outlet.status === "INACTIVE" ? " (Nonaktif)" : ""}`}
-              value={`${entry.stockCurrent}${entry.low ? " · Menipis" : ""}`} last={index === items.length - 1} />
-          ))}
-        </Card>
-      ) : null}
-
       <View style={{ gap: 8 }}>
         <AppText variant="h2">Riwayat stok</AppText>
-        <OutletSelect items={outlets} value={historyOutlet} allowAll onChange={setHistoryOutlet} label="Outlet riwayat" />
-        <StockHistory productId={id} outletId={historyOutlet ?? undefined} version={historyVersion} onFailure={recoverHistory}
+        <StockHistory productId={id} version={historyVersion}
           onOpenOrder={(orderId) => router.push({ pathname: "/kasir/order/[id]", params: { id: orderId } })} />
       </View>
 
@@ -202,8 +183,8 @@ export default function ProductDetail() {
       <Button title="Hapus produk" variant="danger" disabled={busy} onPress={remove} />
 
       {sheet ? (
-        <StockChangeSheet product={product} outletId={outletId} outletName={outlet?.name} type={sheet}
-          onClose={() => setSheet(null)} onFailure={recover}
+        <StockChangeSheet product={product} outletName={outletName} type={sheet}
+          onClose={() => setSheet(null)}
           onSaved={(saved) => {
             setProduct((current) => current && { ...current, ...saved });
             setSheet(null);

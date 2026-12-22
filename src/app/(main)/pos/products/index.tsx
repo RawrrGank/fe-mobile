@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { OutletSelect } from "@/components/outlets";
-import { ProductCover } from "@/components/pos";
-import { AppText, BottomSheet, Chip, EmptyState, Icon, LoadingView, PagedFooter, Screen, SheetOption } from "@/components/ui";
+import { CatalogCopySheet, ProductCover } from "@/components/pos";
+import { AppText, BottomSheet, Button, Chip, EmptyState, Icon, LoadingView, PagedFooter, Screen, SheetOption } from "@/components/ui";
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { rupiah } from "@/lib/format";
-import { pos, type Category, type Product } from "@/services/pos";
+import { pos, type Product } from "@/services/pos";
 import { colors, fonts, radius } from "@/theme";
 
 type Status = "all" | "active" | "inactive";
@@ -36,7 +36,9 @@ export default function Products() {
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [status, setStatus] = useState<Status>("all");
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const loadCategories = useCallback(() => outletId ? pos.categories(outletId) : Promise.resolve([]), [outletId]);
+  const { value: categories = [], retry: retryCategories } = usePaymentRequest(loadCategories);
   const [version, setVersion] = useState(0);
   const seen = useRef(false);
 
@@ -46,12 +48,12 @@ export default function Products() {
   }, [term]);
 
   useFocusEffect(useCallback(() => {
-    let alive = true;
-    pos.categories().then((items) => alive && setCategories(items)).catch(() => undefined);
-    if (seen.current) setVersion((n) => n + 1);
+    if (seen.current) {
+      setVersion((n) => n + 1);
+      retryCategories();
+    }
     seen.current = true;
-    return () => { alive = false; };
-  }, []));
+  }, [retryCategories]));
 
   const loadLow = useCallback(async () => {
     if (!outletId) return [];
@@ -87,15 +89,27 @@ export default function Products() {
       scroll={false}
       back={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}
       headerRight={
-        <Pressable onPress={() => router.push("/pos/products/form")} style={styles.iconBtn} accessibilityRole="button"
+        <Pressable disabled={!outletId} onPress={() => router.push({ pathname: "/pos/products/form", params: { outletId } })} style={styles.iconBtn} accessibilityRole="button"
           accessibilityLabel="Tambah produk" testID="btn-product-new">
           <Icon name="plus" size={22} />
         </Pressable>
       }
       contentStyle={{ paddingBottom: 0, gap: 10 }}
     >
-      <OutletSelect items={outlets} value={outletId ?? null} onChange={(id) => { setAllLow(false); choose(id); }}
-        label="Outlet stok" error={outletError} retry={retryOutlets} />
+      <OutletSelect items={outlets} value={outletId ?? null} onChange={(id) => { setAllLow(false); setCategoryId("all"); choose(id); }}
+        label="Outlet katalog" error={outletError} retry={retryOutlets} />
+      {outlet && outlets && outlets.length > 1 ? (
+        <>
+          <Button title="Salin katalog dari outlet lain" variant="link" size="sm" onPress={() => setCopyOpen(true)} />
+          {copyOpen ? <CatalogCopySheet target={outlet} outlets={outlets} onClose={() => setCopyOpen(false)}
+            onCopied={() => {
+              setCopyOpen(false);
+              setCategoryId("all");
+              setVersion((n) => n + 1);
+              retryCategories();
+            }} /> : null}
+        </>
+      ) : null}
       <View style={styles.search}>
         <Icon name="search" size={18} color={colors.muted} />
         <TextInput value={term} onChangeText={setTerm} placeholder="Cari nama atau SKU" placeholderTextColor={colors.placeholder}
@@ -165,7 +179,7 @@ export default function Products() {
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
           <Pressable
-            onPress={() => router.push({ pathname: "/pos/products/[id]", params: { id: item.id } })}
+            onPress={() => router.push({ pathname: "/pos/products/[id]", params: { id: item.id, outletId: item.outletId ?? outletId } })}
             accessibilityRole="button"
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}
           >

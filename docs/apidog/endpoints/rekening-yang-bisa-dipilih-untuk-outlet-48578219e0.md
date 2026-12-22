@@ -15,9 +15,10 @@ paths:
       deprecated: false
       description: >-
         Rekening simulasi ACTIVE milik nasabah aktif dengan NIK sama dengan NIK
-        OWNER dan belum dipakai merchant lain (OUT-05). Termasking, tanpa saldo.
-        Beberapa outlet boleh memakai rekening yang sama (`usedByOutlets`).
-        Hanya OWNER.
+        OWNER dan belum dipakai merchant lain (OUT-05). Rekening lama yang belum
+        punya NIK ikut tampil bila milik nasabah yang rekeningnya sudah
+        terpasang di merchant ini. Termasking, tanpa saldo. Beberapa outlet
+        boleh memakai rekening yang sama (`usedByOutlets`). Hanya OWNER.
       operationId: listEligibleSettlementAccounts
       tags:
         - Outlets
@@ -104,14 +105,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 4zQonoWnTdyHNfeZEPlIj
+              - id: CFO5qu2f55EQFOSglWQ5M
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 4zQonoWnTdyHNfeZEPlIj
+              id: CFO5qu2f55EQFOSglWQ5M
             scopes:
-              4zQonoWnTdyHNfeZEPlIj:
+              CFO5qu2f55EQFOSglWQ5M:
                 bearerAuth: []
       x-apidog-folder: Outlets
       x-apidog-status: released

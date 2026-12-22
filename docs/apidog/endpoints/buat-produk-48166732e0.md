@@ -228,8 +228,9 @@ components:
           type: string
           format: uuid
           description: >-
-            Outlet tujuan `initialStock`; kosong = outlet utama. Outlet milik
-            merchant lain → 404.
+            Outlet pemilik produk & tujuan `initialStock` (OWNER); kosong =
+            outlet utama. Katalog per outlet (PRD-11). Outlet milik merchant
+            lain → 404.
       x-apidog-orders:
         - categoryId
         - name
@@ -257,15 +258,20 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik produk (katalog per outlet, PRD-11).
+          nullable: true
         categoryId:
           type: string
           format: uuid
         name:
           type: string
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet di antara produk aktif (PRD-02, PRD-11).
         sku:
           type: string
-          description: Opsional, unik per merchant bila diisi (PRD-02).
+          description: Opsional, unik per outlet bila diisi (PRD-02, PRD-11).
           nullable: true
         sellPrice:
           type: integer
@@ -293,22 +299,22 @@ components:
         stockCurrent:
           type: integer
           description: >-
-            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
-            Selalu 0 untuk produk tanpa stok.
+            Stok di outlet pemilik produk (katalog per outlet, PRD-11). Selalu 0
+            untuk produk tanpa stok.
         stockOutletId:
           type: string
           format: uuid
-          description: >-
-            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
-            utama) atau outlet penempatan CASHIER.
+          description: Outlet acuan `stockCurrent` = outlet pemilik produk (PRD-11).
         stockTotal:
           type: integer
-          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+          description: >-
+            Jumlah stok produk (= stok outlet pemiliknya, karena produk milik
+            satu outlet). Hanya untuk OWNER.
         outletStocks:
           type: array
           description: >-
-            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
-            untuk OWNER (GET/PATCH produk, adjust stok).
+            Rincian stok di outlet pemilik produk (satu entri). Hanya di detail
+            produk untuk OWNER (GET/PATCH produk, adjust stok).
           items:
             $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
@@ -326,6 +332,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - categoryId
         - name
         - sku

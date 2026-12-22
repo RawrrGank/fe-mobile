@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Button } from "@/components/ui";
+import { AppText, Button, Icon } from "@/components/ui";
 import { rupiah, wibDay } from "@/lib/format";
 import type { DailyRevenue } from "@/services/account";
 import { colors, fonts, radius } from "@/theme";
@@ -20,7 +20,7 @@ function lastSevenDays(daily: DailyRevenue[] | undefined, now = new Date()) {
 }
 
 /** Grafik uang masuk 7 hari (ANL-05). Hanya pembayaran QRIS SUCCESS. */
-export function RevenueChart({ daily, hide, error, picked, onPick, onRetry }: {
+export function RevenueChart({ daily, hide, error, picked, onPick, onRetry, onOpenReports }: {
   daily?: DailyRevenue[];
   hide?: boolean;
   error?: string;
@@ -28,6 +28,8 @@ export function RevenueChart({ daily, hide, error, picked, onPick, onRetry }: {
   picked?: number | null;
   onPick?: (index: number | null) => void;
   onRetry?: () => void;
+  /** "Lihat laporan" link to the Laporan page */
+  onOpenReports?: () => void;
 }) {
   const days = lastSevenDays(daily);
   const max = Math.max(1, ...days.map((day) => day.total));
@@ -72,6 +74,12 @@ export function RevenueChart({ daily, hide, error, picked, onPick, onRetry }: {
         </View>
       )}
       <AppText variant="caption" color={colors.muted}>Hanya pembayaran QRIS berhasil · hari WIB</AppText>
+      {onOpenReports ? (
+        <Pressable onPress={onOpenReports} hitSlop={8} style={styles.more} accessibilityRole="button" testID="link-reports">
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Lihat laporan</AppText>
+          <Icon name="chev" size={16} color={colors.tealDeep} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -84,5 +92,6 @@ const styles = StyleSheet.create({
   val: { fontSize: 11, lineHeight: 14, fontFamily: fonts.bold },
   track: { flex: 1, width: "70%", justifyContent: "flex-end" },
   bar: { width: "100%", backgroundColor: colors.teal, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  more: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },
   day: { fontSize: 11, lineHeight: 14, fontFamily: fonts.medium, color: colors.muted },
 });

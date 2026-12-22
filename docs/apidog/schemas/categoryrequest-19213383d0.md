@@ -21,9 +21,16 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet (PRD-01, PRD-11).
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet pemilik kategori (OWNER); kosong = outlet utama. Katalog per
+            outlet (PRD-11). Hanya saat create.
       x-apidog-orders:
         - name
+        - outletId
       x-apidog-folder: ''
   securitySchemes: {}
 servers:

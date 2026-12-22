@@ -117,10 +117,10 @@ export default function StatusScreen() {
     }
   };
 
-  const approve = () => {
+  const approve = async () => {
     const result = simulateApplicationDecision("APPROVED");
     o.set({ application: result, status: "approved" });
-    login({ fullName: DUMMY_ACCOUNT.holderName.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), email: o.email });
+    await login({ fullName: DUMMY_ACCOUNT.holderName.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), email: o.email });
     router.replace("/home");
   };
   const askRevision = () => {

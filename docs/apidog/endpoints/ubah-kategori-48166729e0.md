@@ -13,7 +13,9 @@ paths:
     patch:
       summary: Ubah kategori
       deprecated: false
-      description: Ubah nama kategori. Nama kategori harus unik per merchant (PRD-01).
+      description: >-
+        Ubah nama kategori. Nama kategori harus unik per outlet (PRD-01,
+        PRD-11).
       operationId: updateCategory
       tags:
         - POS - Catalog
@@ -184,14 +186,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 0mz5wj1oM3w5yp0dMTP9b
+              - id: R4OGVvVfIhsL6ayCimPQa
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 0mz5wj1oM3w5yp0dMTP9b
+              id: R4OGVvVfIhsL6ayCimPQa
             scopes:
-              0mz5wj1oM3w5yp0dMTP9b:
+              R4OGVvVfIhsL6ayCimPQa:
                 bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
@@ -208,9 +210,16 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet (PRD-01, PRD-11).
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet pemilik kategori (OWNER); kosong = outlet utama. Katalog per
+            outlet (PRD-11). Hanya saat create.
       x-apidog-orders:
         - name
+        - outletId
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     Category:
@@ -222,6 +231,11 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik kategori (katalog per outlet, PRD-11).
+          nullable: true
         name:
           type: string
         productCount:
@@ -231,6 +245,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - name
         - productCount
         - createdAt

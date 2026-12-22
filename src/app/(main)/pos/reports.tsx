@@ -1,6 +1,6 @@
-import { SalesScreen } from "@/components/pos/sales";
+import { Redirect } from "expo-router";
 
-/** Laporan penjualan POS (POS-08/11/12) — opens Penjualan on Ringkasan (Part 6 Arah B). Refund dicatat pada tanggal refund. */
-export default function Reports() {
-  return <SalesScreen initialSegment="summary" />;
+/** Laporan penjualan kini tab Penjualan di halaman Laporan; route lama tetap ada untuk tautan yang tersimpan. */
+export default function PosReports() {
+  return <Redirect href={{ pathname: "/reports", params: { tab: "sales" } }} />;
 }

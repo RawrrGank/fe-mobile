@@ -13,7 +13,9 @@ paths:
     post:
       summary: Buat kategori
       deprecated: false
-      description: Nama unik per merchant (PRD-01).
+      description: >-
+        Buat kategori pada outlet terpilih (OWNER; kosong = outlet utama). Nama
+        unik per outlet (PRD-01, PRD-11).
       operationId: createCategory
       tags:
         - POS - Catalog
@@ -162,14 +164,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: mF7XN5nre40LcsJ-r13iT
+              - id: ZB1rMjPiyStikRMcT4Oc9
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: mF7XN5nre40LcsJ-r13iT
+              id: ZB1rMjPiyStikRMcT4Oc9
             scopes:
-              mF7XN5nre40LcsJ-r13iT:
+              ZB1rMjPiyStikRMcT4Oc9:
                 bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
@@ -186,9 +188,16 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet (PRD-01, PRD-11).
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet pemilik kategori (OWNER); kosong = outlet utama. Katalog per
+            outlet (PRD-11). Hanya saat create.
       x-apidog-orders:
         - name
+        - outletId
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     Category:
@@ -200,6 +209,11 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik kategori (katalog per outlet, PRD-11).
+          nullable: true
         name:
           type: string
         productCount:
@@ -209,6 +223,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - name
         - productCount
         - createdAt

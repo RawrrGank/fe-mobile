@@ -9,12 +9,14 @@ import {
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { PushNotifications } from "@/components/push";
-import { InAppBannerHost } from "@/components/ui";
+import { AppText, Button, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
+import { canRestoreSession } from "@/lib/session-storage";
+import { restoreSession } from "@/store/session-store";
 import { colors } from "@/theme";
 
 // Keep the native splash visible until fonts are ready (then our animated splash in index.tsx takes over).
@@ -31,14 +33,44 @@ export default function RootLayout() {
   });
 
   const ready = fontsLoaded || !!fontError; // if fonts fail we still start with the system font
+  const [sessionStatus, setSessionStatus] = useState<"restoring" | "ready" | "unavailable">(
+    canRestoreSession ? "restoring" : "ready",
+  );
 
-  usePaymentVoiceFeed(ready);
+  usePaymentVoiceFeed(ready && sessionStatus === "ready");
 
   useEffect(() => {
     if (ready) SplashScreen.hide();
   }, [ready]);
 
+  useEffect(() => {
+    if (sessionStatus !== "restoring") return;
+    let active = true;
+    void restoreSession().then(
+      () => { if (active) setSessionStatus("ready"); },
+      () => { if (active) setSessionStatus("unavailable"); },
+    );
+    return () => { active = false; };
+  }, [sessionStatus]);
+
   if (!ready) return null;
+
+  if (sessionStatus !== "ready") {
+    return (
+      <SafeAreaProvider>
+        <Screen scroll={false} contentStyle={{ justifyContent: "center", gap: 16 }}>
+          {sessionStatus === "restoring" ? (
+            <AppText accessibilityLiveRegion="polite">Memeriksa sesi…</AppText>
+          ) : (
+            <>
+              <ScreenTitle title="Sesi belum bisa dibuka" subtitle="Periksa koneksi internet, lalu coba lagi." />
+              <Button title="Coba lagi" onPress={() => setSessionStatus("restoring")} />
+            </>
+          )}
+        </Screen>
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <SafeAreaProvider>

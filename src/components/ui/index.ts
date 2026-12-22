@@ -14,5 +14,6 @@ export { Keypad, type KeypadKey } from "./organisms/keypad";
 export { QrisFab } from "./molecules/qris-fab";
 export { Card, Chip, ChipRow, InfoRow, ListItem, PagedFooter, Stat, Stepper } from "./molecules/list";
 export { BottomSheet, SheetOption } from "./organisms/sheet";
+export { RangeCalendar } from "./organisms/range-calendar";
 export { InAppBannerHost } from "./organisms/in-app-banner";
 export { Screen, ScreenTitle } from "./templates/screen";

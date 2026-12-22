@@ -3,7 +3,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 
 import { AppText, BottomSheet, Button, Chip, EmptyState, Icon, SheetOption } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
-import { RANGE_OPTIONS, type RangeKey } from "@/lib/date-range";
 import { colors, fonts, radius } from "@/theme";
 
 /** Lime "outlet ▾" chip; the choice is the shared outlet filter (same as Beranda). */
@@ -24,23 +23,6 @@ export function OutletChip() {
         {outlets?.map((outlet) => (
           <SheetOption key={outlet.id} label={`${outlet.name}${outlet.status === "INACTIVE" ? " (Nonaktif)" : ""}`}
             selected={outlet.id === outletId} onPress={() => choose(outlet.id)} />
-        ))}
-      </BottomSheet>
-    </>
-  );
-}
-
-/** Lime "rentang ▾" chip with the preset ranges. */
-export function RangeChip({ value, onChange }: { value: RangeKey; onChange: (value: RangeKey) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Chip dropdown selected label={RANGE_OPTIONS.find((option) => option.value === value)?.label ?? "Hari ini"}
-        onPress={() => setOpen(true)} testID="chip-range" />
-      <BottomSheet visible={open} onClose={() => setOpen(false)} title="Rentang tanggal">
-        {RANGE_OPTIONS.map((option) => (
-          <SheetOption key={option.value} label={option.label} selected={option.value === value}
-            onPress={() => { onChange(option.value); setOpen(false); }} />
         ))}
       </BottomSheet>
     </>

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, ErrorView, Icon, LoadingView, SummaryCard } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
-import { wibRange, type RangeKey } from "@/lib/date-range";
+import type { DateRange } from "@/services/analytics";
 import { rupiah } from "@/lib/format";
 import { reports, type CashierSales } from "@/services/reports";
 import { colors, fonts } from "@/theme";
@@ -15,7 +15,7 @@ const money = (value?: number | null) => (value == null ? "—" : rupiah(value))
 
 /** Ringkasan (Part 6 Arah B, simplified): summary card, folded breakdown, cash per cashier, per outlet, top products. */
 export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet }: {
-  range: RangeKey;
+  range: DateRange;
   outletId: string | null;
   /** Opens Transaksi with this cashier filter already set (no backend change needed). */
   onOpenOrders: (filter: { cashierId?: string; cashierName?: string }) => void;
@@ -24,7 +24,7 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet }: {
   const [details, setDetails] = useState(false);
   const [allTop, setAllTop] = useState(false);
   const load = useCallback(() => {
-    const { dateFrom, dateTo } = wibRange(range);
+    const { dateFrom, dateTo } = range;
     return Promise.all([reports.sales(dateFrom, dateTo, outletId), reports.cashiers(dateFrom, dateTo, outletId)]);
   }, [range, outletId]);
   const { value, error, retry } = usePaymentRequest(load);

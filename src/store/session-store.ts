@@ -1,12 +1,14 @@
 import { create } from "zustand";
 
+import { readRefreshToken, writeRefreshToken } from "@/lib/session-storage";
 import { auth, type Tokens } from "@/services/auth";
+import { ApiError } from "@/services/http";
 import type { OutletRef } from "@/types";
 import { suspendedMessage, useMerchantStatus } from "./merchant-status-store";
 import { useCart } from "./cart-store";
 import { showBanner } from "./in-app-banner-store";
+import { useOnboarding } from "./onboarding-store";
 import { useOutletStore } from "./outlet-store";
-import { ApiError } from "@/services/http";
 
 export type Role = "OWNER" | "CASHIER";
 export type User = {
@@ -22,27 +24,85 @@ export type User = {
 type SessionState = {
   user: User | null;
   tokens: Tokens | null;
-  login: (user: User, tokens?: Tokens) => void;
+  login: (user: User, tokens?: Tokens) => Promise<void>;
   update: (patch: Partial<User>) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 };
 
 export const useSession = create<SessionState>((set) => ({
   user: null,
   tokens: null,
-  login: (user, tokens) => set({ user: { role: "OWNER", ...user }, tokens: tokens ?? null }),
+  login: async (user, tokens) => {
+    await writeRefreshToken(tokens?.refreshToken ?? null);
+    set({ user: { role: "OWNER", ...user }, tokens: tokens ?? null });
+  },
   update: (patch) => set((state) => (state.user ? { user: { ...state.user, ...patch } } : {})),
   logout: () => {
     useMerchantStatus.setState({ status: undefined, businessName: undefined });
     useOutletStore.getState().reset();
     useCart.getState().clear();
     set({ user: null, tokens: null });
+    return writeRefreshToken(null);
   },
 }));
 
 export const isCashier = (user: User | null) => user?.role === "CASHIER";
 
-let refreshInFlight: { previous: Tokens; pending: Promise<Tokens> } | undefined;
+function sessionRejected(error: unknown) {
+  return error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_TOKEN_INVALID" ||
+    error.code === "ACCOUNT_INACTIVE" || error.code === "OUTLET_INACTIVE");
+}
+
+let restoreInFlight: Promise<void> | undefined;
+
+export function restoreSession() {
+  restoreInFlight ??= restoreSavedSession().finally(() => { restoreInFlight = undefined; });
+  return restoreInFlight;
+}
+
+async function restoreSavedSession() {
+  if (useSession.getState().user) return;
+  const refreshToken = await readRefreshToken();
+  if (!refreshToken) return;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12_000);
+  try {
+    const tokens = await auth.refresh(refreshToken, controller.signal);
+    // Save the rotated token before fetching the profile, which can fail independently.
+    await writeRefreshToken(tokens.refreshToken);
+    const profile = await auth.me(tokens.accessToken, controller.signal);
+    if (profile.isActive === false || (profile.role !== "OWNER" && profile.role !== "CASHIER")) {
+      await writeRefreshToken(null);
+      return;
+    }
+
+    const email = profile.email ?? "";
+    if (profile.role === "OWNER") {
+      useOnboarding.getState().set({ email, phone: profile.phone?.replace(/^(?:\+62|62|0)/, "") ?? "" });
+    }
+    useSession.setState({
+      tokens,
+      user: {
+        id: profile.id,
+        role: profile.role,
+        fullName: profile.name,
+        email,
+        outlet: profile.outlet,
+        username: profile.username,
+        mustChangePassword: profile.mustChangePassword,
+        merchantAccess: profile.role === "OWNER" ? !!profile.merchantId : undefined,
+      },
+    });
+  } catch (error) {
+    if (!sessionRejected(error)) throw error;
+    await writeRefreshToken(null);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+let refreshInFlight: { previous: Tokens; pending: Promise<void> } | undefined;
 
 export async function withSession<T>(request: (token: string) => Promise<T>): Promise<T> {
   const { tokens, user } = useSession.getState();
@@ -58,7 +118,7 @@ export async function withSession<T>(request: (token: string) => Promise<T>): Pr
       }
       if (user?.role === "CASHIER" && error instanceof ApiError && error.status === 403 &&
           error.code === "OUTLET_INACTIVE" && useSession.getState().user === user) {
-        useSession.getState().logout();
+        await useSession.getState().logout();
         showBanner({ title: "Outlet tidak aktif", message: "Silakan masuk kembali atau hubungi pemilik usaha.", tone: "warning" });
       }
       throw error;
@@ -75,28 +135,38 @@ export async function withSession<T>(request: (token: string) => Promise<T>): Pr
   if (current.tokens !== tokens) return run(current.tokens.accessToken);
 
   if (refreshInFlight?.previous !== tokens) {
-    const pending = auth.refresh(tokens.refreshToken).finally(() => {
-      if (refreshInFlight?.pending === pending) refreshInFlight = undefined;
-    });
+    const pending = auth.refresh(tokens.refreshToken)
+      .then(async (updated) => {
+        if (useSession.getState().tokens !== tokens) throw new Error("Sesi telah berakhir.");
+        // Enqueue the write before publishing the new tokens or allowing logout.
+        const saved = writeRefreshToken(updated.refreshToken);
+        useSession.setState({ tokens: updated });
+        await saved.catch(() => {
+          if (useSession.getState().tokens === updated) {
+            showBanner({ title: "Sesi tidak tersimpan", message: "Kamu mungkin perlu masuk kembali saat aplikasi dibuka ulang.", tone: "warning" });
+          }
+        });
+      })
+      .finally(() => {
+        if (refreshInFlight?.pending === pending) refreshInFlight = undefined;
+      });
     refreshInFlight = { previous: tokens, pending };
   }
   const pending = refreshInFlight.pending;
-  let updated: Tokens;
   try {
-    updated = await pending;
+    await pending;
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 401 || error.code === "REFRESH_TOKEN_INVALID") &&
-      useSession.getState().tokens === tokens) {
-      useSession.getState().logout();
+    if (sessionRejected(error) && useSession.getState().tokens === tokens) {
+      await useSession.getState().logout();
       throw new Error(user?.role === "CASHIER"
         ? "Sesi berakhir. Akun mungkin telah masuk di perangkat lain. Silakan masuk kembali."
         : "Sesi berakhir. Silakan masuk kembali.");
     }
     throw error;
   }
-  if (useSession.getState().user !== user) throw new Error("Sesi telah berakhir.");
-  useSession.setState({ tokens: updated });
-  return run(updated.accessToken);
+  const latest = useSession.getState();
+  if (latest.user !== user || !latest.tokens) throw new Error("Sesi telah berakhir.");
+  return run(latest.tokens.accessToken);
 }
 
 export function withMerchantWrite<T>(request: (token: string) => Promise<T>) {

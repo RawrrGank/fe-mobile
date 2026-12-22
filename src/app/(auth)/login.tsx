@@ -56,7 +56,7 @@ export default function Login() {
         const { user, tokens } = await auth.cashierLogin({ outletCode: code, username: username.trim().toLowerCase(), password });
         rememberOutletCode(code);
         resetOnboarding();
-        login({
+        await login({
           id: user.id,
           outlet: user.outlet,
           fullName: user.name,
@@ -78,7 +78,7 @@ export default function Login() {
         email: signedInEmail,
         phone: !useMock ? user.phone?.replace(/^(?:\+62|62|0)/, "") ?? (resumeRegistration ? registered.phone : "") : "",
       });
-      login({ id: user.id, fullName: user.name, email: user.email ?? email.trim(), role: "OWNER", merchantAccess: useMock || !!user.merchantId }, tokens);
+      await login({ id: user.id, fullName: user.name, email: user.email ?? email.trim(), role: "OWNER", merchantAccess: useMock || !!user.merchantId }, tokens);
       router.replace(useMock || user.merchantId ? "/home" : "/onboarding/status");
     } catch (error) {
       if (!useMock && tab === "owner" && error instanceof ApiError && error.code === "ACCOUNT_NOT_VERIFIED") {

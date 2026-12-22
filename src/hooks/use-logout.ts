@@ -42,9 +42,13 @@ export function useLogout() {
         });
       }
     } catch {
-      Alert.alert("Keluar", all ? "Sesi di perangkat ini sudah ditutup. Pencabutan sesi lain gagal." : "Sesi di perangkat sudah ditutup. Pencabutan sesi di server gagal.");
+      Alert.alert("Keluar", all ? "Sesi di perangkat lain belum berhasil dicabut." : "Sesi belum berhasil dicabut di server.");
     } finally {
-      useSession.getState().logout();
+      try {
+        await useSession.getState().logout();
+      } catch {
+        Alert.alert("Keluar", "Sesi tersimpan belum berhasil dihapus dari perangkat.");
+      }
       useOnboarding.getState().reset();
       busy.current = false;
       router.replace("/login");

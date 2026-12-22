@@ -157,6 +157,12 @@ components:
           type: string
           description: QRIS dinamis, tag 62 (BC-36).
           nullable: true
+        qrString:
+          type: string
+          description: >-
+            QRIS dinamis; hanya terisi bila method=QRIS dan status=PENDING agar
+            QR bisa dibuka ulang dari perangkat lain.
+          nullable: true
         validityPeriod:
           type: string
           format: date-time
@@ -188,6 +194,7 @@ components:
         - orderId
         - referenceNo
         - partnerReferenceNo
+        - qrString
         - validityPeriod
         - mdr
         - createdAt

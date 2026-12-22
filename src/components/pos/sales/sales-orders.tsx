@@ -4,7 +4,8 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, EmptyState, PagedFooter } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { rangeLabel, wibRange, type RangeKey } from "@/lib/date-range";
+import { rangeLabel } from "@/lib/date-range";
+import type { DateRange } from "@/services/analytics";
 import { dateLong, rupiah, timeHM, wibDay } from "@/lib/format";
 import { methodLabel, orderStatusLabel, orders, type OrderMethod, type OrderStatus, type OrderSummary } from "@/services/orders";
 import { colors, fonts } from "@/theme";
@@ -26,7 +27,7 @@ function dayLabel(day: string, today: string) {
 
 /** Transaksi (Part 6 Arah B): orders grouped per WIB day with the day's paid subtotal. */
 export function SalesOrders({ range, outletId, filter, activeCount, onReset }: {
-  range: RangeKey;
+  range: DateRange;
   outletId: string | null;
   filter: OrderFilter;
   activeCount: number;
@@ -42,7 +43,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset }: {
 
   const load = useCallback(
     (page: number) => {
-      const { dateFrom, dateTo } = wibRange(range);
+      const { dateFrom, dateTo } = range;
       return orders.list({
         page, dateFrom, dateTo, outletId: outletId ?? undefined,
         status: filter.status, method: filter.method,
@@ -79,7 +80,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset }: {
       onRefresh={list.refresh}
       ListHeaderComponent={
         <View style={styles.meta}>
-          <AppText variant="caption" color={colors.muted}>{`${rangeLabel(wibRange(range))} · WIB`}</AppText>
+          <AppText variant="caption" color={colors.muted}>{`${rangeLabel(range)} · WIB`}</AppText>
           {list.total !== undefined ? <AppText variant="caption" color={colors.muted}>{`${list.total} order`}</AppText> : null}
         </View>
       }

@@ -1,10 +1,10 @@
-> Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-21.
+> Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-22.
 
 # wondr Merchant API
 
 ## API Docs
 - Health [Health check](endpoints/health-check-48166686e0.md): Status kesehatan layanan dan dependensinya. Respons TIDAK memakai envelope standar.
-- Auth [Registrasi OWNER](endpoints/registrasi-owner-48166687e0.md): Buat akun OWNER (mobile). Email & phone unik; memicu OTP REGISTRATION ke email (AUTH-01/02).
+- Auth [Registrasi OWNER](endpoints/registrasi-owner-48166687e0.md): Buat akun OWNER (mobile). Email & phone unik di antara akun terverifikasi; memicu OTP REGISTRATION ke email (AUTH-01/02). Bila email atau nomor HP masih dipegang akun yang BELUM terverifikasi, registrasi ini menggantikannya (nama/HP/password terbaru yang berlaku, `userId` akun lama dikembalikan) dan OTP lama hangus; daftar ulang seperti ini ikut kuota kirim ulang OTP (429 OTP_RESEND_LIMIT). 409 hanya untuk akun terverifikasi.
 - Auth [Verifikasi OTP](endpoints/verifikasi-otp-48166688e0.md): Verifikasi OTP 6 digit (REGISTRATION). 5 menit, maks 3 kirim ulang/15 menit (AUTH-02).
 - Auth [Kirim ulang OTP](endpoints/kirim-ulang-otp-48166689e0.md): Kirim ulang OTP (AUTH-02). Dibatasi 3x/15 menit (OTP_RESEND_LIMIT).
 - Auth [Login OWNER](endpoints/login-owner-48166690e0.md): Login OWNER dengan email/phone + password (AUTH-03/07). ≥5 gagal = terkunci 15 menit (AUTH-06).
@@ -65,11 +65,11 @@
 - POS - Feature [Status modul POS](endpoints/status-modul-pos-48166724e0.md): Status modul POS merchant (aktif/nonaktif). Dipakai klien untuk menampilkan menu POS atau kartu ajakan aktivasi (FEAT-01, HOME-02).
 - POS - Feature [Aktifkan modul POS](endpoints/aktifkan-modul-pos-48166725e0.md): OWNER mengaktifkan POS; menu POS langsung muncul tanpa re-login (FEAT-01).
 - POS - Feature [Nonaktifkan modul POS](endpoints/nonaktifkan-modul-pos-48166726e0.md): Ditolak bila masih ada order QRIS PENDING (FEAT-03). Sukses → kasir dinonaktifkan, sesi dicabut, data produk/penjualan tetap.
-- POS - Catalog [Daftar kategori](endpoints/daftar-kategori-48166727e0.md): Daftar semua kategori produk milik merchant (PRD-01). OWNER & CASHIER (kasir baca saja untuk transaksi).
-- POS - Catalog [Buat kategori](endpoints/buat-kategori-48166728e0.md): Nama unik per merchant (PRD-01).
-- POS - Catalog [Ubah kategori](endpoints/ubah-kategori-48166729e0.md): Ubah nama kategori. Nama kategori harus unik per merchant (PRD-01).
+- POS - Catalog [Daftar kategori](endpoints/daftar-kategori-48166727e0.md): Daftar kategori produk pada satu outlet (katalog per outlet, PRD-01, PRD-11). OWNER pilih outlet (kosong = outlet utama); CASHIER selalu outlet penempatannya.
+- POS - Catalog [Buat kategori](endpoints/buat-kategori-48166728e0.md): Buat kategori pada outlet terpilih (OWNER; kosong = outlet utama). Nama unik per outlet (PRD-01, PRD-11).
+- POS - Catalog [Ubah kategori](endpoints/ubah-kategori-48166729e0.md): Ubah nama kategori. Nama kategori harus unik per outlet (PRD-01, PRD-11).
 - POS - Catalog [Hapus kategori](endpoints/hapus-kategori-48166730e0.md): Ditolak bila masih berisi produk (CATEGORY_NOT_EMPTY, BC-25).
-- POS - Catalog [Daftar produk](endpoints/daftar-produk-48166731e0.md): Cari nama/SKU; filter kategori & status; paginasi 20 (PRD-07). OWNER & CASHIER (kasir baca saja untuk transaksi). `stockCurrent` adalah stok outlet acuan (stok per outlet); OWNER juga mendapat `stockTotal`.
+- POS - Catalog [Daftar produk](endpoints/daftar-produk-48166731e0.md): Daftar produk pada satu outlet (katalog per outlet, PRD-11); cari nama/SKU, filter kategori & status, paginasi 20 (PRD-07). OWNER pilih outlet (kosong = outlet utama); CASHIER selalu outletnya. `stockCurrent` = stok outlet pemilik produk.
 - POS - Catalog [Buat produk](endpoints/buat-produk-48166732e0.md): Nama unik per merchant; SKU unik bila diisi; harga jual ≥ Rp1 (PRD-02).
 - POS - Catalog [Impor produk via CSV (web)](endpoints/impor-produk-via-csv-web-48166733e0.md): Kolom wajib CSV: categoryId, name, sellPrice, unit. Kolom opsional: sku, costPrice, description, unlimitedStock, initialStock, minStockThreshold. `initialStock` masuk ke outlet utama. Baris gagal dilaporkan tanpa membatalkan baris valid (PRD-09).
 - POS - Catalog [Detail produk](endpoints/detail-produk-48166734e0.md): Detail produk termasuk stok outlet acuan, batas stok minimum, dan foto (PRD-02). OWNER & CASHIER (kasir baca saja, hanya stok outletnya). OWNER juga mendapat `stockTotal` dan `outletStocks`.
@@ -78,6 +78,7 @@
 - POS - Catalog [Aktif/nonaktifkan produk](endpoints/aktifnonaktifkan-produk-48166737e0.md): Nonaktif tak muncul di grid POS, tetap di riwayat (PRD-03).
 - POS - Catalog [Unggah foto produk](endpoints/unggah-foto-produk-48166738e0.md): Maks 3 foto, masing-masing ≤2MB (PRD-02). PRODUCT_IMAGE_LIMIT bila melebihi.
 - POS - Catalog [Hapus foto produk](endpoints/hapus-foto-produk-48166739e0.md): Hapus satu foto produk (PRD-02).
+- POS - Catalog [Salin katalog antar-outlet](endpoints/salin-katalog-antar-outlet-48876080e0.md): Salin seluruh kategori & produk aktif dari outlet lain milik merchant yang sama ke outlet tujuan, mode ganti-total/reset (PRD-11). OWNER only. Reset menjaga integritas: produk tujuan yang pernah terjual dinonaktifkan (bukan dihapus) sehingga stok, riwayat transaksi, dan referensi order tetap utuh; produk tanpa riwayat dihapus; lalu salinan baru dimasukkan sebagai produk aktif. Salinan berdiri sendiri (tanpa sinkronisasi ke sumber). Foto produk tidak ikut disalin.
 - POS - Stock [Tambah / koreksi stok](endpoints/tambah-koreksi-stok-48166740e0.md): IN atau ADJUSTMENT dengan catatan wajib untuk ADJUSTMENT; stok outlet hasilnya tak boleh negatif (PRD-04). Stok per outlet — OWNER memilih outlet lewat `outletId` (kosong = outlet utama) dan boleh IN/ADJUSTMENT; CASHIER hanya boleh IN di outlet penempatannya (ADJUSTMENT → 403). Produk tanpa stok tidak dapat disesuaikan. Tercatat di riwayat stok dengan outletnya. Respons berisi produk dengan `stockCurrent` outlet tersebut.
 - POS - Stock [Riwayat stok produk](endpoints/riwayat-stok-produk-48166741e0.md): Setiap perubahan mencatat tipe, jumlah, sebelum/sesudah (stok outlet), pelaku, waktu, ref order, dan outlet (PRD-05). Immutable (BC-33). OWNER bisa filter `outletId` (kosong = semua outlet); CASHIER hanya riwayat outlet penempatannya.
 - POS - Stock [Produk stok menipis](endpoints/produk-stok-menipis-48166742e0.md): Produk dengan stok outlet ≤ ambang minimum, satu baris per produk per outlet (PRD-06). OWNER tanpa `outletId` = semua outlet aktif; dengan `outletId` = outlet itu. CASHIER hanya outlet penempatannya.
@@ -123,7 +124,7 @@
 - Wondr [Detail rekening saya (nasabah)](endpoints/detail-rekening-saya-nasabah-48578216e0.md): Nomor utuh, nama, saldo, dan status satu rekening milik nasabah yang login (SIM-04 v2.2). Hanya NASABAH.
 - Wondr [Mutasi rekening saya (nasabah)](endpoints/mutasi-rekening-saya-nasabah-48578217e0.md): Mutasi kredit satu rekening (saldo awal & settlement beserta merchant, outlet asal, dan periode), terbaru dulu (SIM-04 v2.2). Hanya NASABAH.
 - Outlets [Daftar outlet](endpoints/daftar-outlet-48578218e0.md): Semua outlet merchant (maks 10, BC-47), outlet utama lebih dulu: nama, kode, alamat, NMID, rekening pencairan termasking, jumlah kasir, status (OUT-02). Sumber pemilih outlet (OUT-09). Tanpa paginasi. Hanya OWNER.
-- Outlets [Rekening yang bisa dipilih untuk outlet](endpoints/rekening-yang-bisa-dipilih-untuk-outlet-48578219e0.md): Rekening simulasi ACTIVE milik nasabah aktif dengan NIK sama dengan NIK OWNER dan belum dipakai merchant lain (OUT-05). Termasking, tanpa saldo. Beberapa outlet boleh memakai rekening yang sama (`usedByOutlets`). Hanya OWNER.
+- Outlets [Rekening yang bisa dipilih untuk outlet](endpoints/rekening-yang-bisa-dipilih-untuk-outlet-48578219e0.md): Rekening simulasi ACTIVE milik nasabah aktif dengan NIK sama dengan NIK OWNER dan belum dipakai merchant lain (OUT-05). Rekening lama yang belum punya NIK ikut tampil bila milik nasabah yang rekeningnya sudah terpasang di merchant ini. Termasking, tanpa saldo. Beberapa outlet boleh memakai rekening yang sama (`usedByOutlets`). Hanya OWNER.
 - Outlets [Detail outlet](endpoints/detail-outlet-48578220e0.md): Data outlet + kota, titik lokasi, QRIS statis, dan kasir yang ditempatkan (OUT-02). Outlet merchant lain → 404 OUTLET_NOT_FOUND. Hanya OWNER.
 - Outlets [Riwayat perubahan outlet](endpoints/riwayat-perubahan-outlet-48578221e0.md): Perubahan yang sudah diterapkan, terbaru dulu, append-only (OUT-08, BC-33). Rekening termasking. Hanya OWNER.
 - Outlets [Minta perubahan outlet (kirim OTP)](endpoints/minta-perubahan-outlet-kirim-otp-48578222e0.md): Langkah 1 dari 2 (OUT-07, BC-53). Body `{ type, outletId?, data? }` — CREATE (data lengkap, OUT-03), UPDATE (field yang berubah, OUT-04), CHANGE_ACCOUNT (`{ settlementAccountId }`, OUT-05), DEACTIVATE/ACTIVATE (tanpa data, OUT-06). Validasi penuh dijalankan SEBELUM OTP dikirim; galat (OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED, BANK_ACCOUNT_NOT_OWNED, BANK_ACCOUNT_NOT_FOUND, BANK_ACCOUNT_ALREADY_LINKED, LAST_ACTIVE_OUTLET, OUTLET_HAS_PENDING_PAYMENTS) tampil di form. Sukses → perubahan tertunda disimpan 5 menit dan OTP 6 digit dikirim ke email OWNER beserta ringkasan (NOTIF-07). Data outlet BELUM berubah. Permintaan baru untuk outlet yang sama (atau CREATE baru) menggantikan permintaan lama. Hanya OWNER, merchant ACTIVE.
@@ -211,10 +212,8 @@
 - [OutletChangeCreateRequest](schemas/outletchangecreaterequest-19364236d0.md): 
 - [SnapPaymentNotification](schemas/snappaymentnotification-19213381d0.md): 
 - [OutletUpdateData](schemas/outletupdatedata-19364237d0.md): 
-- [Category](schemas/category-19213382d0.md): 
 - [SettlementStatus](schemas/settlementstatus-19346453d0.md): 
 - [OutletChangeUpdateRequest](schemas/outletchangeupdaterequest-19364238d0.md): 
-- [CategoryRequest](schemas/categoryrequest-19213383d0.md): 
 - [OutletChangeAccountData](schemas/outletchangeaccountdata-19364239d0.md): 
 - [ProductImage](schemas/productimage-19213384d0.md): 
 - [OutletChangeAccountRequest](schemas/outletchangeaccountrequest-19364240d0.md): 
@@ -259,17 +258,21 @@
 - [DailyPoint](schemas/dailypoint-19213416d0.md): 
 - [PaymentListItem](schemas/paymentlistitem-19213374d0.md): 
 - [HourBucket](schemas/hourbucket-19213418d0.md): 
-- [Payment](schemas/payment-19213376d0.md): 
 - [SourceAmount](schemas/sourceamount-19213420d0.md): 
+- [Payment](schemas/payment-19213376d0.md): 
 - [NotificationItem](schemas/notificationitem-19213423d0.md): 
 - [BusinessType](schemas/businesstype-19213424d0.md): 
 - [BusinessTypeRequest](schemas/businesstyperequest-19213425d0.md): 
 - [City](schemas/city-19213426d0.md): 
+- [Category](schemas/category-19213382d0.md): 
 - [CityRequest](schemas/cityrequest-19213427d0.md): 
+- [CategoryRequest](schemas/categoryrequest-19213383d0.md): 
 - [MdrTariff](schemas/mdrtariff-19213428d0.md): 
 - [MdrTariffRequest](schemas/mdrtariffrequest-19213429d0.md): 
+- [CopyCatalogRequest](schemas/copycatalogrequest-19455681d0.md): 
 - [NominalLimit](schemas/nominallimit-19213430d0.md): 
 - [ProductOutletStock](schemas/productoutletstock-19434955d0.md): 
+- [CopyCatalogResult](schemas/copycatalogresult-19455682d0.md): 
 - [Product](schemas/product-19213385d0.md): 
 - [ProductRequest](schemas/productrequest-19213386d0.md): 
 - [StockAdjustRequest](schemas/stockadjustrequest-19213390d0.md): 

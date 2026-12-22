@@ -14,8 +14,13 @@ paths:
       summary: Registrasi OWNER
       deprecated: false
       description: >-
-        Buat akun OWNER (mobile). Email & phone unik; memicu OTP REGISTRATION ke
-        email (AUTH-01/02).
+        Buat akun OWNER (mobile). Email & phone unik di antara akun
+        terverifikasi; memicu OTP REGISTRATION ke email (AUTH-01/02). Bila email
+        atau nomor HP masih dipegang akun yang BELUM terverifikasi, registrasi
+        ini menggantikannya (nama/HP/password terbaru yang berlaku, `userId`
+        akun lama dikembalikan) dan OTP lama hangus; daftar ulang seperti ini
+        ikut kuota kirim ulang OTP (429 OTP_RESEND_LIMIT). 409 hanya untuk akun
+        terverifikasi.
       operationId: registerOwner
       tags:
         - Auth

@@ -240,7 +240,7 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
         }} />
         <Button title="Lihat order menunggu" variant="outline" onPress={() => {
           useOutletStore.getState().select(outlet.id);
-          router.push({ pathname: "/pos/orders", params: { status: "PENDING" } });
+          router.push({ pathname: "/reports", params: { tab: "orders", status: "PENDING" } });
         }} />
       </> : null}
       {!editFields && outlet ? <AppText variant="h2">{outlet.name}</AppText> : null}

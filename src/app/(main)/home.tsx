@@ -218,7 +218,7 @@ export default function Home() {
                 {([
                   ["grid", "Kasir", "/kasir"],
                   ["box", "Produk", "/pos/products"],
-                  ["chart", "Laporan", "/pos/reports"],
+                  ["chart", "Laporan", "/reports?tab=sales"],
                 ] as const).filter(([, , href]) => !suspended || href !== "/kasir").map(([icon, label, href]) => (
                   <Pressable key={label} style={styles.shortcut} onPress={() => router.push(href)} accessibilityRole="button" testID={`shortcut-${label}`}>
                     <Icon name={icon} size={18} color={colors.tealDark} />
@@ -251,7 +251,8 @@ export default function Home() {
             </View>
 
             <View style={[styles.section, styles.sectionDivided]}>
-              <RevenueChart daily={revenue?.value?.daily} hide={hide} error={revenue?.error} picked={bar} onPick={setBar} onRetry={() => void load()} />
+              <RevenueChart daily={revenue?.value?.daily} hide={hide} error={revenue?.error} picked={bar} onPick={setBar} onRetry={() => void load()}
+                onOpenReports={() => router.push("/reports")} />
             </View>
           </>
         ) : (

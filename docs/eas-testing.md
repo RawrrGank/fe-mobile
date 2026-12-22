@@ -67,13 +67,20 @@ Untuk menerima dan mengetuk push, pengirim mengirim notifikasi FCM dengan channe
 | `notificationId` | ID notifikasi backend untuk penandaan dibaca, opsional |
 | `link` | Misalnya `/payments/{id}` atau `/pos/products/{id}`, opsional |
 
-Uji izin di perangkat Android dengan APK preview. Ketuk push saat aplikasi terbuka, di latar belakang, dan tertutup. Saat mulai dari kondisi tertutup, masuk dengan akun OWNER penerima agar tujuan terbuka. Ulangi dengan akun lain dan pastikan tujuan tidak terbuka. Periksa juga pengiriman saat logout, rotasi token, izin ditolak, dan pemulihan koneksi. Pratinjau suara memakai mode mock, termasuk filter outlet dan pembacaan nominal saat pembayaran disimulasikan.
+Uji izin di perangkat Android dengan APK preview. Ketuk push saat aplikasi terbuka, di latar belakang, dan tertutup. Saat mulai dari kondisi tertutup, tujuan terbuka setelah sesi OWNER penerima pulih atau setelah OWNER penerima masuk lagi. Ulangi dengan akun lain dan pastikan tujuan tidak terbuka. Periksa juga pengiriman saat logout, rotasi token, izin ditolak, dan pemulihan koneksi. Pratinjau suara memakai mode mock, termasuk filter outlet dan pembacaan nominal saat pembayaran disimulasikan.
 
 Runtime `0.1.3` menambahkan Expo DocumentPicker untuk memilih PDF KYC dan KYB. Buat APK preview dengan `bash scripts/eas-build.sh` dan instal APK tersebut di perangkat penguji untuk menerima OTA runtime ini.
 
 Runtime `0.1.4` menambahkan Expo Location untuk mengisi lintang dan bujur lokasi usaha di Langkah 8. Buat APK preview dengan `bash scripts/eas-build.sh` dan pasang APK baru di perangkat penguji. Di Langkah 8, ketuk **Gunakan lokasi saat ini** dan izinkan akses lokasi untuk menguji pengisian koordinat. Ulangi dengan izin ditolak untuk memeriksa input manual.
 
 Runtime `0.1.5` menambahkan `react-native-webview` untuk memilih titik lokasi usaha di peta pada Langkah 8 (Leaflet dan tile OpenStreetMap, butuh internet). Buat APK preview dengan `bash scripts/eas-build.sh` dan pasang APK baru di perangkat penguji. Ketuk **Pilih di peta**, geser peta, lalu ketuk **Pakai titik ini** dan pastikan koordinat terisi. Ulangi dengan izin lokasi ditolak dan dengan internet mati. Tile publik OpenStreetMap cukup untuk pengujian; sebelum produksi, pindah ke penyedia tile yang memberi jaminan layanan.
+
+## Runtime 0.1.8 dan pemulihan sesi
+
+Runtime `0.1.8` menambahkan Expo SecureStore. Buat APK preview dengan `bash scripts/eas-build.sh` dan minta penguji memasang APK baru. Pengujian pemulihan sesi memerlukan mode real. Ubah `EXPO_PUBLIC_USE_MOCK` menjadi `false` di profile `preview` dan set `EXPO_PUBLIC_API_BASE_URL` ke backend pengujian di environment EAS `preview`. Gunakan konfigurasi mode real dan backend yang sama saat menerbitkan OTA untuk pengujian ini.
+
+- Masuk sebagai OWNER atau CASHIER, paksa hentikan aplikasi dari pengaturan Android, lalu buka lagi. Selama backend menerima refresh token, akun kembali ke layar sesuai perannya.
+- Coba buka saat offline, aktifkan koneksi, lalu ketuk **Coba lagi**. Uji juga ketuk **Keluar**, pencabutan sesi dari backend, dan login CASHIER di perangkat kedua. Sesi yang dicabut harus kembali ke layar masuk.
 
 ## Runtime 0.1.7 dan peta Leaflet
 

@@ -5,17 +5,25 @@ import { View } from "react-native";
 
 import { SplashArt } from "@/components/splash/splash-art";
 import { readWelcomeSeen } from "@/lib/welcome-seen";
+import { useSession } from "@/store/session-store";
 
 // Long enough for the intro animation (cards land ~1.2s, copy ~1.4s) to play out once.
 const SPLASH_MS = 3200;
 
-/** Splash: animated kiosk illustration, then the welcome slides on first launch or the login screen. */
+/** Open the restored user's landing screen, or play the welcome animation before sign-in. */
 export default function Splash() {
+  const user = useSession((state) => state.user);
   useEffect(() => {
-    // TODO(integrasi): cek sesi tersimpan di sini; kalau sudah login langsung ke /home.
+    if (user) {
+      if (user.role === "CASHIER") router.replace(user.mustChangePassword ? "/change-password" : "/kasir");
+      else router.replace(user.merchantAccess === false ? "/onboarding/status" : "/home");
+      return;
+    }
     const t = setTimeout(() => router.replace(readWelcomeSeen() ? "/login" : "/welcome"), SPLASH_MS);
     return () => clearTimeout(t);
-  }, []);
+  }, [user]);
+
+  if (user) return null;
 
   return (
     <View style={{ flex: 1, backgroundColor: "#22C0B3" }}>

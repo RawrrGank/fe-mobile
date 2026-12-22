@@ -1,6 +1,6 @@
 # wondr Merchant API (Apidog export)
 
-> Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-21.
+> Scraped from https://mn3ubhb30i.apidog.io/ on 2026-12-22.
 
 # API Docs
 
@@ -404,8 +404,13 @@ paths:
       summary: Registrasi OWNER
       deprecated: false
       description: >-
-        Buat akun OWNER (mobile). Email & phone unik; memicu OTP REGISTRATION ke
-        email (AUTH-01/02).
+        Buat akun OWNER (mobile). Email & phone unik di antara akun
+        terverifikasi; memicu OTP REGISTRATION ke email (AUTH-01/02). Bila email
+        atau nomor HP masih dipegang akun yang BELUM terverifikasi, registrasi
+        ini menggantikannya (nama/HP/password terbaru yang berlaku, `userId`
+        akun lama dikembalikan) dan OTP lama hangus; daftar ulang seperti ini
+        ikut kuota kirim ulang OTP (429 OTP_RESEND_LIMIT). 409 hanya untuk akun
+        terverifikasi.
       operationId: registerOwner
       tags:
         - Auth
@@ -30883,6 +30888,12 @@ components:
           type: string
           description: QRIS dinamis, tag 62 (BC-36).
           nullable: true
+        qrString:
+          type: string
+          description: >-
+            QRIS dinamis; hanya terisi bila method=QRIS dan status=PENDING agar
+            QR bisa dibuka ulang dari perangkat lain.
+          nullable: true
         validityPeriod:
           type: string
           format: date-time
@@ -30914,6 +30925,7 @@ components:
         - orderId
         - referenceNo
         - partnerReferenceNo
+        - qrString
         - validityPeriod
         - mdr
         - createdAt
@@ -31936,6 +31948,12 @@ components:
           type: string
           description: QRIS dinamis, tag 62 (BC-36).
           nullable: true
+        qrString:
+          type: string
+          description: >-
+            QRIS dinamis; hanya terisi bila method=QRIS dan status=PENDING agar
+            QR bisa dibuka ulang dari perangkat lain.
+          nullable: true
         validityPeriod:
           type: string
           format: date-time
@@ -31967,6 +31985,7 @@ components:
         - orderId
         - referenceNo
         - partnerReferenceNo
+        - qrString
         - validityPeriod
         - mdr
         - createdAt
@@ -34023,13 +34042,25 @@ paths:
       summary: Daftar kategori
       deprecated: false
       description: >-
-        Daftar semua kategori produk milik merchant (PRD-01). OWNER & CASHIER
-        (kasir baca saja untuk transaksi).
+        Daftar kategori produk pada satu outlet (katalog per outlet, PRD-01,
+        PRD-11). OWNER pilih outlet (kosong = outlet utama); CASHIER selalu
+        outlet penempatannya.
       operationId: listCategories
       tags:
         - POS - Catalog
         - POS - Catalog
-      parameters: []
+      parameters:
+        - name: outletId
+          in: query
+          description: >-
+            Outlet acuan `stockCurrent` (UUID, termasuk outlet nonaktif). OWNER;
+            kosong = outlet utama. CASHIER selalu outlet penempatannya
+            (parameter diabaikan). Outlet milik merchant lain → 404
+            OUTLET_NOT_FOUND.
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Daftar kategori.
@@ -34111,14 +34142,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 53xGZOfjrFbs3oFH7EpDc
+              - id: 3-fLCt3PT6i9dyULBX5-V
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 53xGZOfjrFbs3oFH7EpDc
+              id: 3-fLCt3PT6i9dyULBX5-V
             scopes:
-              53xGZOfjrFbs3oFH7EpDc:
+              3-fLCt3PT6i9dyULBX5-V:
                 bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
@@ -34134,6 +34165,11 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik kategori (katalog per outlet, PRD-11).
+          nullable: true
         name:
           type: string
         productCount:
@@ -34143,6 +34179,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - name
         - productCount
         - createdAt
@@ -34449,7 +34486,9 @@ paths:
     post:
       summary: Buat kategori
       deprecated: false
-      description: Nama unik per merchant (PRD-01).
+      description: >-
+        Buat kategori pada outlet terpilih (OWNER; kosong = outlet utama). Nama
+        unik per outlet (PRD-01, PRD-11).
       operationId: createCategory
       tags:
         - POS - Catalog
@@ -34598,14 +34637,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: mF7XN5nre40LcsJ-r13iT
+              - id: ZB1rMjPiyStikRMcT4Oc9
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: mF7XN5nre40LcsJ-r13iT
+              id: ZB1rMjPiyStikRMcT4Oc9
             scopes:
-              mF7XN5nre40LcsJ-r13iT:
+              ZB1rMjPiyStikRMcT4Oc9:
                 bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
@@ -34622,9 +34661,16 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet (PRD-01, PRD-11).
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet pemilik kategori (OWNER); kosong = outlet utama. Katalog per
+            outlet (PRD-11). Hanya saat create.
       x-apidog-orders:
         - name
+        - outletId
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     Category:
@@ -34636,6 +34682,11 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik kategori (katalog per outlet, PRD-11).
+          nullable: true
         name:
           type: string
         productCount:
@@ -34645,6 +34696,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - name
         - productCount
         - createdAt
@@ -34951,7 +35003,9 @@ paths:
     patch:
       summary: Ubah kategori
       deprecated: false
-      description: Ubah nama kategori. Nama kategori harus unik per merchant (PRD-01).
+      description: >-
+        Ubah nama kategori. Nama kategori harus unik per outlet (PRD-01,
+        PRD-11).
       operationId: updateCategory
       tags:
         - POS - Catalog
@@ -35122,14 +35176,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 0mz5wj1oM3w5yp0dMTP9b
+              - id: R4OGVvVfIhsL6ayCimPQa
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 0mz5wj1oM3w5yp0dMTP9b
+              id: R4OGVvVfIhsL6ayCimPQa
             scopes:
-              0mz5wj1oM3w5yp0dMTP9b:
+              R4OGVvVfIhsL6ayCimPQa:
                 bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
@@ -35146,9 +35200,16 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet (PRD-01, PRD-11).
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet pemilik kategori (OWNER); kosong = outlet utama. Katalog per
+            outlet (PRD-11). Hanya saat create.
       x-apidog-orders:
         - name
+        - outletId
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     Category:
@@ -35160,6 +35221,11 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik kategori (katalog per outlet, PRD-11).
+          nullable: true
         name:
           type: string
         productCount:
@@ -35169,6 +35235,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - name
         - productCount
         - createdAt
@@ -35891,9 +35958,10 @@ paths:
       summary: Daftar produk
       deprecated: false
       description: >-
-        Cari nama/SKU; filter kategori & status; paginasi 20 (PRD-07). OWNER &
-        CASHIER (kasir baca saja untuk transaksi). `stockCurrent` adalah stok
-        outlet acuan (stok per outlet); OWNER juga mendapat `stockTotal`.
+        Daftar produk pada satu outlet (katalog per outlet, PRD-11); cari
+        nama/SKU, filter kategori & status, paginasi 20 (PRD-07). OWNER pilih
+        outlet (kosong = outlet utama); CASHIER selalu outletnya. `stockCurrent`
+        = stok outlet pemilik produk.
       operationId: listProducts
       tags:
         - POS - Catalog
@@ -36051,14 +36119,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: QUu5VigStQbMCgQmsWo7j
+              - id: SC2H9Fc0Yuty6C_ewx834
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: QUu5VigStQbMCgQmsWo7j
+              id: SC2H9Fc0Yuty6C_ewx834
             scopes:
-              QUu5VigStQbMCgQmsWo7j:
+              SC2H9Fc0Yuty6C_ewx834:
                 bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
@@ -36078,15 +36146,20 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik produk (katalog per outlet, PRD-11).
+          nullable: true
         categoryId:
           type: string
           format: uuid
         name:
           type: string
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet di antara produk aktif (PRD-02, PRD-11).
         sku:
           type: string
-          description: Opsional, unik per merchant bila diisi (PRD-02).
+          description: Opsional, unik per outlet bila diisi (PRD-02, PRD-11).
           nullable: true
         sellPrice:
           type: integer
@@ -36114,22 +36187,22 @@ components:
         stockCurrent:
           type: integer
           description: >-
-            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
-            Selalu 0 untuk produk tanpa stok.
+            Stok di outlet pemilik produk (katalog per outlet, PRD-11). Selalu 0
+            untuk produk tanpa stok.
         stockOutletId:
           type: string
           format: uuid
-          description: >-
-            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
-            utama) atau outlet penempatan CASHIER.
+          description: Outlet acuan `stockCurrent` = outlet pemilik produk (PRD-11).
         stockTotal:
           type: integer
-          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+          description: >-
+            Jumlah stok produk (= stok outlet pemiliknya, karena produk milik
+            satu outlet). Hanya untuk OWNER.
         outletStocks:
           type: array
           description: >-
-            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
-            untuk OWNER (GET/PATCH produk, adjust stok).
+            Rincian stok di outlet pemilik produk (satu entri). Hanya di detail
+            produk untuk OWNER (GET/PATCH produk, adjust stok).
           items:
             $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
@@ -36147,6 +36220,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - categoryId
         - name
         - sku
@@ -36820,8 +36894,9 @@ components:
           type: string
           format: uuid
           description: >-
-            Outlet tujuan `initialStock`; kosong = outlet utama. Outlet milik
-            merchant lain → 404.
+            Outlet pemilik produk & tujuan `initialStock` (OWNER); kosong =
+            outlet utama. Katalog per outlet (PRD-11). Outlet milik merchant
+            lain → 404.
       x-apidog-orders:
         - categoryId
         - name
@@ -36849,15 +36924,20 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik produk (katalog per outlet, PRD-11).
+          nullable: true
         categoryId:
           type: string
           format: uuid
         name:
           type: string
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet di antara produk aktif (PRD-02, PRD-11).
         sku:
           type: string
-          description: Opsional, unik per merchant bila diisi (PRD-02).
+          description: Opsional, unik per outlet bila diisi (PRD-02, PRD-11).
           nullable: true
         sellPrice:
           type: integer
@@ -36885,22 +36965,22 @@ components:
         stockCurrent:
           type: integer
           description: >-
-            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
-            Selalu 0 untuk produk tanpa stok.
+            Stok di outlet pemilik produk (katalog per outlet, PRD-11). Selalu 0
+            untuk produk tanpa stok.
         stockOutletId:
           type: string
           format: uuid
-          description: >-
-            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
-            utama) atau outlet penempatan CASHIER.
+          description: Outlet acuan `stockCurrent` = outlet pemilik produk (PRD-11).
         stockTotal:
           type: integer
-          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+          description: >-
+            Jumlah stok produk (= stok outlet pemiliknya, karena produk milik
+            satu outlet). Hanya untuk OWNER.
         outletStocks:
           type: array
           description: >-
-            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
-            untuk OWNER (GET/PATCH produk, adjust stok).
+            Rincian stok di outlet pemilik produk (satu entri). Hanya di detail
+            produk untuk OWNER (GET/PATCH produk, adjust stok).
           items:
             $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
@@ -36918,6 +36998,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - categoryId
         - name
         - sku
@@ -37983,15 +38064,20 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik produk (katalog per outlet, PRD-11).
+          nullable: true
         categoryId:
           type: string
           format: uuid
         name:
           type: string
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet di antara produk aktif (PRD-02, PRD-11).
         sku:
           type: string
-          description: Opsional, unik per merchant bila diisi (PRD-02).
+          description: Opsional, unik per outlet bila diisi (PRD-02, PRD-11).
           nullable: true
         sellPrice:
           type: integer
@@ -38019,22 +38105,22 @@ components:
         stockCurrent:
           type: integer
           description: >-
-            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
-            Selalu 0 untuk produk tanpa stok.
+            Stok di outlet pemilik produk (katalog per outlet, PRD-11). Selalu 0
+            untuk produk tanpa stok.
         stockOutletId:
           type: string
           format: uuid
-          description: >-
-            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
-            utama) atau outlet penempatan CASHIER.
+          description: Outlet acuan `stockCurrent` = outlet pemilik produk (PRD-11).
         stockTotal:
           type: integer
-          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+          description: >-
+            Jumlah stok produk (= stok outlet pemiliknya, karena produk milik
+            satu outlet). Hanya untuk OWNER.
         outletStocks:
           type: array
           description: >-
-            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
-            untuk OWNER (GET/PATCH produk, adjust stok).
+            Rincian stok di outlet pemilik produk (satu entri). Hanya di detail
+            produk untuk OWNER (GET/PATCH produk, adjust stok).
           items:
             $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
@@ -38052,6 +38138,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - categoryId
         - name
         - sku
@@ -38718,15 +38805,20 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik produk (katalog per outlet, PRD-11).
+          nullable: true
         categoryId:
           type: string
           format: uuid
         name:
           type: string
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet di antara produk aktif (PRD-02, PRD-11).
         sku:
           type: string
-          description: Opsional, unik per merchant bila diisi (PRD-02).
+          description: Opsional, unik per outlet bila diisi (PRD-02, PRD-11).
           nullable: true
         sellPrice:
           type: integer
@@ -38754,22 +38846,22 @@ components:
         stockCurrent:
           type: integer
           description: >-
-            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
-            Selalu 0 untuk produk tanpa stok.
+            Stok di outlet pemilik produk (katalog per outlet, PRD-11). Selalu 0
+            untuk produk tanpa stok.
         stockOutletId:
           type: string
           format: uuid
-          description: >-
-            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
-            utama) atau outlet penempatan CASHIER.
+          description: Outlet acuan `stockCurrent` = outlet pemilik produk (PRD-11).
         stockTotal:
           type: integer
-          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+          description: >-
+            Jumlah stok produk (= stok outlet pemiliknya, karena produk milik
+            satu outlet). Hanya untuk OWNER.
         outletStocks:
           type: array
           description: >-
-            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
-            untuk OWNER (GET/PATCH produk, adjust stok).
+            Rincian stok di outlet pemilik produk (satu entri). Hanya di detail
+            produk untuk OWNER (GET/PATCH produk, adjust stok).
           items:
             $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
@@ -38787,6 +38879,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - categoryId
         - name
         - sku
@@ -39782,15 +39875,20 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik produk (katalog per outlet, PRD-11).
+          nullable: true
         categoryId:
           type: string
           format: uuid
         name:
           type: string
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet di antara produk aktif (PRD-02, PRD-11).
         sku:
           type: string
-          description: Opsional, unik per merchant bila diisi (PRD-02).
+          description: Opsional, unik per outlet bila diisi (PRD-02, PRD-11).
           nullable: true
         sellPrice:
           type: integer
@@ -39818,22 +39916,22 @@ components:
         stockCurrent:
           type: integer
           description: >-
-            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
-            Selalu 0 untuk produk tanpa stok.
+            Stok di outlet pemilik produk (katalog per outlet, PRD-11). Selalu 0
+            untuk produk tanpa stok.
         stockOutletId:
           type: string
           format: uuid
-          description: >-
-            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
-            utama) atau outlet penempatan CASHIER.
+          description: Outlet acuan `stockCurrent` = outlet pemilik produk (PRD-11).
         stockTotal:
           type: integer
-          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+          description: >-
+            Jumlah stok produk (= stok outlet pemiliknya, karena produk milik
+            satu outlet). Hanya untuk OWNER.
         outletStocks:
           type: array
           description: >-
-            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
-            untuk OWNER (GET/PATCH produk, adjust stok).
+            Rincian stok di outlet pemilik produk (satu entri). Hanya di detail
+            produk untuk OWNER (GET/PATCH produk, adjust stok).
           items:
             $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
@@ -39851,6 +39949,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - categoryId
         - name
         - sku
@@ -41181,6 +41280,521 @@ security: []
 
 ---
 
+## Salin katalog antar-outlet
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /pos/catalog/copy:
+    post:
+      summary: Salin katalog antar-outlet
+      deprecated: false
+      description: >-
+        Salin seluruh kategori & produk aktif dari outlet lain milik merchant
+        yang sama ke outlet tujuan, mode ganti-total/reset (PRD-11). OWNER only.
+        Reset menjaga integritas: produk tujuan yang pernah terjual
+        dinonaktifkan (bukan dihapus) sehingga stok, riwayat transaksi, dan
+        referensi order tetap utuh; produk tanpa riwayat dihapus; lalu salinan
+        baru dimasukkan sebagai produk aktif. Salinan berdiri sendiri (tanpa
+        sinkronisasi ke sumber). Foto produk tidak ikut disalin.
+      operationId: copyCatalog
+      tags:
+        - POS - Catalog
+        - POS - Catalog
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopyCatalogRequest'
+      responses:
+        '200':
+          description: Katalog tujuan telah diganti dengan salinan dari sumber.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CopyCatalogResult'
+                    x-apidog-orders:
+                      - data
+                    x-apidog-ignore-properties: []
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: OK
+        '400':
+          description: 400 — Body tidak bisa dibaca (mis. JSON rusak).
+          content:
+            application/json:
+              schema: &ref_0
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                error:
+                  code: MALFORMED_REQUEST
+                  message: Body request tidak dapat dibaca.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Bad Request
+        '401':
+          description: >-
+            401 — Belum login, token salah/kedaluwarsa, atau kredensial salah
+            (pesan login gagal selalu sama).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: UNAUTHENTICATED
+                  message: Autentikasi diperlukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+            WWW-Authenticate:
+              schema:
+                type: string
+          x-apidog-name: Unauthorized
+        '403':
+          description: >-
+            403 — Sudah login tapi tidak berhak (peran, akun belum
+            terverifikasi/nonaktif, merchant SUSPENDED).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: FORBIDDEN
+                  message: Anda tidak berhak mengakses sumber daya ini.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Forbidden
+        '404':
+          description: >-
+            404 — Data atau route tidak ditemukan (termasuk data milik merchant
+            lain, BC-31).
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: NOT_FOUND
+                  message: Data tidak ditemukan.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Record Not Found
+        '422':
+          description: >-
+            422 — Isi body/query gagal validasi. SEMUA field yang gagal
+            dikembalikan sekaligus di `details`.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Data yang dikirim tidak valid.
+                  details:
+                    - field: email
+                      code: INVALID_FORMAT
+                      message: Format email tidak valid.
+                    - field: items.0.quantity
+                      code: TOO_SMALL
+                      message: Jumlah minimal 1.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Parameter Error
+        '500':
+          description: >-
+            500 — Galat tak terduga. Pesan selalu generik; detail hanya di log
+            server bersama requestId.
+          content:
+            application/json:
+              schema: *ref_0
+              example:
+                error:
+                  code: INTERNAL_ERROR
+                  message: Terjadi kesalahan pada server. Silakan coba lagi.
+                  requestId: 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          x-apidog-name: Server Error
+      security:
+        - bearerAuth: []
+          x-apidog:
+            schemeGroups:
+              - id: kykwsQSq6MMKsJNDckPq4
+                schemeIds:
+                  - bearerAuth
+            required: true
+            use:
+              id: kykwsQSq6MMKsJNDckPq4
+            scopes:
+              kykwsQSq6MMKsJNDckPq4:
+                bearerAuth: []
+      x-apidog-folder: POS - Catalog
+      x-apidog-status: released
+      x-run-in-apidog: https://app.apidog.com/web/project/1427144/apis/api-48876080-run
+components:
+  schemas:
+    CopyCatalogRequest:
+      type: object
+      required:
+        - sourceOutletId
+      additionalProperties: false
+      properties:
+        sourceOutletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet sumber katalog (milik merchant yang sama). Milik merchant
+            lain → 404.
+        targetOutletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet tujuan (OWNER); kosong = outlet utama. Harus beda dari sumber
+            (→ 422).
+      x-apidog-orders:
+        - sourceOutletId
+        - targetOutletId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    CopyCatalogResult:
+      type: object
+      required:
+        - targetOutletId
+        - productsCopied
+        - categoriesCopied
+      properties:
+        targetOutletId:
+          type: string
+          format: uuid
+        productsCopied:
+          type: integer
+          description: Jumlah produk aktif yang disalin dari sumber.
+        categoriesCopied:
+          type: integer
+          description: >-
+            Jumlah kategori baru yang dibuat di outlet tujuan (yang namanya
+            sudah ada dipakai ulang).
+      x-apidog-orders:
+        - targetOutletId
+        - productsCopied
+        - categoriesCopied
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    SuccessEnvelope:
+      type: object
+      description: >-
+        Envelope sukses untuk satu data. Endpoint domain menspesialisasi `data`
+        dengan `allOf: [SuccessEnvelope, { properties: { data: <SchemaKhusus> }
+        }]`.
+      required:
+        - data
+      properties:
+        data:
+          type: string
+      x-apidog-orders:
+        - data
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorEnvelope:
+      type: object
+      description: >-
+        Bentuk respons galat seragam untuk SEMUA endpoint di bawah `/api/v1`
+        (termasuk 404 route & galat framework).
+      required:
+        - error
+      additionalProperties: false
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      x-apidog-orders:
+        - error
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    ErrorBody:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          description: >-
+            Pesan aman untuk manusia; boleh berubah/diterjemahkan. Galat 5xx
+            selalu generik.
+          examples:
+            - Data yang dikirim tidak valid.
+        details:
+          type: array
+          minItems: 1
+          description: >-
+            Rincian per-field (terutama VALIDATION_ERROR). SEMUA field yang
+            gagal dikirim sekaligus. Dihilangkan bila kosong.
+          items:
+            $ref: '#/components/schemas/FieldError'
+        requestId:
+          type: string
+          description: >-
+            Sama dengan header `X-Request-Id`; dipakai untuk menelusuri log
+            server.
+          examples:
+            - 9b2f4c1e-7a3d-4e8b-b6c2-1d5e0f9a8c73
+      x-apidog-orders:
+        - code
+        - message
+        - details
+        - requestId
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldError:
+      type: object
+      description: >-
+        Rincian galat satu field. Nilai input sensitif (password, token, OTP)
+        TIDAK pernah dikirim balik.
+      required:
+        - field
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          description: >-
+            Path field dengan notasi titik untuk data bersarang/array (mis.
+            `items.0.quantity`).
+          examples:
+            - items.0.quantity
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+        message:
+          type: string
+          examples:
+            - Jumlah minimal 1.
+      x-apidog-orders:
+        - field
+        - code
+        - message
+      x-apidog-ignore-properties: []
+      x-apidog-folder: ''
+    FieldErrorCode:
+      type: string
+      description: >-
+        Kode rincian galat per-field (`error.details[].code`). Stabil; jangan
+        dipakai ulang untuk arti lain.
+      enum:
+        - REQUIRED
+        - INVALID_TYPE
+        - INVALID_FORMAT
+        - INVALID_VALUE
+        - TOO_SMALL
+        - TOO_LARGE
+        - TOO_SHORT
+        - TOO_LONG
+        - NOT_ALLOWED
+      x-apidog-folder: ''
+    ErrorCode:
+      type: string
+      description: >
+        Kode galat stabil (dibaca program). Pemetaan ke HTTP:
+
+        - 400: MALFORMED_REQUEST (body tak bisa dibaca, mis. JSON rusak)
+
+        - 401: UNAUTHENTICATED, TOKEN_EXPIRED, INVALID_CREDENTIALS,
+        REFRESH_TOKEN_INVALID, INVALID_SIGNATURE
+
+        - 403: FORBIDDEN, ACCOUNT_NOT_VERIFIED, ACCOUNT_INACTIVE,
+        MERCHANT_SUSPENDED, APPLICATION_LOCKED_BY_OTHER,
+               OUTLET_INACTIVE (login kasir ke outlet nonaktif, AUTH-08)
+        - 404: NOT_FOUND, APPLICATION_NOT_FOUND (termasuk data milik merchant
+        lain & route tak dikenal),
+               OUTLET_NOT_FOUND (outlet tidak ada / milik merchant lain),
+               OUTLET_CHANGE_NOT_FOUND (perubahan tertunda kedaluwarsa, dibatalkan, atau diganti permintaan baru; OUT-07)
+        - 405: METHOD_NOT_ALLOWED
+
+        - 409: CONFLICT, INVALID_STATUS_TRANSITION, EMAIL_ALREADY_USED,
+        PHONE_ALREADY_USED, SKU_ALREADY_USED,
+               CATEGORY_NAME_ALREADY_USED, CATEGORY_NOT_EMPTY, ACTIVE_APPLICATION_EXISTS, APPLICATION_INCOMPLETE,
+               DOCUMENT_NOT_REVISABLE, DOCUMENTS_NOT_REVIEWED, INSUFFICIENT_STOCK, PRODUCT_INACTIVE, PRODUCT_IMAGE_LIMIT,
+               USERNAME_ALREADY_USED, ACCOUNT_NUMBER_ALREADY_USED, NIK_ALREADY_USED, BANK_ACCOUNT_ALREADY_LINKED,
+               OUTLET_NAME_ALREADY_USED, OUTLET_LIMIT_REACHED (maks 10, BC-47), LAST_ACTIVE_OUTLET (BC-47),
+               OUTLET_HAS_PENDING_PAYMENTS (QR dinamis/order QRIS PENDING, OUT-06),
+               OUTLET_INACTIVE (QR dinamis/checkout/penempatan kasir di outlet nonaktif, BC-50),
+               OUTLET_CHANGE_CONFLICT (data outlet berubah sejak permintaan OTP dibuat, OUT-07)
+        - 413: FILE_TOO_LARGE
+
+        - 415: UNSUPPORTED_MEDIA_TYPE (Content-Type request),
+        UNSUPPORTED_FILE_TYPE (jenis berkas unggahan)
+
+        - 422: VALIDATION_ERROR (+ details per-field), OTP_INVALID, OTP_EXPIRED,
+        CASH_INSUFFICIENT,
+               BANK_ACCOUNT_NOT_FOUND (rekening simulasi tidak terdaftar/nonaktif, ONB-12),
+               BANK_ACCOUNT_HOLDER_MISMATCH (nama/NIK pemilik ≠ data pemegang rekening simulasi, BC-03),
+               BANK_ACCOUNT_NOT_OWNED (rekening outlet bukan milik nasabah ber-NIK sama dengan OWNER, OUT-05)
+        - 429: RATE_LIMITED, OTP_RESEND_LIMIT, ACCOUNT_LOCKED (selalu dengan
+        header Retry-After)
+
+        - 500: INTERNAL_ERROR (pesan generik; detail hanya di log bersama
+        requestId)
+
+        - 502: UPSTREAM_ERROR (penyedia QRIS/SNAP membalas galat)
+
+        - 503: SERVICE_UNAVAILABLE (maintenance/dependensi tidak sehat; header
+        Retry-After)
+
+        - 504: UPSTREAM_TIMEOUT (penyedia QRIS/SNAP timeout)
+      enum:
+        - MALFORMED_REQUEST
+        - UNAUTHENTICATED
+        - TOKEN_EXPIRED
+        - INVALID_CREDENTIALS
+        - REFRESH_TOKEN_INVALID
+        - INVALID_SIGNATURE
+        - FORBIDDEN
+        - ACCOUNT_NOT_VERIFIED
+        - ACCOUNT_INACTIVE
+        - MERCHANT_SUSPENDED
+        - APPLICATION_LOCKED_BY_OTHER
+        - NOT_FOUND
+        - APPLICATION_NOT_FOUND
+        - METHOD_NOT_ALLOWED
+        - CONFLICT
+        - INVALID_STATUS_TRANSITION
+        - EMAIL_ALREADY_USED
+        - PHONE_ALREADY_USED
+        - SKU_ALREADY_USED
+        - CATEGORY_NAME_ALREADY_USED
+        - CATEGORY_NOT_EMPTY
+        - ACTIVE_APPLICATION_EXISTS
+        - APPLICATION_INCOMPLETE
+        - DOCUMENT_NOT_REVISABLE
+        - DOCUMENTS_NOT_REVIEWED
+        - INSUFFICIENT_STOCK
+        - PRODUCT_INACTIVE
+        - PRODUCT_IMAGE_LIMIT
+        - USERNAME_ALREADY_USED
+        - ACCOUNT_NUMBER_ALREADY_USED
+        - NIK_ALREADY_USED
+        - BANK_ACCOUNT_ALREADY_LINKED
+        - FILE_TOO_LARGE
+        - UNSUPPORTED_MEDIA_TYPE
+        - UNSUPPORTED_FILE_TYPE
+        - VALIDATION_ERROR
+        - OTP_INVALID
+        - OTP_EXPIRED
+        - CASH_INSUFFICIENT
+        - BANK_ACCOUNT_NOT_FOUND
+        - BANK_ACCOUNT_HOLDER_MISMATCH
+        - RATE_LIMITED
+        - OTP_RESEND_LIMIT
+        - ACCOUNT_LOCKED
+        - INTERNAL_ERROR
+        - UPSTREAM_ERROR
+        - SERVICE_UNAVAILABLE
+        - UPSTREAM_TIMEOUT
+        - OUTLET_NOT_FOUND
+        - OUTLET_CHANGE_NOT_FOUND
+        - OUTLET_NAME_ALREADY_USED
+        - OUTLET_LIMIT_REACHED
+        - LAST_ACTIVE_OUTLET
+        - OUTLET_HAS_PENDING_PAYMENTS
+        - OUTLET_INACTIVE
+        - OUTLET_CHANGE_CONFLICT
+        - BANK_ACCOUNT_NOT_OWNED
+      x-apidog-folder: ''
+  securitySchemes:
+    bearerAuth:
+      type: jwt
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        JWT access token (TTL 15 menit). Kirim sebagai header `Authorization:
+        Bearer <token>`.
+    snapAccessToken:
+      type: bearer
+      scheme: bearer
+      description: Token B2B dari /access-token/b2b (Bearer).
+    snapClientKey:
+      type: apikey
+      in: header
+      name: X-CLIENT-KEY
+      description: Client key penyedia (untuk /access-token/b2b).
+    snapTimestamp:
+      type: apikey
+      in: header
+      name: X-TIMESTAMP
+      description: Stempel waktu ISO 8601 (toleransi QRIS_WEBHOOK_TOLERANCE_SEC).
+    snapSignature:
+      type: apikey
+      in: header
+      name: X-SIGNATURE
+      description: 'Tanda tangan: SHA256withRSA (token) / HMAC-SHA512 (notifikasi) (QR-05).'
+    snapExternalId:
+      type: apikey
+      in: header
+      name: X-EXTERNAL-ID
+      description: ID idempotensi; ID sama = respons sama tanpa proses ulang (QR-05).
+    snapPartnerId:
+      type: apikey
+      in: header
+      name: X-PARTNER-ID
+      description: Identitas partner penyedia.
+    Combination:
+      group:
+        - id: 655463
+        - id: 655464
+        - id: 655465
+      type: combination
+    Combination1:
+      group:
+        - id: 655462
+        - id: 655464
+        - id: 655465
+        - id: 655466
+        - id: 655467
+      type: combination
+servers:
+  - url: ''
+    description: Testing Local
+  - url: ''
+    description: Prod
+security: []
+
+```
+
+---
+
 ## Tambah / koreksi stok
 
 ### OpenAPI Specification
@@ -41410,12 +42024,6 @@ components:
           type: string
           maxLength: 500
           description: Wajib dan tidak boleh kosong untuk ADJUSTMENT (PRD-04).
-        outletId:
-          type: string
-          format: uuid
-          description: >-
-            Outlet yang stoknya diubah (OWNER; kosong = outlet utama). CASHIER
-            selalu outlet penempatannya (field diabaikan).
       allOf:
         - type: string
         - type: string
@@ -41423,7 +42031,6 @@ components:
         - type
         - quantity
         - note
-        - outletId
       x-apidog-ignore-properties: []
       x-apidog-folder: ''
     Product:
@@ -41439,15 +42046,20 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik produk (katalog per outlet, PRD-11).
+          nullable: true
         categoryId:
           type: string
           format: uuid
         name:
           type: string
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet di antara produk aktif (PRD-02, PRD-11).
         sku:
           type: string
-          description: Opsional, unik per merchant bila diisi (PRD-02).
+          description: Opsional, unik per outlet bila diisi (PRD-02, PRD-11).
           nullable: true
         sellPrice:
           type: integer
@@ -41475,22 +42087,22 @@ components:
         stockCurrent:
           type: integer
           description: >-
-            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
-            Selalu 0 untuk produk tanpa stok.
+            Stok di outlet pemilik produk (katalog per outlet, PRD-11). Selalu 0
+            untuk produk tanpa stok.
         stockOutletId:
           type: string
           format: uuid
-          description: >-
-            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
-            utama) atau outlet penempatan CASHIER.
+          description: Outlet acuan `stockCurrent` = outlet pemilik produk (PRD-11).
         stockTotal:
           type: integer
-          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+          description: >-
+            Jumlah stok produk (= stok outlet pemiliknya, karena produk milik
+            satu outlet). Hanya untuk OWNER.
         outletStocks:
           type: array
           description: >-
-            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
-            untuk OWNER (GET/PATCH produk, adjust stok).
+            Rincian stok di outlet pemilik produk (satu entri). Hanya di detail
+            produk untuk OWNER (GET/PATCH produk, adjust stok).
           items:
             $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
@@ -41508,6 +42120,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - categoryId
         - name
         - sku
@@ -66001,9 +66614,10 @@ paths:
       deprecated: false
       description: >-
         Rekening simulasi ACTIVE milik nasabah aktif dengan NIK sama dengan NIK
-        OWNER dan belum dipakai merchant lain (OUT-05). Termasking, tanpa saldo.
-        Beberapa outlet boleh memakai rekening yang sama (`usedByOutlets`).
-        Hanya OWNER.
+        OWNER dan belum dipakai merchant lain (OUT-05). Rekening lama yang belum
+        punya NIK ikut tampil bila milik nasabah yang rekeningnya sudah
+        terpasang di merchant ini. Termasking, tanpa saldo. Beberapa outlet
+        boleh memakai rekening yang sama (`usedByOutlets`). Hanya OWNER.
       operationId: listEligibleSettlementAccounts
       tags:
         - Outlets
@@ -66090,14 +66704,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 4zQonoWnTdyHNfeZEPlIj
+              - id: CFO5qu2f55EQFOSglWQ5M
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 4zQonoWnTdyHNfeZEPlIj
+              id: CFO5qu2f55EQFOSglWQ5M
             scopes:
-              4zQonoWnTdyHNfeZEPlIj:
+              CFO5qu2f55EQFOSglWQ5M:
                 bearerAuth: []
       x-apidog-folder: Outlets
       x-apidog-status: released
@@ -75971,53 +76585,6 @@ security: []
 
 ---
 
-## Category
-
-### OpenAPI Specification
-
-```yaml
-openapi: 3.0.1
-info:
-  title: ''
-  description: ''
-  version: 1.0.0
-paths: {}
-components:
-  schemas:
-    Category:
-      type: object
-      required:
-        - id
-        - name
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        productCount:
-          type: integer
-        createdAt:
-          type: string
-          format: date-time
-      x-apidog-orders:
-        - id
-        - name
-        - productCount
-        - createdAt
-      x-apidog-folder: ''
-  securitySchemes: {}
-servers:
-  - url: ''
-    description: Testing Local
-  - url: ''
-    description: Prod
-security: []
-
-```
-
----
-
 ## SettlementStatus
 
 ### OpenAPI Specification
@@ -76137,45 +76704,6 @@ components:
       x-apidog-orders:
         - lat
         - lng
-      x-apidog-folder: ''
-  securitySchemes: {}
-servers:
-  - url: ''
-    description: Testing Local
-  - url: ''
-    description: Prod
-security: []
-
-```
-
----
-
-## CategoryRequest
-
-### OpenAPI Specification
-
-```yaml
-openapi: 3.0.1
-info:
-  title: ''
-  description: ''
-  version: 1.0.0
-paths: {}
-components:
-  schemas:
-    CategoryRequest:
-      type: object
-      required:
-        - name
-      additionalProperties: false
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 50
-          description: Unik per merchant (PRD-01).
-      x-apidog-orders:
-        - name
       x-apidog-folder: ''
   securitySchemes: {}
 servers:
@@ -79277,6 +79805,42 @@ security: []
 
 ---
 
+## SourceAmount
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SourceAmount:
+      type: object
+      properties:
+        total:
+          type: integer
+        count:
+          type: integer
+      x-apidog-orders:
+        - total
+        - count
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+  - url: ''
+    description: Prod
+security: []
+
+```
+
+---
+
 ## Payment
 
 ### OpenAPI Specification
@@ -79354,6 +79918,12 @@ components:
           type: string
           description: QRIS dinamis, tag 62 (BC-36).
           nullable: true
+        qrString:
+          type: string
+          description: >-
+            QRIS dinamis; hanya terisi bila method=QRIS dan status=PENDING agar
+            QR bisa dibuka ulang dari perangkat lain.
+          nullable: true
         validityPeriod:
           type: string
           format: date-time
@@ -79385,6 +79955,7 @@ components:
         - orderId
         - referenceNo
         - partnerReferenceNo
+        - qrString
         - validityPeriod
         - mdr
         - createdAt
@@ -79438,42 +80009,6 @@ components:
         - EXPIRED
         - CANCELLED
         - NEEDS_REVIEW
-      x-apidog-folder: ''
-  securitySchemes: {}
-servers:
-  - url: ''
-    description: Testing Local
-  - url: ''
-    description: Prod
-security: []
-
-```
-
----
-
-## SourceAmount
-
-### OpenAPI Specification
-
-```yaml
-openapi: 3.0.1
-info:
-  title: ''
-  description: ''
-  version: 1.0.0
-paths: {}
-components:
-  schemas:
-    SourceAmount:
-      type: object
-      properties:
-        total:
-          type: integer
-        count:
-          type: integer
-      x-apidog-orders:
-        - total
-        - count
       x-apidog-folder: ''
   securitySchemes: {}
 servers:
@@ -79695,6 +80230,59 @@ security: []
 
 ---
 
+## Category
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Category:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik kategori (katalog per outlet, PRD-11).
+          nullable: true
+        name:
+          type: string
+        productCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      x-apidog-orders:
+        - id
+        - outletId
+        - name
+        - productCount
+        - createdAt
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+  - url: ''
+    description: Prod
+security: []
+
+```
+
+---
+
 ## CityRequest
 
 ### OpenAPI Specification
@@ -79727,6 +80315,52 @@ components:
         - code
         - name
         - qrisLabel
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+  - url: ''
+    description: Prod
+security: []
+
+```
+
+---
+
+## CategoryRequest
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    CategoryRequest:
+      type: object
+      required:
+        - name
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Unik per outlet (PRD-01, PRD-11).
+        outletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet pemilik kategori (OWNER); kosong = outlet utama. Katalog per
+            outlet (PRD-11). Hanya saat create.
+      x-apidog-orders:
+        - name
+        - outletId
       x-apidog-folder: ''
   securitySchemes: {}
 servers:
@@ -79842,6 +80476,53 @@ components:
         - belowRate
         - aboveRate
         - effectiveFrom
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+  - url: ''
+    description: Prod
+security: []
+
+```
+
+---
+
+## CopyCatalogRequest
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    CopyCatalogRequest:
+      type: object
+      required:
+        - sourceOutletId
+      additionalProperties: false
+      properties:
+        sourceOutletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet sumber katalog (milik merchant yang sama). Milik merchant
+            lain → 404.
+        targetOutletId:
+          type: string
+          format: uuid
+          description: >-
+            Outlet tujuan (OWNER); kosong = outlet utama. Harus beda dari sumber
+            (→ 422).
+      x-apidog-orders:
+        - sourceOutletId
+        - targetOutletId
       x-apidog-folder: ''
   securitySchemes: {}
 servers:
@@ -79986,6 +80667,54 @@ security: []
 
 ---
 
+## CopyCatalogResult
+
+### OpenAPI Specification
+
+```yaml
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    CopyCatalogResult:
+      type: object
+      required:
+        - targetOutletId
+        - productsCopied
+        - categoriesCopied
+      properties:
+        targetOutletId:
+          type: string
+          format: uuid
+        productsCopied:
+          type: integer
+          description: Jumlah produk aktif yang disalin dari sumber.
+        categoriesCopied:
+          type: integer
+          description: >-
+            Jumlah kategori baru yang dibuat di outlet tujuan (yang namanya
+            sudah ada dipakai ulang).
+      x-apidog-orders:
+        - targetOutletId
+        - productsCopied
+        - categoriesCopied
+      x-apidog-folder: ''
+  securitySchemes: {}
+servers:
+  - url: ''
+    description: Testing Local
+  - url: ''
+    description: Prod
+security: []
+
+```
+
+---
+
 ## Product
 
 ### OpenAPI Specification
@@ -80078,15 +80807,20 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik produk (katalog per outlet, PRD-11).
+          nullable: true
         categoryId:
           type: string
           format: uuid
         name:
           type: string
-          description: Unik per merchant (PRD-01).
+          description: Unik per outlet di antara produk aktif (PRD-02, PRD-11).
         sku:
           type: string
-          description: Opsional, unik per merchant bila diisi (PRD-02).
+          description: Opsional, unik per outlet bila diisi (PRD-02, PRD-11).
           nullable: true
         sellPrice:
           type: integer
@@ -80114,22 +80848,22 @@ components:
         stockCurrent:
           type: integer
           description: >-
-            Stok di outlet `stockOutletId` (stok per outlet, revisi BC-51).
-            Selalu 0 untuk produk tanpa stok.
+            Stok di outlet pemilik produk (katalog per outlet, PRD-11). Selalu 0
+            untuk produk tanpa stok.
         stockOutletId:
           type: string
           format: uuid
-          description: >-
-            Outlet acuan `stockCurrent`: outlet pilihan OWNER (default outlet
-            utama) atau outlet penempatan CASHIER.
+          description: Outlet acuan `stockCurrent` = outlet pemilik produk (PRD-11).
         stockTotal:
           type: integer
-          description: Jumlah stok seluruh outlet merchant. Hanya untuk OWNER.
+          description: >-
+            Jumlah stok produk (= stok outlet pemiliknya, karena produk milik
+            satu outlet). Hanya untuk OWNER.
         outletStocks:
           type: array
           description: >-
-            Rincian stok per outlet (outlet utama dulu). Hanya di detail produk
-            untuk OWNER (GET/PATCH produk, adjust stok).
+            Rincian stok di outlet pemilik produk (satu entri). Hanya di detail
+            produk untuk OWNER (GET/PATCH produk, adjust stok).
           items:
             $ref: '#/components/schemas/ProductOutletStock'
         unlimitedStock:
@@ -80147,6 +80881,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - categoryId
         - name
         - sku
@@ -80263,8 +80998,9 @@ components:
           type: string
           format: uuid
           description: >-
-            Outlet tujuan `initialStock`; kosong = outlet utama. Outlet milik
-            merchant lain → 404.
+            Outlet pemilik produk & tujuan `initialStock` (OWNER); kosong =
+            outlet utama. Katalog per outlet (PRD-11). Outlet milik merchant
+            lain → 404.
       x-apidog-orders:
         - categoryId
         - name
@@ -80325,12 +81061,6 @@ components:
           type: string
           maxLength: 500
           description: Wajib dan tidak boleh kosong untuk ADJUSTMENT (PRD-04).
-        outletId:
-          type: string
-          format: uuid
-          description: >-
-            Outlet yang stoknya diubah (OWNER; kosong = outlet utama). CASHIER
-            selalu outlet penempatannya (field diabaikan).
       allOf:
         - type: string
         - type: string
@@ -80338,7 +81068,6 @@ components:
         - type
         - quantity
         - note
-        - outletId
       x-apidog-folder: ''
   securitySchemes: {}
 servers:

@@ -146,7 +146,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
       <MenuRow label="Produk & Stok" href="/pos/products" testID="menu-products" />
       <MenuRow label="Kategori" href="/pos/categories" />
       <MenuRow label="Akun Kasir" href="/pos/cashiers" testID="menu-cashiers" />
-      <MenuRow label="Penjualan" sub="Ringkasan dan transaksi semua kasir" href="/pos/reports" testID="menu-sales" />
+      <MenuRow label="Laporan" sub="Uang masuk, penjualan, dan transaksi semua kasir" href="/reports?tab=sales" testID="menu-sales" />
 
       <Pressable onPress={onDeactivate} disabled={busy} accessibilityRole="button" style={styles.deactivate} testID="btn-pos-deactivate">
         <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={busy ? colors.disabledText : colors.danger}>Nonaktifkan Kasir (POS)</AppText>

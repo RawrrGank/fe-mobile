@@ -29,10 +29,10 @@ type Session = { user: Me; tokens: Tokens };
 export type AuthService = {
   login: (body: Credentials) => Promise<Session>;
   cashierLogin: (body: { outletCode: string; username: string; password: string }) => Promise<Session>;
-  refresh: (refreshToken: string) => Promise<Tokens>;
+  refresh: (refreshToken: string, signal?: AbortSignal) => Promise<Tokens>;
   logout: (tokens: Tokens) => Promise<void>;
   logoutAll: (token: string) => Promise<void>;
-  me: (token: string) => Promise<Me>;
+  me: (token: string, signal?: AbortSignal) => Promise<Me>;
   changePassword: (token: string, oldPassword: string, newPassword: string) => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
   verifyPasswordResetOtp: (email: string, otp: string) => Promise<void>;
@@ -45,11 +45,11 @@ export type AuthService = {
 const realAuth: AuthService = {
   login: (body) => data("/auth/login", { method: "POST", body }),
   cashierLogin: (body) => data("/auth/cashier/login", { method: "POST", body }),
-  refresh: (refreshToken) => data("/auth/refresh", { method: "POST", body: { refreshToken } }),
+  refresh: (refreshToken, signal) => data("/auth/refresh", { method: "POST", body: { refreshToken }, signal }),
   logout: ({ accessToken, refreshToken }) =>
     http("/auth/logout", { method: "POST", body: { refreshToken }, token: accessToken }),
   logoutAll: (token) => http("/auth/logout-all", { method: "POST", token }),
-  me: (token) => data("/auth/me", { token }),
+  me: (token, signal) => data("/auth/me", { token, signal }),
   changePassword: (token, oldPassword, newPassword) =>
     http("/auth/me/password", { method: "PATCH", body: { oldPassword, newPassword }, token }),
   forgotPassword: (email) => http("/auth/password/forgot", { method: "POST", body: { email } }),

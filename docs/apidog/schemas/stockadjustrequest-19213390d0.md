@@ -33,12 +33,6 @@ components:
           type: string
           maxLength: 500
           description: Wajib dan tidak boleh kosong untuk ADJUSTMENT (PRD-04).
-        outletId:
-          type: string
-          format: uuid
-          description: >-
-            Outlet yang stoknya diubah (OWNER; kosong = outlet utama). CASHIER
-            selalu outlet penempatannya (field diabaikan).
       allOf:
         - type: string
         - type: string
@@ -46,7 +40,6 @@ components:
         - type
         - quantity
         - note
-        - outletId
       x-apidog-folder: ''
   securitySchemes: {}
 servers:

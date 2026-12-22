@@ -63,8 +63,9 @@ components:
           type: string
           format: uuid
           description: >-
-            Outlet tujuan `initialStock`; kosong = outlet utama. Outlet milik
-            merchant lain → 404.
+            Outlet pemilik produk & tujuan `initialStock` (OWNER); kosong =
+            outlet utama. Katalog per outlet (PRD-11). Outlet milik merchant
+            lain → 404.
       x-apidog-orders:
         - categoryId
         - name

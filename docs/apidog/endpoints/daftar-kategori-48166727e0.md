@@ -14,13 +14,25 @@ paths:
       summary: Daftar kategori
       deprecated: false
       description: >-
-        Daftar semua kategori produk milik merchant (PRD-01). OWNER & CASHIER
-        (kasir baca saja untuk transaksi).
+        Daftar kategori produk pada satu outlet (katalog per outlet, PRD-01,
+        PRD-11). OWNER pilih outlet (kosong = outlet utama); CASHIER selalu
+        outlet penempatannya.
       operationId: listCategories
       tags:
         - POS - Catalog
         - POS - Catalog
-      parameters: []
+      parameters:
+        - name: outletId
+          in: query
+          description: >-
+            Outlet acuan `stockCurrent` (UUID, termasuk outlet nonaktif). OWNER;
+            kosong = outlet utama. CASHIER selalu outlet penempatannya
+            (parameter diabaikan). Outlet milik merchant lain → 404
+            OUTLET_NOT_FOUND.
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: Daftar kategori.
@@ -102,14 +114,14 @@ paths:
         - bearerAuth: []
           x-apidog:
             schemeGroups:
-              - id: 53xGZOfjrFbs3oFH7EpDc
+              - id: 3-fLCt3PT6i9dyULBX5-V
                 schemeIds:
                   - bearerAuth
             required: true
             use:
-              id: 53xGZOfjrFbs3oFH7EpDc
+              id: 3-fLCt3PT6i9dyULBX5-V
             scopes:
-              53xGZOfjrFbs3oFH7EpDc:
+              3-fLCt3PT6i9dyULBX5-V:
                 bearerAuth: []
       x-apidog-folder: POS - Catalog
       x-apidog-status: released
@@ -125,6 +137,11 @@ components:
         id:
           type: string
           format: uuid
+        outletId:
+          type: string
+          format: uuid
+          description: Outlet pemilik kategori (katalog per outlet, PRD-11).
+          nullable: true
         name:
           type: string
         productCount:
@@ -134,6 +151,7 @@ components:
           format: date-time
       x-apidog-orders:
         - id
+        - outletId
         - name
         - productCount
         - createdAt

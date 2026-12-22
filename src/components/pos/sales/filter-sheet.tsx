@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { AppText, BottomSheet, Button, ChipRow } from "@/components/ui";
-import { wibRange, type RangeKey } from "@/lib/date-range";
+import type { DateRange } from "@/services/analytics";
 import { cashiers as cashierService, type Cashier } from "@/services/cashiers";
 import { orders, type OrderMethod, type OrderStatus } from "@/services/orders";
 import { colors } from "@/theme";
@@ -17,7 +17,7 @@ const METHOD = [{ value: "all", label: "Semua" }, { value: "CASH", label: "Tunai
 export function FilterSheet({ visible, value, range, outletId, onApply, onClose }: {
   visible: boolean;
   value: OrderFilter;
-  range: RangeKey;
+  range: DateRange;
   outletId: string | null;
   onApply: (filter: OrderFilter) => void;
   onClose: () => void;
@@ -38,7 +38,7 @@ export function FilterSheet({ visible, value, range, outletId, onApply, onClose 
     let alive = true;
     const timer = setTimeout(() => {
       setCount(undefined);
-      const { dateFrom, dateTo } = wibRange(range);
+      const { dateFrom, dateTo } = range;
       orders.list({ page: 1, dateFrom, dateTo, outletId: outletId ?? undefined, status: draft.status, method: draft.method, cashierId: draft.cashierId })
         .then((page) => { if (alive) setCount(page.meta.total); })
         .catch(() => undefined);

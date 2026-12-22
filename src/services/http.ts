@@ -2,6 +2,8 @@ import { fetch as expoFetch } from "expo/fetch";
 import Constants from "expo-constants";
 
 const config = Constants.expoConfig?.extra;
+const configuredBaseUrl = config?.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL;
+export const apiBaseUrl = typeof configuredBaseUrl === "string" ? configuredBaseUrl.trim().replace(/\/+$/, "") : "";
 export const useMock = typeof config?.useMock === "boolean"
   ? config.useMock
   : process.env.EXPO_PUBLIC_USE_MOCK !== "false";
@@ -28,21 +30,22 @@ type RequestOptions = {
   token?: string;
   form?: FormData;
   accept?: string;
+  signal?: AbortSignal;
 };
 
 async function request(path: string, options: RequestOptions) {
-  const base = config?.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL;
   // TODO(BE): isi URL lingkungan backend melalui EXPO_PUBLIC_API_BASE_URL.
-  if (typeof base !== "string" || !base.trim()) throw new Error("URL API belum dikonfigurasi.");
+  if (!apiBaseUrl) throw new Error("URL API belum dikonfigurasi.");
 
   const headers: Record<string, string> = { Accept: options.accept ?? "application/json" };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   if (options.body) headers["Content-Type"] = "application/json";
   const send = options.form ? expoFetch : fetch;
-  const response = await send(`${base.trim().replace(/\/+$/, "")}${path}`, {
+  const response = await send(`${apiBaseUrl}${path}`, {
     method: options.method,
     headers,
     body: options.form ?? (options.body ? JSON.stringify(options.body) : undefined),
+    signal: options.signal,
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => undefined);

@@ -1,5 +1,6 @@
 import { Alert } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ApiError } from "@/services/http";
 import { pos } from "@/services/pos";
@@ -21,6 +22,7 @@ const setup = async () => {
     <SafeAreaProvider initialMetrics={metrics}>
       <CatalogCopySheet target={target} outlets={outlets} onCopied={onCopied} onClose={onClose} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onCopied, onClose };
 };

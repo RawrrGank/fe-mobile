@@ -1,10 +1,12 @@
 import { router, useIsFocused } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletFilter, OutletSelect } from "@/components/outlets";
+import { useCashierWrites } from "@/hooks/use-mutations";
 import { useOutlets } from "@/hooks/use-outlets";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { useOutletStore } from "@/store/outlet-store";
 import { PasswordReveal } from "@/components/pos";
 import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField } from "@/components/ui";
@@ -27,8 +29,10 @@ export default function Cashiers() {
   const [created, setCreated] = useState<{ username: string; password: string }>();
   const locked = useRef(false);
 
-  const load = useCallback(() => focused ? cashiers.list(outletFilter) : Promise.resolve(undefined), [focused, outletFilter]);
-  const { value: items, error, retry: retryList } = usePaymentRequest(load);
+  const { value: items, error, retry: retryList, refresh } = useApiQuery(["cashiers", "list", outletFilter], () => cashiers.list(outletFilter), { enabled: focused });
+  const pull = usePullRefresh(refresh);
+
+  const { create: createCashier } = useCashierWrites();
 
   const create = async () => {
     if (locked.current || !outletId) return;
@@ -36,11 +40,10 @@ export default function Cashiers() {
     locked.current = true;
     setBusy(true);
     try {
-      const result = await cashiers.create(name.trim(), outletId);
+      const result = await createCashier(name.trim(), outletId);
       setCreating(false);
       setName("");
       setCreated({ username: result.cashier.username, password: result.initialPassword });
-      retryList();
     } catch (failure) {
       setNameError(fieldErrors(failure).name ?? errorMessage(failure));
     } finally {
@@ -50,7 +53,7 @@ export default function Cashiers() {
   };
 
   return (
-    <Screen
+    <Screen {...pull}
       title="Akun Kasir"
       back={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}
       headerRight={

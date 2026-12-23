@@ -1,15 +1,15 @@
 import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
 
-import { queryClient } from "@/lib/query-client";
+import { clearSecureData } from "@/lib/secure-storage";
 import { readRefreshToken, writeRefreshToken } from "@/lib/session-storage";
 import { auth, type Tokens } from "@/services/auth";
 import { ApiError } from "@/services/http";
 import type { OutletRef } from "@/types";
 import { suspendedMessage, useMerchantStatus } from "./merchant-status-store";
-import { useCart } from "./cart-store";
 import { showBanner } from "./in-app-banner-store";
+import { resetAccountData } from "./logout-reset";
 import { useOnboarding } from "./onboarding-store";
-import { useOutletStore } from "./outlet-store";
 
 export type Role = "OWNER" | "CASHIER";
 export type User = {
@@ -30,24 +30,24 @@ type SessionState = {
   logout: () => Promise<void>;
 };
 
-export const useSession = create<SessionState>((set) => ({
+export const useSession = create<SessionState>()(immer((set) => ({
   user: null,
   tokens: null,
   login: async (user, tokens) => {
     await writeRefreshToken(tokens?.refreshToken ?? null);
     set({ user: { role: "OWNER", ...user }, tokens: tokens ?? null });
   },
-  update: (patch) => set((state) => (state.user ? { user: { ...state.user, ...patch } } : {})),
+  update: (patch) =>
+    set((state) => {
+      if (state.user) Object.assign(state.user, patch);
+    }),
   logout: () => {
-    useMerchantStatus.setState({ status: undefined, businessName: undefined });
-    useOutletStore.getState().reset();
-    useCart.getState().clear();
-    // Buang cache server agar data akun sebelumnya tidak tampil untuk pengguna berikutnya.
-    queryClient.clear();
+    resetAccountData();
     set({ user: null, tokens: null });
-    return writeRefreshToken(null);
+    // Hapus semua data SecureStore (token + draf pendaftaran), bukan hanya refresh token.
+    return Promise.all([writeRefreshToken(null), clearSecureData()]).then(() => undefined);
   },
-}));
+})));
 
 export const isCashier = (user: User | null) => user?.role === "CASHIER";
 

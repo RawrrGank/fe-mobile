@@ -1,8 +1,8 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, ErrorView, Icon, LoadingView, SummaryCard } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import type { DateRange } from "@/services/analytics";
 import { rupiah } from "@/lib/format";
 import { reports } from "@/services/reports";
@@ -28,11 +28,10 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
 }) {
   const [details, setDetails] = useState(false);
   const [allTop, setAllTop] = useState(false);
-  const load = useCallback(() => {
+  const { value, error, retry } = useApiQuery(["reports", "sales-summary", range, outletId], () => {
     const { dateFrom, dateTo } = range;
     return Promise.all([reports.sales(dateFrom, dateTo, outletId), reports.cashiers(dateFrom, dateTo, outletId)]);
-  }, [range, outletId]);
-  const { value, error, retry } = usePaymentRequest(load);
+  });
 
   if (error) return <ErrorView message={error} onRetry={retry} />;
   if (!value) return <LoadingView />;

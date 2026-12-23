@@ -23,7 +23,7 @@ export function StockHistory({ productId, outletId, version, onOpenOrder, onFail
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, outletId, version, onFailure]);
-  const history = usePagedList(load, (item: StockMove) => item.id);
+  const history = usePagedList(["stock-history", productId, outletId, version], load, (item: StockMove) => item.id);
 
   return (
     <View>

@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import type { Payment, PaymentSource, PaymentStatus } from "@/types";
 import { AppText, Icon } from "@/components/ui";
-import { rupiah, timeHM } from "@/lib/format";
+import { rupiah, timeWib } from "@/lib/format";
 import { colors } from "@/theme";
 
 const SOURCE_LABEL: Record<PaymentSource, string> = {
@@ -23,7 +23,7 @@ export function PaymentRow({ payment, fallbackTitle }: { payment: Payment; fallb
   const st = STATUS[payment.status];
   // prototype trxRowM: issuer when paid, otherwise the source label
   const title = ok && payment.payer ? payment.payer.issuer : (fallbackTitle ?? SOURCE_LABEL[payment.source]);
-  const sub = [timeHM(payment.paidAt ?? payment.createdAt), payment.outlet?.name ?? "—", SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
+  const sub = [timeWib(payment.paidAt ?? payment.createdAt), payment.outlet?.name ?? "—", SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
 
   return (
     <View style={styles.row} accessible accessibilityLabel={`${title}, ${rupiah(payment.amount)}, ${st.text}`}>

@@ -7,6 +7,7 @@ import { pos } from "@/services/pos";
 import { reports } from "@/services/reports";
 import { useOutletStore } from "@/store/outlet-store";
 import { PosHomeContent } from "../pos-home";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
@@ -46,6 +47,7 @@ const setup = async (props: { busy?: boolean } = {}) => {
     <SafeAreaProvider initialMetrics={metrics}>
       <PosHomeContent onDeactivate={onDeactivate} busy={props.busy ?? false} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onDeactivate };
 };
@@ -169,6 +171,8 @@ describe("PosHomeContent", () => {
     expect(screen.getByText("Misalnya Kopi, Makanan")).toBeTruthy();
     expect(screen.getByText("Lewati jika berjualan sendiri")).toBeTruthy();
     expect(screen.queryByText(/Perlu perhatian/)).toBeNull();
+    // Pembaca layar mendapat label + keterangan sebagai satu kalimat.
+    expect(screen.getByRole("button", { name: "Buat kategori. Misalnya Kopi, Makanan" })).toBeTruthy();
     await fireEvent.press(screen.getByText("Buat kategori"));
     expect(push).toHaveBeenCalledWith("/pos/categories");
     await fireEvent.press(screen.getByText("Tambah produk pertama"));

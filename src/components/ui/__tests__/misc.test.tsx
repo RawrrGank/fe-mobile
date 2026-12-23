@@ -14,6 +14,12 @@ describe("misc", () => {
     expect(screen.getByText("Coba lagi nanti")).toBeTruthy();
   });
 
+  it("Notice satu elemen aksesibel dengan peran alert", async () => {
+    await render(<Notice title="Gagal" tone="err">Coba lagi nanti</Notice>);
+    const alert = screen.getByRole("alert");
+    expect(alert.props.accessible).toBe(true);
+  });
+
   it("Notice menerima children node", async () => {
     await render(<Notice><Text>Node</Text></Notice>);
     expect(screen.getByText("Node")).toBeTruthy();

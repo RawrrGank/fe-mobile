@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
-import { AppText, Button, Card, ErrorView, LoadingView, Notice, Screen, Segmented, TextField } from "@/components/ui";
+import { AppText, Button, Card, ErrorView, LoadingView, Notice, Screen, Segmented, SwipeToDelete, TextField } from "@/components/ui";
 import { useNoteTemplates } from "@/hooks/use-note-templates";
 import { errorMessage } from "@/lib/errors";
 import { itemNotesEnabled } from "@/services/orders";
@@ -129,7 +129,8 @@ function TemplateEditor({ outletId, kind }: { outletId: string; kind: NoteKind }
       ) : items.length ? (
         <Card>
           {items.map((item) => (
-            <View key={item.id} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 16 }}>
+            <SwipeToDelete key={item.id} label={`Hapus template ${item.text}`} onDelete={() => remove(item)}>
+            <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 16, backgroundColor: colors.white }}>
               <AppText variant="bodyStrong" style={{ flex: 1 }}>{item.text}</AppText>
               <Pressable onPress={() => { setEditing(item); setText(item.text); setFormError(""); }} hitSlop={8} accessibilityRole="button">
                 <AppText variant="small" color={colors.tealDark} weight="bold">Ubah</AppText>
@@ -138,6 +139,7 @@ function TemplateEditor({ outletId, kind }: { outletId: string; kind: NoteKind }
                 <AppText variant="small" color={colors.danger} weight="bold">Hapus</AppText>
               </Pressable>
             </View>
+            </SwipeToDelete>
           ))}
         </Card>
       ) : (

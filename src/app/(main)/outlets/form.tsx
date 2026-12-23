@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
 import { LocationPicker } from "@/components/onboarding";
 import { OutletOtp } from "@/components/outlets";
 import { AppText, Button, EmptyState, Icon, Notice, Screen, SelectField, TextField } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
 import { matchCity } from "@/lib/match-city";
 import { formatBusinessLocation, parseBusinessLocation } from "@/lib/validation";
@@ -17,6 +17,7 @@ import { payments } from "@/services/payments";
 import { settlements } from "@/services/settlements";
 import { colors, fonts } from "@/theme";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
+import { useFormDraft } from "@/store/form-draft-store";
 import { useOutletStore } from "@/store/outlet-store";
 import { useSession, withSession } from "@/store/session-store";
 
@@ -72,7 +73,7 @@ export default function OutletFormRoute() {
     ]);
     return { outlet, cities, accounts, preflight };
   }, [id, mode]);
-  const { value, error, retry } = usePaymentRequest(load);
+  const { value, error, retry } = useApiQuery(["outlets", "form", id, mode], load);
   const [conflict, setConflict] = useState("");
   if (suspended) return <Screen title={titles[mode]} back><Notice tone="warn">{suspendedMessage}</Notice></Screen>;
   if (!value) return <Screen title={titles[mode]} back>
@@ -91,16 +92,17 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   conflict: string;
   onConflict: (message: string) => void;
 }) {
-  const [name, setName] = useState(outlet?.name ?? "");
-  const [qrisName, setQrisName] = useState(outlet?.displayNameQris ?? "");
-  const [address, setAddress] = useState(outlet?.address ?? "");
-  const [city, setCity] = useState(outlet?.cityCode ?? "");
-  const [coordinates, setCoordinates] = useState(() => outlet?.location
-    ? `${outlet.location.lat}, ${outlet.location.lng}`
-    : "");
+  // Draf hanya untuk "Tambah outlet"; ubah data selalu mulai dari data server.
+  const [draft] = useState(() => (mode === "CREATE" ? useFormDraft.getState().outlet : null));
+  const [name, setName] = useState(draft?.name ?? outlet?.name ?? "");
+  const [qrisName, setQrisName] = useState(draft?.qrisName ?? outlet?.displayNameQris ?? "");
+  const [address, setAddress] = useState(draft?.address ?? outlet?.address ?? "");
+  const [city, setCity] = useState(draft?.city ?? outlet?.cityCode ?? "");
+  const [coordinates, setCoordinates] = useState(() => draft?.coordinates
+    ?? (outlet?.location ? `${outlet.location.lat}, ${outlet.location.lng}` : ""));
   const location = parseBusinessLocation(coordinates);
   const [locationHint, setLocationHint] = useState("");
-  const [accountId, setAccountId] = useState(outlet?.settlementAccount?.id ?? "");
+  const [accountId, setAccountId] = useState(draft?.accountId ?? outlet?.settlementAccount?.id ?? "");
   const [mapOpen, setMapOpen] = useState(false);
   const [pending, setPending] = useState<PendingOutletChange>();
   const [done, setDone] = useState<{ outlet: OutletDetail; summary: string }>();
@@ -110,6 +112,17 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   const [error, setError] = useState<{ message: string; field?: "name" | "account"; pending?: boolean }>();
   const editFields = mode === "CREATE" || mode === "UPDATE";
   const pickAccount = mode === "CREATE" || mode === "CHANGE_ACCOUNT";
+
+  const hasDraft = mode === "CREATE" && !!(name || qrisName || address || city || coordinates || accountId);
+  useEffect(() => {
+    if (mode !== "CREATE" || done) return;
+    useFormDraft.getState().setOutlet(hasDraft ? { name, qrisName, address, city, coordinates, accountId } : null);
+  }, [mode, done, hasDraft, name, qrisName, address, city, coordinates, accountId]);
+
+  function clearFields() {
+    for (const set of [setName, setQrisName, setAddress, setCity, setCoordinates, setAccountId, setLocationHint]) set("");
+    setError(undefined);
+  }
 
   async function request(body: OutletChange) {
     if (inFlight.current) return;
@@ -207,6 +220,7 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   if (pending) return <OutletOtp initial={pending} onCancel={() => setPending(undefined)}
     onConflict={onConflict} onDone={(updated) => {
       useOutletStore.getState().invalidate();
+      if (mode === "CREATE") useFormDraft.getState().setOutlet(null);
       setDone({ outlet: updated, summary: pending.summary });
     }} />;
 
@@ -244,6 +258,7 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
         }} />
       </> : null}
       {!editFields && outlet ? <AppText variant="h2">{outlet.name}</AppText> : null}
+      {hasDraft ? <Button title="Kosongkan isian" variant="link" size="sm" disabled={busy} onPress={clearFields} /> : null}
       {editFields ? <>
         <TextField label="Nama outlet" value={name} onChangeText={setName} maxLength={40} error={error?.field === "name" ? error.message : undefined} />
         <TextField label="Nama tampilan QRIS" value={qrisName} onChangeText={setQrisName} maxLength={25} />

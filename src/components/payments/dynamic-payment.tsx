@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router, useIsFocused } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 
 import { AppText, Button, FlatRow, Icon, Screen } from "@/components/ui";
 import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
 import { StatusText } from "@/components/payments/status-text";
+import { usePaymentWrites } from "@/hooks/use-mutations";
+import { paymentStatusQuery } from "@/hooks/use-payment-status";
 import { rupiah, timeWib } from "@/lib/format";
 import { useMock } from "@/services/http";
-import { payments, type Status } from "@/services/payments";
+import { type Status } from "@/services/payments";
 import { simulateMockPayment } from "@/mocks/payments";
 import { showBanner } from "@/store/in-app-banner-store";
 import { clock, secondsLeft, useActiveQr } from "@/store/active-qr-store";
@@ -42,12 +45,21 @@ export function DynamicPayment({ qr, onBack, onNew, kasir = false, visible = tru
   kasir?: boolean;
   visible?: boolean;
 }) {
-  const [status, setStatus] = useState(qr.status);
-  const [completedAt, setCompletedAt] = useState<string>();
+  // Hasil "Cek" atau "Batalkan"; status dari polling digabung di bawah.
+  const [checked, setStatus] = useState(qr.status);
+  const focused = useIsFocused();
+  const [polling, setPolling] = useState(qr.status === "PENDING");
+  // Galat polling diabaikan: aksi Cek Pembayaran yang menampilkan galat jaringan.
+  const { data } = useQuery({ ...paymentStatusQuery(qr.paymentId), enabled: visible && focused && polling, refetchInterval: 1500 });
+  const polled = data && data.status !== "PENDING" ? data.status : undefined;
+  const status = checked === "PENDING" ? polled ?? checked : checked;
+  const completedAt = data?.completedAt ?? undefined;
+  if (polling && status !== "PENDING") setPolling(false);
   const [now, setNow] = useState(Date.now);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const checkingRef = useRef(false);
+  const writes = usePaymentWrites();
   const graphic = useQrGraphic(qr.qrString ?? undefined);
   const qrFrame = useIPadQrFrame(300, 74);
 
@@ -82,38 +94,13 @@ export function DynamicPayment({ qr, onBack, onNew, kasir = false, visible = tru
     return () => clearInterval(timer);
   }, [active, visible, timed]);
 
-  useFocusEffect(useCallback(() => {
-    if (!visible || status !== "PENDING") return;
-    let focused = true;
-    async function refresh() {
-      try {
-        const item = await payments.detail(qr.paymentId);
-        if (focused && item.status !== "PENDING") {
-          setStatus(item.status);
-          setCompletedAt(item.completedAt ?? undefined);
-        }
-      } catch {
-        // Aksi Cek Pembayaran menampilkan galat jaringan.
-      }
-    }
-    let running = true;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    void refresh().finally(() => { running = false; });
-    timer = setInterval(() => {
-      if (running) return;
-      running = true;
-      void refresh().finally(() => { running = false; });
-    }, 1500);
-    return () => { focused = false; clearInterval(timer); };
-  }, [qr.paymentId, status, visible]));
-
   async function check(cancel = false) {
     if (checkingRef.current) return;
     checkingRef.current = true;
     setChecking(true);
     setError("");
     try {
-      const result = await (cancel ? payments.cancel(qr.paymentId) : payments.inquiry(qr.paymentId));
+      const result = await (cancel ? writes.cancel(qr.paymentId) : writes.inquiry(qr.paymentId));
       setStatus((current) => current === "SUCCESS" ? current : result.status);
     } catch (failure) {
       setError(errorMessage(failure));

@@ -1,10 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
 
 import { AppText, Button, EmptyState, ErrorView, FlatRow, LoadingView, PagedFooter, Screen, Segmented, TextField } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { bundlesEnabled, pos, type Product } from "@/services/pos";
 import { colors } from "@/theme";
 import type { OutletRef } from "@/types";
@@ -28,7 +29,6 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
   const [tab, setTab] = useState<"products" | "low">("products");
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
-  const [version, setVersion] = useState(0);
   const seen = useRef(false);
   const focused = useIsFocused();
 
@@ -37,17 +37,22 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
     return () => clearTimeout(timer);
   }, [term]);
 
-  useFocusEffect(useCallback(() => {
-    if (seen.current) setVersion((value) => value + 1);
-    seen.current = true;
-  }, []));
-
   // Stok kasir selalu diambil dari outlet sesi.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const load = useCallback((page: number) => pos.products({ page, search, ...(bundlesEnabled ? { productType: "SINGLE" } : {}) }), [search, version]);
-  const products = usePagedList(load, (item: Product) => item.id);
-  const loadLow = useCallback(() => focused && tab === "low" ? pos.lowStock() : Promise.resolve(undefined), [focused, tab]);
-  const low = usePaymentRequest(loadLow);
+  const load = useCallback((page: number) => pos.products({ page, search, ...(bundlesEnabled ? { productType: "SINGLE" } : {}) }), [search]);
+  const products = usePagedList(["cashier-stock", search, bundlesEnabled], load, (item: Product) => item.id);
+  const low = useApiQuery(["low-stock", "session"], () => pos.lowStock(), { enabled: focused && tab === "low" });
+
+  // Stok berubah setelah transaksi; muat ulang saat kembali ke layar ini.
+  const refreshProducts = products.refresh;
+  const client = useQueryClient();
+  useFocusEffect(useCallback(() => {
+    if (seen.current) {
+      refreshProducts();
+      // invalidate (bukan refetch): hanya memuat ulang bila tab Stok menipis sedang aktif.
+      void client.invalidateQueries({ queryKey: ["low-stock", "session"] });
+    }
+    seen.current = true;
+  }, [refreshProducts, client]));
 
   return (
     <Screen title="Stok outlet" back={onBack} scroll={false}>
@@ -87,8 +92,7 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
 }
 
 function CashierStockProduct({ id, outlet, onBack }: { id: string; outlet: OutletRef; onBack: () => void }) {
-  const load = useCallback(() => pos.product(id), [id]);
-  const { value, error, retry } = usePaymentRequest(load);
+  const { value, error, retry } = useApiQuery(["pos", "product", id], () => pos.product(id));
   const [updated, setUpdated] = useState<Product>();
   const [version, setVersion] = useState(0);
   const [adding, setAdding] = useState(false);

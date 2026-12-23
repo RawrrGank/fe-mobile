@@ -1,11 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { AppText, EmptyState, Icon, OptionCard, Screen, ScreenTitle } from "@/components/ui";
-import { useMock } from "@/services/http";
-import { onboarding } from "@/services/onboarding";
-import { withSession } from "@/store/session-store";
+import { AppText, Button, EmptyState, Icon, OptionCard, Screen, ScreenTitle } from "@/components/ui";
+import { useCategories } from "@/hooks/use-reference";
 import { useCategoryPick } from "@/store/onboarding-store";
 import { colors, fonts, radius } from "@/theme";
 
@@ -15,20 +13,8 @@ export default function CategoryPicker() {
   const pick = useCategoryPick((s) => s.pick);
   const [q, setQ] = useState("");
 
-  const [categories, setCategories] = useState<Awaited<ReturnType<typeof onboarding.categories>>>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let active = true;
-    const result = useMock ? onboarding.categories("") : withSession(onboarding.categories);
-    void result.then((list) => {
-      if (active) setCategories(list);
-    }).catch((error: Error) => {
-      if (active) Alert.alert("Gagal memuat kategori", error.message);
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => { active = false; };
-  }, []);
+  const { value, error, loading, retry } = useCategories();
+  const categories = value ?? [];
   const query = q.trim().toLowerCase();
   const items = categories.filter((c) => c.name.toLowerCase().includes(query));
 
@@ -66,7 +52,9 @@ export default function CategoryPicker() {
           />
         ))
       ) : (
-        <EmptyState title={loading ? "Memuat kategori…" : "Kategori tidak ditemukan"} subtitle='Coba kata lain, misalnya "makanan" atau "toko".' />
+        error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} />
+          : loading ? <ActivityIndicator style={{ marginTop: 24 }} />
+          : <EmptyState title="Kategori tidak ditemukan" subtitle='Coba kata lain, misalnya "makanan" atau "toko".' />
       )}
     </Screen>
   );

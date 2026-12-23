@@ -1,8 +1,11 @@
 import { queryClient, queryKeys } from "@/lib/query-client";
 
 describe("query-client", () => {
-  it("default: tanpa retry, staleTime 15 detik, tanpa refetch saat fokus", () => {
-    expect(queryClient.getDefaultOptions().queries).toEqual({ retry: false, staleTime: 15_000, refetchOnWindowFocus: false });
+  it("default: tanpa retry, staleTime 15 detik, refetch saat kembali aktif, mutasi tidak ditunda", () => {
+    expect(queryClient.getDefaultOptions()).toEqual({
+      queries: { retry: false, staleTime: 15_000, refetchOnWindowFocus: true, networkMode: "offlineFirst" },
+      mutations: { networkMode: "always" },
+    });
   });
 
   it("queryKeys selalu memuat outlet sehingga cache antar outlet terpisah", () => {

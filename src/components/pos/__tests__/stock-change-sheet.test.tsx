@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ApiError } from "@/services/http";
 import { pos, type Product } from "@/services/pos";
@@ -17,6 +18,7 @@ const setup = async (type: "IN" | "ADJUSTMENT" | "OUT" | string, extra: { onSave
       <SafeAreaProvider initialMetrics={metrics}>
         <StockChangeSheet product={product} outletName="Outlet A" type={type as never} onClose={onClose} onSaved={onSaved} />
       </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onSaved, onClose };
 };

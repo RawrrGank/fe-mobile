@@ -1,8 +1,8 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 
 import { AppText, Button, ErrorView, LoadingView, SelectField, TextField } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { colors } from "@/theme";
 import { pos, type BundleComponent, type BundleComponentInput } from "@/services/pos";
@@ -16,7 +16,7 @@ export function BundleComponentsForm({ outletId, value, initial, errors, disable
   onChange: (components: BundleComponentInput[]) => void;
 }) {
   const [candidate, setCandidate] = useState("");
-  const load = useCallback(async () => {
+  const load = async () => {
     const query = { outletId, productType: "SINGLE", active: true, size: 100 } as const;
     const first = await pos.products({ ...query, page: 1 });
     const products = [...first.data];
@@ -24,8 +24,8 @@ export function BundleComponentsForm({ outletId, value, initial, errors, disable
       products.push(...(await pos.products({ ...query, page })).data);
     }
     return products;
-  }, [outletId]);
-  const { value: products, error, retry } = usePaymentRequest(load);
+  };
+  const { value: products, error, retry } = useApiQuery(["pos", "bundle-choices", outletId], load);
   const choices = (products ?? []).filter((product) => !value.some((component) => component.productId === product.id));
   const lines = value.map((component) => {
     const product = products?.find(({ id }) => id === component.productId)

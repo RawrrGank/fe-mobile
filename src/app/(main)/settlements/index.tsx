@@ -2,10 +2,11 @@ import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletChip, SectionBand } from "@/components/pos/sales/controls";
 import { DEFAULT_SCHEDULE, dot, SettlementTimeline } from "@/components/settlements";
 import { AppText, Button, EmptyState, Notice, Screen, Segmented } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { rupiah, timeWib, wibDay } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { settlements, settlementsForDay } from "@/services/settlements";
@@ -30,7 +31,6 @@ export default function SettlementList() {
   }, [scope]));
 
   const load = useCallback(async () => {
-    if (!focused || scope === "all") return;
     const now = new Date();
     const date = wibDay(new Date(day === "today" ? now.getTime() : now.getTime() - DAY_MS));
     const [items, upcoming] = await Promise.all([
@@ -38,8 +38,9 @@ export default function SettlementList() {
       day === "today" ? settlements.upcoming(outletId, now) : undefined,
     ]);
     return { items, upcoming };
-  }, [day, focused, outletId, scope]);
-  const { value, error, retry } = usePaymentRequest(load);
+  }, [day, outletId]);
+  const { value, error, retry, refresh } = useApiQuery(["settlements", "day", outletId, day], load, { enabled: focused && scope !== "all" });
+  const pull = usePullRefresh(refresh);
   const { items, upcoming } = value ?? {};
   const dayItems = items ?? [];
   const paid = dayItems.filter((item) => item.status === "SUCCESS");
@@ -48,7 +49,7 @@ export default function SettlementList() {
   const isToday = day === "today";
 
   return (
-    <Screen title="Settlement" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 12 }}>
+    <Screen {...pull} title="Settlement" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 12 }}>
       <View style={{ flexDirection: "row" }}><OutletChip /></View>
       <Segmented<Day> value={day} onChange={setDay} label="Hari"
         options={[{ value: "today", label: "Hari ini" }, { value: "yesterday", label: "Kemarin" }]} />

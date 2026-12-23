@@ -5,7 +5,8 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-
 import { StatusText } from "@/components/payments/status-text";
 import { AppText, BottomSheet, Button, Chip, EmptyState, FlatRow, Icon, Screen, SheetOption } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { usePagedList } from "@/hooks/use-paged-list";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { RANGE_OPTIONS, wibRange, type RangeKey } from "@/lib/date-range";
 import { dateLong, rupiah, timeWib, wibDay } from "@/lib/format";
 import { payments, sourceLabel, statusLabel, type PaymentDetail, type Source, type Status } from "@/services/payments";
@@ -108,8 +109,7 @@ export default function Transactions() {
 
 /** QR yang masih menunggu, disematkan di atas daftar tanpa mengganti filter Status (QR-10). */
 function PendingSection({ outletId, source, onAll }: { outletId: string | null; source?: Source; onAll: () => void }) {
-  const load = useCallback(() => payments.list({ outletId, page: 1, status: "PENDING", source }), [outletId, source]);
-  const { value } = usePaymentRequest(load);
+  const { value } = useApiQuery(["payments", "pending", outletId, source], () => payments.list({ outletId, page: 1, status: "PENDING", source }));
   if (!value?.data.length) return null;
   const more = value.meta.totalPages > 1;
   const shown = value.data.slice(0, 3);
@@ -138,51 +138,14 @@ function dayLabel(day: string, today: string) {
 function TransactionList({ outletId, source, status, dateFrom, dateTo, today, header }: {
   outletId: string | null; source?: Source; status: Status; dateFrom?: string; dateTo?: string; today: string; header?: ReactNode;
 }) {
-  const [items, setItems] = useState<PaymentDetail[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [hasNext, setHasNext] = useState(false);
-  const page = useRef(0);
-  const request = useRef({ id: 0, inFlight: false });
-  const attemptedPage = useRef(1);
-
-  const load = useCallback(async (next: number) => {
-    const pending = request.current;
-    if (pending.inFlight) return;
-    pending.inFlight = true;
-    attemptedPage.current = next;
-    const id = ++pending.id;
-    setLoading(true);
-    setError("");
-    try {
-      const result = await payments.list({ outletId, page: next, dateFrom, dateTo, status, source });
-      if (id !== pending.id) return;
-      setItems((current) => {
-        const merged = new Map((next === 1 ? [] : current).map((item) => [item.id, item]));
-        for (const item of result.data) merged.set(item.id, item);
-        return Array.from(merged.values()).sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
-      });
-      page.current = next;
-      setHasNext(next < result.meta.totalPages);
-    } catch (failure) {
-      if (id === pending.id) setError(failure instanceof Error ? failure.message : "Gagal memuat transaksi.");
-    } finally {
-      if (id === pending.id) {
-        pending.inFlight = false;
-        setLoading(false);
-      }
-    }
-  }, [dateFrom, dateTo, status, source, outletId]);
-
-  useEffect(() => {
-    const pending = request.current;
-    const timer = setTimeout(() => void load(1), 0);
-    return () => {
-      clearTimeout(timer);
-      pending.id++;
-      pending.inFlight = false;
-    };
-  }, [load]);
+  const load = useCallback(
+    (page: number) => payments.list({ outletId, page, dateFrom, dateTo, status, source }),
+    [dateFrom, dateTo, status, source, outletId],
+  );
+  const list = usePagedList(["payments", "list", outletId, dateFrom, dateTo, status, source], load, (item: PaymentDetail) => item.id);
+  const { loading, error, hasNext } = list;
+  // Terbaru di atas, apa pun urutan dari server.
+  const items = useMemo(() => [...list.items].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)), [list.items]);
 
   // Dikelompokkan per tanggal WIB (Hari ini, Kemarin, …).
   const rows = useMemo<Row[]>(() => {
@@ -204,7 +167,7 @@ function TransactionList({ outletId, source, status, dateFrom, dateTo, today, he
       data={rows}
       keyExtractor={(row) => row.key}
       refreshing={loading}
-      onRefresh={() => void load(1)}
+      onRefresh={list.refresh}
       ListHeaderComponent={<>{header}</>}
       renderItem={({ item: row }) => row.kind === "head" ? (
         <AppText variant="caption" color={colors.muted} style={styles.day}>{row.label}</AppText>
@@ -215,9 +178,9 @@ function TransactionList({ outletId, source, status, dateFrom, dateTo, today, he
           {loading ? <ActivityIndicator color={colors.tealDark} /> : null}
           {error ? <>
             <AppText color={colors.danger}>{error}</AppText>
-            <Button title="Coba Lagi" variant="outline" onPress={() => void load(attemptedPage.current)} />
+            <Button title="Coba Lagi" variant="outline" onPress={list.retry} />
           </> : null}
-          {!loading && hasNext && <Button title="Muat Lebih Banyak" variant="outline" onPress={() => void load(page.current + 1)} />}
+          {!loading && hasNext && <Button title="Muat Lebih Banyak" variant="outline" onPress={list.loadMore} />}
         </View>
       }
     />

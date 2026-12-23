@@ -1,4 +1,5 @@
 import * as Print from "expo-print";
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Modal, Pressable, Share, StyleSheet, View } from "react-native";
@@ -8,15 +9,15 @@ import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
 import { Receipt, receiptHtml, receiptText } from "@/components/pos/receipt";
 import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useOrderWrites, usePaymentWrites } from "@/hooks/use-mutations";
+import { useApiQuery } from "@/hooks/use-api-query";
+import { useMerchant } from "@/hooks/use-reference";
 import { outlets } from "@/services/outlets";
 import { errorMessage } from "@/lib/errors";
 import { dateTime, rupiah, wibDay } from "@/lib/format";
 import { simulateMockPayment } from "@/mocks/payments";
-import { account } from "@/services/account";
 import { useMock } from "@/services/http";
 import { methodLabel, orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
-import { payments } from "@/services/payments";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { isCashier, useSession } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
@@ -39,14 +40,24 @@ export default function OrderDetail() {
   const owner = !isCashier(user);
   const cashierOutletId = user?.outlet?.id;
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED") && owner;
-  const [order, setOrder] = useState<Order>();
+  const writes = useOrderWrites();
+  const { reopen } = writes;
+  const paymentWrites = usePaymentWrites();
+  const client = useQueryClient();
+  // Di luar kelompok invalidasi "sales": memuat ulang otomatis saat `reopen` berjalan akan mengulang `reopen`.
+  const orderKey = ["order-detail", id, owner, suspended, cashierOutletId];
+  const { value: order, error, retry } = useApiQuery(orderKey, async () => {
+    const detail = await orders.detail(id);
+    // POS-17: order PENDING dibuka ulang untuk mendapatkan QR dan sisa masa berlakunya.
+    const canReopen = !suspended && (owner || (!!detail.outlet && detail.outlet.id === cashierOutletId));
+    return canReopen && detail.status === "PENDING" && !detail.payment?.qrString ? reopen(id) : detail;
+  }, { enabled: !!id });
+  const setOrder = (next: Order) => { client.setQueryData(orderKey, next); };
   const canManageOrder = !suspended && (owner || (!!order?.outlet && order.outlet.id === cashierOutletId));
   const receiptOutletId = order?.outlet?.id;
-  const loadOutlet = useCallback(() => owner && receiptOutletId && !order?.outletAddress
-    ? outlets.detail(receiptOutletId) : Promise.resolve(undefined), [owner, order?.outletAddress, receiptOutletId]);
-  const { value: receiptOutlet } = usePaymentRequest(loadOutlet);
-  const [error, setError] = useState("");
-  const [merchantName, setMerchantName] = useState<string>();
+  const { value: receiptOutlet } = useApiQuery(["outlets", "detail", receiptOutletId], () => outlets.detail(receiptOutletId!),
+    { enabled: owner && !!receiptOutletId && !order?.outletAddress });
+  const merchantName = useMerchant().value?.businessName;
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [fullscreen, setFullscreen] = useState(false);
@@ -56,26 +67,6 @@ export default function OrderDetail() {
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
   const locked = useRef(false);
-
-  const load = useCallback(async () => {
-    if (!id) return;
-    try {
-      const detail = await orders.detail(id);
-      // POS-17: order PENDING dibuka ulang untuk mendapatkan QR dan sisa masa berlakunya.
-      const canReopen = !suspended && (owner || (!!detail.outlet && detail.outlet.id === cashierOutletId));
-      setOrder(canReopen && detail.status === "PENDING" && !detail.payment?.qrString ? await orders.reopen(id) : detail);
-      setError("");
-    } catch (failure) {
-      setError(errorMessage(failure));
-    }
-  }, [id, owner, suspended, cashierOutletId]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    account.merchant().then((m) => setMerchantName(m.businessName)).catch(() => undefined);
-    return () => clearTimeout(timer);
-  }, [load]);
-
   const validity = order?.payment?.validityPeriod ? Date.parse(order.payment.validityPeriod) : 0;
   const seconds = Math.max(0, Math.ceil((validity - now) / 1000));
   const pending = order?.status === "PENDING";
@@ -94,7 +85,7 @@ export default function OrderDetail() {
     const tick = async () => {
       try {
         const detail = await orders.detail(id);
-        if (alive && detail.status !== "PENDING") setOrder(detail);
+        if (alive && detail.status !== "PENDING") client.setQueryData(["order-detail", id, owner, suspended, cashierOutletId], detail);
       } catch {
         // "Cek status" shows errors explicitly.
       }
@@ -106,7 +97,7 @@ export default function OrderDetail() {
       void tick().finally(() => { running = false; });
     }, 1500);
     return () => { alive = false; clearInterval(timer); };
-  }, [pending, id]));
+  }, [pending, id, owner, suspended, cashierOutletId, client]));
 
   const run = async (action: () => Promise<void>, title: string) => {
     if (locked.current) return;
@@ -125,7 +116,7 @@ export default function OrderDetail() {
   const graphic = useQrGraphic(live ? order?.payment?.qrString ?? undefined : undefined);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/kasir"));
 
-  if (error && !order) return <Screen title="Transaksi" back={back}><ErrorView message={error} onRetry={() => void load()} /></Screen>;
+  if (error && !order) return <Screen title="Transaksi" back={back}><ErrorView message={error} onRetry={retry} /></Screen>;
   if (!order || !id) return <Screen title="Transaksi" back={back}><LoadingView /></Screen>;
 
   const paymentId = order.payment?.paymentId;
@@ -133,20 +124,20 @@ export default function OrderDetail() {
   // POS-14: cek status manual lewat inquiry pembayaran.
   const check = () =>
     run(async () => {
-      if (paymentId) await payments.inquiry(paymentId);
-      await load();
+      if (paymentId) await paymentWrites.inquiry(paymentId);
+      await client.refetchQueries({ queryKey: orderKey });
     }, "Gagal cek status");
 
   const cancel = () =>
     Alert.alert("Batalkan order?", "QR tidak bisa dibayar lagi dan stok yang direservasi dilepas.", [
       { text: "Kembali", style: "cancel" },
-      { text: "Batalkan", style: "destructive", onPress: () => void run(async () => setOrder(await orders.cancel(id)), "Gagal membatalkan") },
+      { text: "Batalkan", style: "destructive", onPress: () => void run(async () => setOrder(await writes.cancel(id)), "Gagal membatalkan") },
     ]);
 
   const refund = () => {
     if (!reason.trim()) return setReasonError("Alasan refund wajib diisi");
     void run(async () => {
-      setOrder(await orders.refund(id, reason.trim()));
+      setOrder(await writes.refund(id, reason.trim()));
       setRefundOpen(false);
     }, "Refund ditolak");
   };

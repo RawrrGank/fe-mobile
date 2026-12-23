@@ -6,7 +6,7 @@ import { OutletSelect } from "@/components/outlets";
 import { CatalogCopySheet, ProductCover } from "@/components/pos";
 import { AppText, BottomSheet, Button, Chip, EmptyState, Icon, LoadingView, PagedFooter, Screen, SheetOption } from "@/components/ui";
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { rupiah } from "@/lib/format";
 import { bundlesEnabled, pos, productTypeLabel, type Product, type ProductType } from "@/services/pos";
@@ -38,23 +38,14 @@ export default function Products() {
   const [categoryId, setCategoryId] = useState("all");
   const [status, setStatus] = useState<Status>("all");
   const [copyOpen, setCopyOpen] = useState(false);
-  const loadCategories = useCallback(() => outletId ? pos.categories(outletId) : Promise.resolve([]), [outletId]);
-  const { value: categories = [], retry: retryCategories } = usePaymentRequest(loadCategories);
-  const [version, setVersion] = useState(0);
+  const { value: categories = [], retry: retryCategories } = useApiQuery(["pos", "categories", outletId],
+    () => outletId ? pos.categories(outletId) : Promise.resolve([]));
   const seen = useRef(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(term.trim()), 350);
     return () => clearTimeout(timer);
   }, [term]);
-
-  useFocusEffect(useCallback(() => {
-    if (seen.current) {
-      setVersion((n) => n + 1);
-      retryCategories();
-    }
-    seen.current = true;
-  }, [retryCategories]));
 
   const loadLow = useCallback(async () => {
     if (!outletId) return [];
@@ -64,9 +55,8 @@ export default function Products() {
       if (!allLow) recover(failure, outletId);
       throw failure;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outletId, allLow, recover, version]);
-  const { value: low, error: lowError, retry: retryLow } = usePaymentRequest(loadLow);
+  }, [outletId, allLow, recover]);
+  const { value: low, error: lowError, retry: retryLow } = useApiQuery(["low-stock", allLow ? "all" : outletId], loadLow);
   const load = useCallback(async (page: number) => {
     if (!outletId) return { data: [], meta: { page, perPage: 0, total: 0, totalPages: 0 } };
     try {
@@ -79,9 +69,19 @@ export default function Products() {
       recover(failure, outletId);
       throw failure;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, categoryId, status, type, version, outletId, recover]);
-  const list = usePagedList(load, (item: Product) => item.id);
+  }, [search, categoryId, status, type, outletId, recover]);
+  const list = usePagedList(["products", outletId, search, categoryId, status, type], load, (item: Product) => item.id);
+  const { refresh: refreshList } = list;
+
+  // Stok dan katalog berubah di layar lain; muat ulang saat kembali ke sini.
+  useFocusEffect(useCallback(() => {
+    if (seen.current) {
+      refreshList();
+      retryCategories();
+      retryLow();
+    }
+    seen.current = true;
+  }, [refreshList, retryCategories, retryLow]));
   const categoryName = (id: string) => categories.find((item) => item.id === id)?.name ?? "";
 
   return (
@@ -106,8 +106,9 @@ export default function Products() {
             onCopied={() => {
               setCopyOpen(false);
               setCategoryId("all");
-              setVersion((n) => n + 1);
+              list.refresh();
               retryCategories();
+              retryLow();
             }} /> : null}
         </>
       ) : null}

@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletSelect } from "@/components/outlets";
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
+import { useCatalogWrites } from "@/hooks/use-mutations";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { pos, type Category } from "@/services/pos";
 import { colors, fonts } from "@/theme";
@@ -14,8 +16,9 @@ import { colors, fonts } from "@/theme";
 export default function Categories() {
   const { outletId: preferred } = useLocalSearchParams<{ outletId?: string }>();
   const { outlets, outletId, choose, error: outletError, retry: retryOutlets } = useStockOutlet(preferred);
-  const load = useCallback(() => outletId ? pos.categories(outletId) : Promise.resolve([]), [outletId]);
-  const { value, error, retry } = usePaymentRequest(load);
+  const { createCategory, renameCategory, deleteCategory } = useCatalogWrites();
+  const { value, error, retry, refresh } = useApiQuery(["pos", "categories", outletId], () => outletId ? pos.categories(outletId) : Promise.resolve([]));
+  const pull = usePullRefresh(refresh);
   const [editing, setEditing] = useState<Category | "new" | null>(null);
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
@@ -34,10 +37,10 @@ export default function Categories() {
     locked.current = true;
     setBusy(true);
     try {
-      if (editing === "new") await pos.createCategory(name.trim(), outletId);
-      else await pos.renameCategory(editing.id, name.trim());
+      // Daftar dimuat ulang otomatis lewat invalidasi katalog.
+      if (editing === "new") await createCategory(name.trim(), outletId);
+      else await renameCategory(editing.id, name.trim());
       setEditing(null);
-      retry();
     } catch (failure) {
       setNameError(fieldErrors(failure).name ?? errorMessage(failure));
     } finally {
@@ -54,8 +57,7 @@ export default function Categories() {
         style: "destructive",
         onPress: async () => {
           try {
-            await pos.deleteCategory(item.id);
-            retry();
+            await deleteCategory(item.id);
           } catch (failure) {
             Alert.alert("Tidak bisa menghapus", errorMessage(failure));
           }
@@ -64,7 +66,7 @@ export default function Categories() {
     ]);
 
   return (
-    <Screen
+    <Screen {...pull}
       title="Kategori"
       back={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}
       headerRight={

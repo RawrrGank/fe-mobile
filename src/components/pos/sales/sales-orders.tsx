@@ -5,7 +5,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { AppText, Button, EmptyState, PagedFooter } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
 import type { DateRange } from "@/services/analytics";
-import { dateLong, rupiah, timeHM, wibDay } from "@/lib/format";
+import { dateLong, rupiah, timeWib, wibDay } from "@/lib/format";
 import { methodLabel, orderStatusLabel, orders, type OrderMethod, type OrderStatus, type OrderSummary } from "@/services/orders";
 import { shortRange } from "@/components/reports/period";
 import { colors, fonts } from "@/theme";
@@ -57,7 +57,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [range, outletId, filter.status, filter.method, filter.cashierId, version],
   );
-  const list = usePagedList(load, (item: OrderSummary) => item.id);
+  const list = usePagedList(["sales-orders", range, outletId, filter.status, filter.method, filter.cashierId, version], load, (item: OrderSummary) => item.id);
   const [picked, setPicked] = useState<string | null>(null);
   // iPad shows the first order until one is tapped; a filter that drops the picked order falls back too.
   const selected = wide ? (list.items.some((item) => item.id === picked) ? picked : list.items[0]?.id ?? null) : null;
@@ -129,7 +129,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
 function SalesOrderRow({ order, showOutlet, selected, onPress }: { order: OrderSummary; showOutlet: boolean; selected?: boolean; onPress: () => void }) {
   const muted = order.status === "CANCELLED" || order.status === "EXPIRED";
   const color = ORDER_STATUS_COLOR[order.status];
-  const sub = [timeHM(order.createdAt), methodLabel[order.method], order.cashierName ?? "Pemilik",
+  const sub = [timeWib(order.createdAt), methodLabel[order.method], order.cashierName ?? "Pemilik",
     showOutlet ? order.outlet?.name : null].filter(Boolean).join(" · ");
   const paid = order.status === "PAID";
   return (

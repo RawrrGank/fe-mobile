@@ -1,13 +1,14 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, Share, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { QrMiniIllustration, StoreCoinIllustration } from "@/components/detail-illustrations";
 import { receiptText } from "@/components/pos/receipt";
 import { statusColor } from "@/components/payments/status-text";
 import { AppText, Button, Icon, Screen } from "@/components/ui";
 import { useCopy } from "@/hooks/use-copy";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
 import { dateLong, rupiah, timeWib } from "@/lib/format";
 import { account } from "@/services/account";
@@ -30,8 +31,8 @@ const explanation: Partial<Record<Status, string>> = {
 /** Detail transaksi: header bergambar → linimasa → dana → kode referensi; transaksi POS punya aksi struk di bawah. */
 export default function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const load = useCallback(() => id ? payments.detail(id) : Promise.reject(new Error("Transaksi tidak ditemukan.")), [id]);
-  const { value: item, error, retry } = usePaymentRequest(load);
+  const { value: item, error: loadError, retry, refresh } = useApiQuery(["payments", "detail", id], () => payments.detail(id), { enabled: !!id });
+  const error = id ? loadError : "Transaksi tidak ditemukan.";
   const back = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/transactions");
@@ -50,17 +51,16 @@ export default function TransactionDetail() {
     );
   }
   if (!item) return <Screen title="Detail Transaksi" back={back}><ActivityIndicator color={colors.tealDark} /></Screen>;
-  return <Detail item={item} back={back} />;
+  return <Detail item={item} back={back} refreshItem={refresh} />;
 }
 
-function Detail({ item, back }: { item: PaymentDetail; back: () => void }) {
+function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => void; refreshItem: () => Promise<unknown> }) {
+  const pull = usePullRefresh(refreshItem);
   const { copied, copy } = useCopy();
   const outletId = item.outlet?.id;
-  const loadOutlet = useCallback(() => outletId ? outlets.detail(outletId) : Promise.resolve(undefined), [outletId]);
-  const { value: outlet } = usePaymentRequest(loadOutlet);
+  const { value: outlet } = useApiQuery(["outlets", "detail", outletId], () => outlets.detail(outletId!), { enabled: !!outletId });
   const orderId = item.orderId;
-  const loadOrder = useCallback(() => orderId ? orders.detail(orderId) : Promise.resolve(undefined), [orderId]);
-  const { value: order } = usePaymentRequest(loadOrder);
+  const { value: order } = useApiQuery(["orders", "detail", orderId], () => orders.detail(orderId!), { enabled: !!orderId });
   const [sharing, setSharing] = useState(false);
 
   const done = item.status === "SUCCESS";
@@ -96,7 +96,7 @@ function Detail({ item, back }: { item: PaymentDetail; back: () => void }) {
   ];
 
   return (
-    <Screen
+    <Screen {...pull}
       title="Detail Transaksi"
       back={back}
       footer={pos ? (

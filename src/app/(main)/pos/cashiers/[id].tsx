@@ -1,8 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletSelect } from "@/components/outlets";
+import { useApiQuery } from "@/hooks/use-api-query";
+import { useCashierWrites } from "@/hooks/use-mutations";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useOutletStore } from "@/store/outlet-store";
 import { PasswordReveal } from "@/components/pos";
@@ -19,9 +23,12 @@ export default function CashierDetail() {
   const { value: active, error: outletError, retry } = useOutlets("ACTIVE");
   const [moving, setMoving] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
-  const [cashier, setCashier] = useState<Cashier>();
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
+  const client = useQueryClient();
+  const writes = useCashierWrites();
+  const detailKey = ["cashiers", "detail", id] as const;
+  const { value: cashier, error, retry: retryDetail, refresh } = useApiQuery(detailKey, () => cashiers.detail(id!), { enabled: !!id });
+  // Hasil aksi tulis langsung ditaruh di cache agar layar tidak menunggu muat ulang.
+  const setCashier = (updated: Cashier) => { client.setQueryData(detailKey, updated); };
   const [busy, setBusy] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState("");
@@ -29,15 +36,9 @@ export default function CashierDetail() {
   const [password, setPassword] = useState<string>();
   const locked = useRef(false);
 
-  useEffect(() => {
-    if (!id) return;
-    let alive = true;
-    cashiers.detail(id).then((item) => alive && setCashier(item)).catch((failure: unknown) => alive && setError(errorMessage(failure)));
-    return () => { alive = false; };
-  }, [id, attempt]);
-
   const loadHistory = useCallback((page: number) => cashiers.loginHistory(id ?? "", page), [id]);
-  const history = usePagedList(loadHistory, (item: LoginRecord) => `${item.at}-${item.device}-${item.ip}`);
+  const history = usePagedList(["cashier-logins", id], loadHistory, (item: LoginRecord) => `${item.at}-${item.device}-${item.ip}`);
+  const pull = usePullRefresh(refresh, history.refresh);
 
   const run = async (action: () => Promise<void>, title: string) => {
     if (locked.current) return;
@@ -54,14 +55,14 @@ export default function CashierDetail() {
   };
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/pos/cashiers"));
-  if (error) return <Screen title="Kasir" back={back}><ErrorView message={error} onRetry={() => { setError(""); setAttempt((n) => n + 1); }} /></Screen>;
+  if (error) return <Screen title="Kasir" back={back}><ErrorView message={error} onRetry={retryDetail} /></Screen>;
   if (!cashier || !id) return <Screen title="Kasir" back={back}><LoadingView /></Screen>;
 
   const rename = async () => {
     if (!name.trim()) return setNameError("Isi nama kasir");
     await run(async () => {
       try {
-        setCashier(await cashiers.rename(id, name.trim()));
+        setCashier(await writes.rename(id, name.trim()));
         setRenaming(false);
       } catch (failure) {
         const message = fieldErrors(failure).name;
@@ -77,7 +78,7 @@ export default function CashierDetail() {
       {
         text: "Reset",
         onPress: () => void run(async () => {
-          const result = await cashiers.resetPassword(id);
+          const result = await writes.resetPassword(id);
           setPassword(result.initialPassword ?? "");
         }, "Gagal reset password"),
       },
@@ -94,13 +95,13 @@ export default function CashierDetail() {
         {
           text: cashier.active ? "Nonaktifkan" : "Aktifkan",
           style: cashier.active ? "destructive" : "default",
-          onPress: () => void run(async () => setCashier(await cashiers.setStatus(id, !cashier.active)), "Gagal mengubah status"),
+          onPress: () => void run(async () => setCashier(await writes.setStatus(id, !cashier.active)), "Gagal mengubah status"),
         },
       ],
     );
 
   return (
-    <Screen title="Detail Kasir" back={back}>
+    <Screen {...pull} title="Detail Kasir" back={back}>
       <View style={{ gap: 6 }}>
         <Badge label={cashier.active ? "Aktif" : "Nonaktif"} tone={cashier.active ? "ok" : "mut"} />
         <AppText variant="h1">{cashier.name}</AppText>
@@ -148,7 +149,7 @@ export default function CashierDetail() {
         <Button title="Pindahkan kasir" disabled={!target || busy} onPress={() => {
           if (!target) return;
           void run(async () => {
-            setCashier(await cashiers.move(id, target));
+            setCashier(await writes.move(id, target));
             useOutletStore.getState().invalidate();
             setMoving(false);
           }, "Gagal memindahkan kasir");

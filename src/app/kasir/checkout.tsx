@@ -11,7 +11,8 @@ import { useOutlets } from "@/hooks/use-outlets";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
 import { isCashier, useSession } from "@/store/session-store";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useOrderWrites } from "@/hooks/use-mutations";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
@@ -60,6 +61,7 @@ export default function Checkout() {
   const [cash, setCash] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  const writes = useOrderWrites();
   const insets = useSafeAreaInsets();
 
   const { gross, count } = cartTotals(items);
@@ -105,8 +107,8 @@ export default function Checkout() {
       }
       const body = { outletId, items: lines(), discount, orderNote: note.trim() || undefined };
       const order = method === "CASH"
-        ? await orders.checkoutCash({ ...body, cashReceived: Number(cash) })
-        : await orders.checkoutQris(body);
+        ? await writes.checkoutCash({ ...body, cashReceived: Number(cash) })
+        : await writes.checkoutQris(body);
       setCashOpen(false);
       clear();
       router.replace({ pathname: "/kasir/order/[id]", params: { id: order.id } });
@@ -130,7 +132,7 @@ export default function Checkout() {
   };
 
   const tooBig = cut > 0 && discount?.type === "NOMINAL" && discount.value > gross;
-  const { value: limits } = usePaymentRequest(payments.limits);
+  const { value: limits } = useApiQuery(["payments", "limits"], payments.limits, { staleTime: 60_000 });
   const { min, max } = limits ?? DEFAULT_QRIS_LIMITS;
   const qrisDisabled = total < min || total > max;
   const cashValue = Number(cash);

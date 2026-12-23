@@ -6,7 +6,7 @@ const expected = [
   "AppText", "Button", "Icon", "Logo", "Badge", "Checkbox", "Divider", "EmptyState", "ErrorView", "Hero",
   "LoadingView", "Notice", "OptionCard", "PasswordRules", "SelectField", "PhonePrefix", "TextField", "Segmented",
   "FlatRow", "ScheduleStepper", "SummaryCard", "Keypad", "QrisFab", "Card", "Chip", "ChipRow", "InfoRow",
-  "ListItem", "PagedFooter", "Stat", "Stepper", "BottomSheet", "SheetOption", "RangeCalendar", "InAppBannerHost",
+  "ListItem", "PagedFooter", "Stat", "Stepper", "SwipeToDelete", "BottomSheet", "SheetOption", "RangeCalendar", "InAppBannerHost",
   "Screen", "ScreenTitle",
 ];
 

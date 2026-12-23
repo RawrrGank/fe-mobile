@@ -45,6 +45,8 @@ Agar workflow jalan:
 
 Runtime `0.1.10` menambahkan Expo Camera untuk QRIS CPM dan Expo Crypto untuk ID percobaan. Buat APK baru dengan `bash scripts/eas-build.sh` untuk demo atau `bash scripts/eas-build.sh staging` untuk API real. Penguji perlu memasang APK runtime `0.1.10` agar kamera dan OTA runtime ini tersedia.
 
+Runtime `0.1.11` menambahkan `@react-native-community/netinfo` agar data dimuat ulang saat jaringan pulih. Buat APK baru dengan `bash scripts/eas-build.sh` (atau `bash scripts/eas-build.sh staging`) dan minta penguji memasangnya; APK `0.1.10` tidak menerima OTA runtime ini.
+
 ## Catatan
 
 - Update tidak otomatis saat `git push` kecuali GitHub Actions di atas aktif; tanpa itu jalankan `eas update` manual.

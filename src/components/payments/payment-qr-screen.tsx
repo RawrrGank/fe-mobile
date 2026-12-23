@@ -1,10 +1,10 @@
 import { Redirect, router } from "expo-router";
-import { useCallback } from "react";
+
 import { ActivityIndicator } from "react-native";
 
 import { AppText, Button, Screen } from "@/components/ui";
 import { DynamicPayment } from "@/components/payments/dynamic-payment";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { payments } from "@/services/payments";
 import { useActiveQr } from "@/store/active-qr-store";
 import { colors } from "@/theme";
@@ -21,8 +21,7 @@ const leave = () => {
  */
 export function PaymentQrScreen({ id }: { id: string }) {
   const entry = useActiveQr((state) => state.items.find((item) => item.paymentId === id));
-  const load = useCallback(() => payments.detail(id), [id]);
-  const { value, error, retry } = usePaymentRequest(load);
+  const { value, error, retry } = useApiQuery(["payments", "detail", id], () => payments.detail(id));
 
   if (error) {
     return (

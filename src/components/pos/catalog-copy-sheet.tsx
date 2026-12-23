@@ -4,8 +4,8 @@ import { Alert } from "react-native";
 import { OutletSelect } from "@/components/outlets";
 import { AppText, BottomSheet, Button, Notice } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
-import { pos } from "@/services/pos";
 import type { Outlet } from "@/types";
+import { useCatalogWrites } from "@/hooks/use-mutations";
 
 type Props = {
   target: Outlet;
@@ -16,6 +16,7 @@ type Props = {
 
 export function CatalogCopySheet({ target, outlets, onCopied, onClose }: Props) {
   const [sourceId, setSourceId] = useState<string | null>(null);
+  const { copyCatalog } = useCatalogWrites();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const locked = useRef(false);
@@ -28,7 +29,7 @@ export function CatalogCopySheet({ target, outlets, onCopied, onClose }: Props) 
     setBusy(true);
     setError("");
     try {
-      const result = await pos.copyCatalog(source.id, target.id);
+      const result = await copyCatalog(source.id, target.id);
       onCopied();
       const bundles = result.bundlesCopied == null ? "" : ` ${result.bundlesCopied} paket disalin dan ${result.bundlesSkipped ?? 0} dilewati.`;
       Alert.alert("Katalog disalin", `${result.productsCopied} produk dan ${result.categoriesCopied} kategori baru di ${target.name}.${bundles}`);

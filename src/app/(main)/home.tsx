@@ -8,7 +8,7 @@ import { PendingQrRow } from "@/components/payments/pending-qr-row";
 import { PaymentRow, RevenueChart, SettlementList, SettlementUpcomingCard } from "@/components/home";
 import { AppText, BottomSheet, Button, EmptyState, FlatRow, Icon, Logo, Notice, QrisFab, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, firstName, greeting, rupiah, timeWib, wibDay } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import { account } from "@/services/account";
@@ -83,10 +83,9 @@ export default function Home() {
     };
     return { items: recent.data, last };
   }, [tab, outletId, today]);
-  const { value: history, error: settlementError, retry: retrySettlements } = usePaymentRequest(loadSettlements);
+  const { value: history, error: settlementError, retry: retrySettlements } = useApiQuery(["settlements", "home", tab, outletId, today], loadSettlements);
   // Jadwal berikutnya dipakai di kartu Transaksi hari ini, jadi dimuat di kedua tab.
-  const loadUpcoming = useCallback(() => settlements.upcoming(outletId, today), [outletId, today]);
-  const { value: upcoming, error: upcomingError, retry: retryUpcoming } = usePaymentRequest(loadUpcoming);
+  const { value: upcoming, error: upcomingError, retry: retryUpcoming } = useApiQuery(["settlements", "upcoming", outletId, today], () => settlements.upcoming(outletId, today));
   const todayTotal = revenue?.value?.todayTotal;
   const todayCount = revenue?.value?.todayCount ?? revenue?.value?.daily?.find((day) => day.date === wibDay(today))?.count;
   const last = history?.last;

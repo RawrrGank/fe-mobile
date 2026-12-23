@@ -1,12 +1,13 @@
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useIsFocused, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
+import { usePaymentWrites } from "@/hooks/use-mutations";
 import { OutletSelect } from "@/components/outlets";
 import { CpmScan } from "@/components/payments/cpm-scan";
 import { AppText, Button, Notice, Screen, TextField } from "@/components/ui";
 import { useOutlets } from "@/hooks/use-outlets";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError, useMock } from "@/services/http";
@@ -25,9 +26,9 @@ export default function ReceiveCpm() {
   const selectedOutlet = useOutletStore((state) => state.selectedOutletId);
   const focused = useIsFocused();
   const { value: outlets, error: outletError, retry } = useOutlets("ACTIVE", !!user && !cashier);
-  const { value: limits, error: limitsError, retry: retryLimits } = usePaymentRequest(payments.limits);
-  const loadAttempt = useCallback(() => !useMock && userId ? cpmAttempt.read(userId) : Promise.resolve(null), [userId]);
-  const { value: previous, error: attemptError, retry: reloadAttempt } = usePaymentRequest(loadAttempt);
+  const { value: limits, error: limitsError, retry: retryLimits } = useApiQuery(["payments", "limits"], payments.limits, { staleTime: 60_000 });
+  const { value: previous, error: attemptError, retry: reloadAttempt } = useApiQuery(["cpm-attempt", userId],
+    () => !useMock && userId ? cpmAttempt.read(userId) : Promise.resolve(null));
   const [outletId, setOutletId] = useState<string | null>(requestedOutlet ?? selectedOutlet);
   const [amount, setAmount] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -35,6 +36,7 @@ export default function ReceiveCpm() {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const locked = useRef(false);
+  const writes = usePaymentWrites();
 
   if (!user) return <Redirect href="/login" />;
   if (user.merchantAccess === false) return <Redirect href="/onboarding/status" />;
@@ -61,7 +63,7 @@ export default function ReceiveCpm() {
         savedId = attempt.id;
       }
       if (useSession.getState().user?.id !== userId) return;
-      const result = await payments.createCpm({ amount: value, qrContent, outletId: cashier ? undefined : outlet.id, requestId: savedId });
+      const result = await writes.createCpm({ amount: value, qrContent, outletId: cashier ? undefined : outlet.id, requestId: savedId });
       if (useSession.getState().user?.id === userId) router.replace({ pathname: "/qris-cpm/[id]", params: { id: result.id } });
     } catch (error) {
       if (useSession.getState().user?.id !== userId) return;

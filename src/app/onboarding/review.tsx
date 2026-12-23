@@ -3,7 +3,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
 import { ApplicationDocuments } from "@/components/onboarding";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { AppText, Button, Checkbox, Notice, Screen, ScreenTitle } from "@/components/ui";
 import { BUSINESS_DOCUMENTS, businessTypeLabel, MONTHLY_TURNOVER_OPTIONS, PHOTO_SLOTS, photoTitle, scaleTitle } from "@/constants/onboarding";
 import { CATEGORIES, DUMMY_ACCOUNT } from "@/mocks/fixtures";
@@ -208,7 +208,7 @@ function LiveReview() {
     }
     return loadSummary();
   }, [application, set]);
-  const { value: summary, error: summaryError, retry } = usePaymentRequest(checkSummary);
+  const { value: summary, error: summaryError, retry } = useApiQuery(["onboarding", "summary", !!application], checkSummary);
   const [latestSummary, setLatestSummary] = useState<Summary>();
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [agreeDataPrivacy, setAgreeDataPrivacy] = useState(false);

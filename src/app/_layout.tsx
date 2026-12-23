@@ -11,13 +11,16 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { PushNotifications } from "@/components/push";
 import { AppText, Button, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
 import { queryClient } from "@/lib/query-client";
+import { useQueryLifecycle } from "@/lib/query-lifecycle";
 import { canRestoreSession } from "@/lib/session-storage";
+import { useAllHydrated } from "@/store/hydration";
 import { restoreSession } from "@/store/session-store";
 import { colors } from "@/theme";
 
@@ -34,7 +37,10 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
 
-  const ready = fontsLoaded || !!fontError; // if fonts fail we still start with the system font
+  useQueryLifecycle();
+  const hydrated = useAllHydrated();
+  // Splash native tetap tampil sampai font dan simpanan perangkat siap; bila font gagal pakai font sistem.
+  const ready = (fontsLoaded || !!fontError) && hydrated;
   const [sessionStatus, setSessionStatus] = useState<"restoring" | "ready" | "unavailable">(
     canRestoreSession ? "restoring" : "ready",
   );
@@ -46,14 +52,14 @@ export default function RootLayout() {
   }, [ready]);
 
   useEffect(() => {
-    if (sessionStatus !== "restoring") return;
+    if (!hydrated || sessionStatus !== "restoring") return;
     let active = true;
     void restoreSession().then(
       () => { if (active) setSessionStatus("ready"); },
       () => { if (active) setSessionStatus("unavailable"); },
     );
     return () => { active = false; };
-  }, [sessionStatus]);
+  }, [hydrated, sessionStatus]);
 
   if (!ready) return null;
 
@@ -75,6 +81,7 @@ export default function RootLayout() {
   }
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <QueryClientProvider client={queryClient}>
     <SafeAreaProvider>
       <StatusBar style="dark" />
@@ -91,5 +98,6 @@ export default function RootLayout() {
       <InAppBannerHost />
     </SafeAreaProvider>
     </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

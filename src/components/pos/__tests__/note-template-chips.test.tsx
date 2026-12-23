@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { noteTemplates } from "@/services/note-templates";
 import { NoteTemplateChips } from "../note-template-chips";
@@ -37,6 +38,7 @@ const setup = async (props: Partial<Parameters<typeof NoteTemplateChips>[0]> = {
     <SafeAreaProvider initialMetrics={metrics}>
       <NoteTemplateChips kind="ITEM" outletId="o1" note="" maxLength={30} onChange={onChange} {...props} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onChange };
 };

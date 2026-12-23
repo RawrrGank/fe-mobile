@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { pos, type Product } from "@/services/pos";
 import { CashierStock } from "../cashier-stock";
@@ -29,6 +30,7 @@ const setup = async (props: { productId?: string } = {}) => {
     <SafeAreaProvider initialMetrics={metrics}>
       <CashierStock outlet={outlet} onBack={onBack} onProduct={onProduct} {...props} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onBack, onProduct };
 };

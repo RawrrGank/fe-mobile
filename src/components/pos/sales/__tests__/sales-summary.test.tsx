@@ -1,5 +1,6 @@
 import { Text } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { reports } from "@/services/reports";
 import { SalesSummary } from "../sales-summary";
@@ -34,6 +35,7 @@ const setup = async (props: Partial<Parameters<typeof SalesSummary>[0]> = {}) =>
       <SalesSummary range={range} outletId={null} onOpenOrders={onOpenOrders} onPickOutlet={onPickOutlet}
         attention={<Text>SLOT-PERHATIAN</Text>} {...props} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onOpenOrders, onPickOutlet };
 };

@@ -7,9 +7,9 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { AppText, Button, Logo, TextField } from "@/components/ui";
 import { useKeyboardVisible } from "@/hooks/use-keyboard-visible";
-import { outletCodePattern, readOutletCode, rememberOutletCode } from "@/lib/cashier-outlet-code";
 import { errorMessage } from "@/lib/errors";
-import { isEmail } from "@/lib/validation";
+import { isEmail, outletCodePattern } from "@/lib/validation";
+import { useDevice } from "@/store/device-store";
 import { useOnboarding } from "@/store/onboarding-store";
 import { auth } from "@/services/auth";
 import { ApiError, useMock } from "@/services/http";
@@ -23,7 +23,7 @@ export default function Login() {
   const login = useSession((s) => s.login);
   const resetOnboarding = useOnboarding((s) => s.reset);
   const [tab, setTab] = useState<Tab>("owner");
-  const [outletCode, setOutletCode] = useState(readOutletCode);
+  const [outletCode, setOutletCode] = useState(() => useDevice.getState().outletCode);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [passwords, setPasswords] = useState<Record<Tab, string>>({ owner: "", cashier: "" });
@@ -54,7 +54,7 @@ export default function Login() {
     try {
       if (tab === "cashier") {
         const { user, tokens } = await auth.cashierLogin({ outletCode: code, username: username.trim().toLowerCase(), password });
-        rememberOutletCode(code);
+        useDevice.getState().rememberOutletCode(code);
         resetOnboarding();
         await login({
           id: user.id,

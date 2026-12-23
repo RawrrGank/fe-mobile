@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Pressable, StyleSheet, View } from "react-native";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { hideBanner, useInAppBanner, type BannerTone, type InAppBanner } from "@/store/in-app-banner-store";
@@ -39,7 +40,6 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
   const reduceMotion = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const closing = useRef(false);
-  const startY = useRef(0);
 
   const dismiss = useCallback(() => {
     if (closing.current) return;
@@ -80,18 +80,24 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
     schedule();
   }, [schedule, translateY]);
 
+  // Geser ke atas untuk menutup. Pan hanya aktif untuk gerak vertikal ke atas, jadi ketukan tombol di dalam banner tetap jalan.
+  const swipe = usePanGesture({
+    testID: "banner-swipe",
+    runOnJS: true,
+    activeOffsetY: -8,
+    failOffsetX: [-24, 24],
+    onBegin: pause,
+    onUpdate: (event) => translateY.setValue(Math.min(0, event.translationY)),
+    onDeactivate: (event) => (event.translationY < -30 ? dismiss() : settle()),
+    onFinalize: () => { if (!closing.current) schedule(); },
+  });
+
   const t = TONE[tone];
   const label = [eyebrow, title, message, extra].filter(Boolean).join(". ");
 
   return (
+    <GestureDetector gesture={swipe}>
     <Animated.View
-      // Swipe up to dismiss: steal the touch from the inner buttons once it moves upward.
-      onTouchStart={(e) => { startY.current = e.nativeEvent.pageY; }}
-      onMoveShouldSetResponderCapture={(e) => e.nativeEvent.pageY - startY.current < -6}
-      onResponderGrant={pause}
-      onResponderMove={(e) => translateY.setValue(Math.min(0, e.nativeEvent.pageY - startY.current))}
-      onResponderRelease={(e) => (e.nativeEvent.pageY - startY.current < -30 ? dismiss() : settle())}
-      onResponderTerminate={settle}
       style={[styles.card, payment && styles.paymentCard, { opacity, transform: [{ translateY }] }]}
       accessibilityLiveRegion="polite"
       testID="in-app-banner"
@@ -126,6 +132,7 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
       </Pressable>
       <View style={[styles.handle, payment && styles.paymentHandle]} pointerEvents="none" />
     </Animated.View>
+    </GestureDetector>
   );
 }
 

@@ -85,9 +85,8 @@ describe("active-qr-store", () => {
     jest.useRealTimers();
   });
 
-  it("secondsLeft dengan tanggal tak valid menghasilkan NaN", () => {
-    // Anomali: validityPeriod rusak tidak dianggap kedaluwarsa (NaN, bukan 0/undefined).
-    expect(secondsLeft("bukan-tanggal")).toBeNaN();
+  it("secondsLeft dengan tanggal tak valid dianggap kedaluwarsa (0)", () => {
+    expect(secondsLeft("bukan-tanggal")).toBe(0);
   });
 
   it("clock memformat menit:detik dengan nol di depan", () => {

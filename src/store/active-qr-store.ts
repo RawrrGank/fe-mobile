@@ -42,6 +42,6 @@ useSession.subscribe((current, previous) => {
 });
 
 export const secondsLeft = (validityPeriod?: string | null, now = Date.now()) =>
-  validityPeriod ? Math.max(0, Math.ceil((Date.parse(validityPeriod) - now) / 1000)) : undefined;
+  validityPeriod ? Math.max(0, Math.ceil((Date.parse(validityPeriod) - now) / 1000) || 0) : undefined;
 
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

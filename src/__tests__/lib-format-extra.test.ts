@@ -6,7 +6,7 @@ import {
 describe("format (tambahan)", () => {
   it("rupiah membulatkan pecahan dan menangani negatif", () => {
     expect(rupiah(1499.6)).toBe("Rp1.500");
-    expect(rupiah(-2500)).toBe("Rp-2.500");
+    expect(rupiah(-2500)).toBe("-Rp2.500");
   });
 
   it("timeHM memakai zona waktu lokal dengan nol di depan", () => {

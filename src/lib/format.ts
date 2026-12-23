@@ -1,5 +1,8 @@
 /** Money is an integer number of rupiah. 15000 → "Rp15.000" */
-export const rupiah = (n: number) => "Rp" + Math.round(n).toLocaleString("id-ID");
+export const rupiah = (n: number) => {
+  const r = Math.round(n);
+  return (r < 0 ? "-Rp" : "Rp") + Math.abs(r).toLocaleString("id-ID");
+};
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

@@ -72,7 +72,7 @@ async function lookup(path: "api" | "reverse", query: URLSearchParams): Promise<
         point: { lat, lng },
         title,
         address: join([name === p.street ? street : name, street, village, district, p.city, p.county, p.state, p.postcode]),
-        cityNames: cities.filter((city): city is string => !!city),
+        cityNames: [...new Set(cities.filter((city): city is string => !!city))],
         province: p.state,
         district,
         village,

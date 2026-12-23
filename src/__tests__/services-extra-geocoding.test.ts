@@ -33,7 +33,7 @@ describe("geocoding.searchPlaces", () => {
       point: { lat: -6.2, lng: 106.8 },
       title: "Jalan Kemang",
       address: "Jalan Kemang 5, Bangka, Mampang, Jakarta, Kota Jakarta Selatan, DKI Jakarta, 12730",
-      cityNames: ["Kota Jakarta Selatan", "Jakarta", "Kota Jakarta Selatan"], // urutan: kota, county berkualifikasi, city, county (tidak dideduplikasi)
+      cityNames: ["Kota Jakarta Selatan", "Jakarta"], // urutan: kota, county berkualifikasi, city, county (tanpa duplikat)
       province: "DKI Jakarta",
       district: "Mampang",
       village: "Bangka",
@@ -67,7 +67,7 @@ describe("geocoding.searchPlaces", () => {
   it("kabupaten dari county dipakai sebagai nama kota; kode pos tidak 5 digit dibuang", async () => {
     respond([feature({ name: "Toko", county: "Kab. Bekasi", city: "Cikarang", postcode: "1234" })]);
     const [place] = await searchPlaces("x");
-    expect(place.cityNames).toEqual(["Kab. Bekasi", "Cikarang", "Kab. Bekasi"]);
+    expect(place.cityNames).toEqual(["Kab. Bekasi", "Cikarang"]);
     expect(place.postalCode).toBeUndefined();
   });
 

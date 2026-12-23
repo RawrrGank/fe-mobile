@@ -21,5 +21,7 @@ export function useApiQuery<T>(queryKey: QueryKey, load: () => Promise<T>, optio
     error: query.isError && !query.isFetching ? errorMessage(query.error) : undefined,
     loading: query.isPending && query.fetchStatus !== "idle",
     retry,
+    /** Seperti `retry`, tetapi bisa ditunggu (tarik untuk memuat ulang). */
+    refresh: refetch,
   };
 }

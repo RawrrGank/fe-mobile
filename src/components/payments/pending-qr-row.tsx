@@ -1,9 +1,10 @@
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { router, useIsFocused } from "expo-router";
+import { useEffect, useState } from "react";
 
 import { FlatRow } from "@/components/ui";
+import { paymentStatusQuery } from "@/hooks/use-payment-status";
 import { rupiah } from "@/lib/format";
-import { payments } from "@/services/payments";
 import { clock, secondsLeft, useActiveQr } from "@/store/active-qr-store";
 import { colors } from "@/theme";
 
@@ -15,16 +16,15 @@ export function PendingQrRow({ outletId }: { outletId?: string | null }) {
   const items = useActiveQr((state) => state.items);
   const [now, setNow] = useState(Date.now);
 
-  // Buang QR yang sudah dibayar atau dibatalkan dari tempat lain.
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    for (const item of useActiveQr.getState().items) {
-      void payments.detail(item.paymentId).then((detail) => {
-        if (active && detail.status !== "PENDING") useActiveQr.getState().remove(item.paymentId);
-      }).catch(() => undefined);
-    }
-    return () => { active = false; };
-  }, []));
+  // Buang QR yang sudah dibayar atau dibatalkan dari tempat lain. Dicek ulang tiap layar kembali fokus.
+  const focused = useIsFocused();
+  const finished = useQueries({
+    queries: items.map((item) => ({ ...paymentStatusQuery(item.paymentId), enabled: focused })),
+    combine: (results) => results.flatMap(({ data }, index) => (data && data.status !== "PENDING" ? [items[index].paymentId] : [])).join(","),
+  });
+  useEffect(() => {
+    for (const id of finished ? finished.split(",") : []) useActiveQr.getState().remove(id);
+  }, [finished]);
 
   const hasItems = items.length > 0;
   useEffect(() => {

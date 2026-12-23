@@ -128,10 +128,9 @@ describe("ApplicationFields", () => {
       <ApplicationFields fields={["business.businessType", "business.city"]}
         values={{ "business.businessType": "FNB" }} errors={{}} onChange={jest.fn()} />,
     ));
-    await act(async () => {});
+    expect(await screen.findByText("Makanan")).toBeTruthy();
     expect(onboarding.categories).toHaveBeenCalledWith("tok");
     expect(onboarding.cities).toHaveBeenCalledWith("tok");
-    expect(screen.getByText("Makanan")).toBeTruthy();
   });
 
   it("gagal memuat referensi menampilkan pesan error", async () => {

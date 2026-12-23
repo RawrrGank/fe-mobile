@@ -1,6 +1,7 @@
 import { usePreventRemove } from "expo-router";
 import { useRef, useState } from "react";
 
+import { useOutletWrites } from "@/hooks/use-mutations";
 import { OtpInput } from "@/components/register";
 import { AppText, Button, Notice, Screen } from "@/components/ui";
 import { mmss, useCountdown } from "@/hooks/use-countdown";
@@ -15,6 +16,7 @@ export function OutletOtp({ initial, onDone, onCancel, onConflict }: {
   onCancel: () => void;
   onConflict: (message: string) => void;
 }) {
+  const writes = useOutletWrites();
   const [pending, setPending] = useState(initial);
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
@@ -61,7 +63,7 @@ export function OutletOtp({ initial, onDone, onCancel, onConflict }: {
       {error ? <Notice tone="err">{error}</Notice> : null}
       <Button title="Konfirmasi perubahan" disabled={busy || otp.length !== 6 || remaining === 0}
         onPress={() => void run(async () => {
-          const outlet = await outlets.confirm(pending.changeId, otp);
+          const outlet = await writes.confirm(pending.changeId, otp);
           setCompleted(true);
           allowNavigation();
           onDone(outlet);

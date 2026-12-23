@@ -3,6 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { StockBadge } from "@/components/pos/stock-badge";
 import { pickProductPhoto, ProductPhotos, StockChangeSheet, StockHistory } from "@/components/pos";
 import {
@@ -26,11 +27,12 @@ export default function ProductDetail() {
   const client = useQueryClient();
   // Di luar kelompok "catalog": menghapus produk tidak boleh memuat ulang produk yang sudah hilang.
   const productKey = ["product-detail", id, outletId];
-  const { value, error, retry: reload } = useApiQuery(productKey, async () => {
+  const { value, error, retry: reload, refresh } = useApiQuery(productKey, async () => {
     const product = await pos.product(id, outletId);
     const categories = await pos.categories(product.outletId ?? product.stockOutletId ?? outletId);
     return { product, category: categories.find((entry) => entry.id === product.categoryId) };
   }, { enabled: !!id && !!outletId });
+  const pull = usePullRefresh(refresh);
   const product = value?.product;
   const category = value?.category;
   const setProduct = (update: (current: Product) => Product) =>
@@ -122,7 +124,7 @@ export default function ProductDetail() {
     }, "Gagal menghapus foto");
 
   return (
-    <Screen
+    <Screen {...pull}
       title="Detail Produk"
       back={back}
       headerRight={

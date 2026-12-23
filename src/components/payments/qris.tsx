@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
+import { usePaymentWrites } from "@/hooks/use-mutations";
 import { AppText, BottomSheet, Button, FlatRow, Icon, Keypad, Screen, SheetOption, TextField, type KeypadKey } from "@/components/ui";
 import { DynamicPayment } from "@/components/payments/dynamic-payment";
 import { OutletSelect } from "@/components/outlets";
@@ -140,6 +141,8 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const overLimit = value > max;
   const invalid = value < min || overLimit;
 
+  const writes = usePaymentWrites();
+
   const changeAmount = (next: string) => {
     setAmount(next);
     if (!embedded) useActiveQr.getState().setDraft({ amount: next });
@@ -155,7 +158,7 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
     setBusy(true);
     setError("");
     try {
-      const created = await payments.create(value, note.trim() || undefined, outletId);
+      const created = await writes.create(value, note.trim() || undefined, outletId);
       useActiveQr.getState().add({
         paymentId: created.paymentId, outlet: created.outlet, amount: created.amount,
         qrString: created.qrString, validityPeriod: created.validityPeriod, note: note.trim() || undefined,

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletSelect } from "@/components/outlets";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { useCashierWrites } from "@/hooks/use-mutations";
@@ -25,7 +26,7 @@ export default function CashierDetail() {
   const client = useQueryClient();
   const writes = useCashierWrites();
   const detailKey = ["cashiers", "detail", id] as const;
-  const { value: cashier, error, retry: retryDetail } = useApiQuery(detailKey, () => cashiers.detail(id!), { enabled: !!id });
+  const { value: cashier, error, retry: retryDetail, refresh } = useApiQuery(detailKey, () => cashiers.detail(id!), { enabled: !!id });
   // Hasil aksi tulis langsung ditaruh di cache agar layar tidak menunggu muat ulang.
   const setCashier = (updated: Cashier) => { client.setQueryData(detailKey, updated); };
   const [busy, setBusy] = useState(false);
@@ -37,6 +38,7 @@ export default function CashierDetail() {
 
   const loadHistory = useCallback((page: number) => cashiers.loginHistory(id ?? "", page), [id]);
   const history = usePagedList(["cashier-logins", id], loadHistory, (item: LoginRecord) => `${item.at}-${item.device}-${item.ip}`);
+  const pull = usePullRefresh(refresh, history.refresh);
 
   const run = async (action: () => Promise<void>, title: string) => {
     if (locked.current) return;
@@ -99,7 +101,7 @@ export default function CashierDetail() {
     );
 
   return (
-    <Screen title="Detail Kasir" back={back}>
+    <Screen {...pull} title="Detail Kasir" back={back}>
       <View style={{ gap: 6 }}>
         <Badge label={cashier.active ? "Aktif" : "Nonaktif"} tone={cashier.active ? "ok" : "mut"} />
         <AppText variant="h1">{cashier.name}</AppText>

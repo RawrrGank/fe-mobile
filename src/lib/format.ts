@@ -4,23 +4,17 @@ export const rupiah = (n: number) => {
   return (r < 0 ? "-Rp" : "Rp") + Math.abs(r).toLocaleString("id-ID");
 };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-export const timeHM = (iso: string) => {
-  const d = new Date(iso);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-
 export const dateLong = (iso: string | number | Date, timeZone?: string) =>
   new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone });
 
+/** Jam di aplikasi selalu WIB, bukan zona waktu perangkat. */
 export const timeWib = (iso: string) =>
   new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":");
 
 export const wibDay = (date: Date) =>
   new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-export const dateTime = (iso: string) => `${dateLong(iso)} · ${timeHM(iso)} WIB`;
+export const dateTime = (iso: string) => `${dateLong(iso, "Asia/Jakarta")} · ${timeWib(iso)} WIB`;
 
 export const greeting = (d = new Date()) => {
   const h = d.getHours();

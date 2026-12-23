@@ -37,6 +37,9 @@ const invalidationGroups = {
   cashiers: [["cashiers"], ["cashier-logins"]],
   sales: [["orders"], ["kasir-orders"], ["kasir-summary"], ["sales-orders"], ["payments"], ["reports"], ["low-stock"],
     ["products"], ["kasir-products"], ["cashier-stock"], ["settlements"]],
+  outlets: [["outlets"], ["settlements"]],
+  posModule: [["pos"], ["products"], ["kasir-products"], ["cashiers"], ["reports"], ["home"]],
+  inbox: [["home"]],
 } as const;
 
 export type InvalidationGroup = keyof typeof invalidationGroups;

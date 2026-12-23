@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { AppText, Button, Icon } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { wibRange } from "@/lib/date-range";
-import { rupiah, timeHM } from "@/lib/format";
+import { rupiah, timeWib } from "@/lib/format";
 import { cashiers as cashierService, type Cashier } from "@/services/cashiers";
 import { orders } from "@/services/orders";
 import { pos, type LowStock } from "@/services/pos";
@@ -87,7 +87,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
 
   const today = data.today;
   const todayLine = !today ? "Belum bisa dimuat" : today.count === 0 ? "Belum ada transaksi"
-    : `${today.count} transaksi${today.lastAt ? ` · terakhir ${timeHM(today.lastAt)} WIB` : ""}`;
+    : `${today.count} transaksi${today.lastAt ? ` · terakhir ${timeWib(today.lastAt)} WIB` : ""}`;
 
   return (
     <View>

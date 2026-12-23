@@ -9,7 +9,7 @@ import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
 import { Receipt, receiptHtml, receiptText } from "@/components/pos/receipt";
 import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
-import { useOrderWrites } from "@/hooks/use-mutations";
+import { useOrderWrites, usePaymentWrites } from "@/hooks/use-mutations";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { useMerchant } from "@/hooks/use-reference";
 import { outlets } from "@/services/outlets";
@@ -18,7 +18,6 @@ import { dateTime, rupiah, wibDay } from "@/lib/format";
 import { simulateMockPayment } from "@/mocks/payments";
 import { useMock } from "@/services/http";
 import { methodLabel, orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
-import { payments } from "@/services/payments";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { isCashier, useSession } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
@@ -43,6 +42,7 @@ export default function OrderDetail() {
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED") && owner;
   const writes = useOrderWrites();
   const { reopen } = writes;
+  const paymentWrites = usePaymentWrites();
   const client = useQueryClient();
   // Di luar kelompok invalidasi "sales": memuat ulang otomatis saat `reopen` berjalan akan mengulang `reopen`.
   const orderKey = ["order-detail", id, owner, suspended, cashierOutletId];
@@ -124,7 +124,7 @@ export default function OrderDetail() {
   // POS-14: cek status manual lewat inquiry pembayaran.
   const check = () =>
     run(async () => {
-      if (paymentId) await payments.inquiry(paymentId);
+      if (paymentId) await paymentWrites.inquiry(paymentId);
       await client.refetchQueries({ queryKey: orderKey });
     }, "Gagal cek status");
 

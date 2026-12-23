@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { CopyRow, MenuSection, ProfileHead, SuspendedRow } from "@/components/account";
 import { AppText, Button, FlatRow, Screen, Segmented } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
@@ -25,8 +26,9 @@ export default function Account() {
   const logout = useLogout();
   const [tab, setTab] = useState<Tab>("profile");
   const me = useApiQuery(["account", "me"], () => withSession((token) => auth.me(token)));
-  const { value: outlets } = useOutlets();
+  const { value: outlets, refresh: refreshOutlets } = useOutlets();
   const merchant = useApiQuery(["account", "merchant"], account.merchant);
+  const pull = usePullRefresh(me.refresh, merchant.refresh, refreshOutlets);
   const name = me.value?.name ?? user?.fullName ?? "";
   const email = me.value?.email ?? user?.email ?? undefined;
   const business = merchant.value?.businessName;
@@ -44,7 +46,7 @@ export default function Account() {
     );
 
   return (
-    <Screen title="Akun" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 10 }}>
+    <Screen {...pull} title="Akun" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 10 }}>
       <ProfileHead name={name} role={business ? `Pemilik · ${business}` : "Pemilik"} sub={email} />
       {merchant.value && merchant.value.status !== "ACTIVE" ? <SuspendedRow /> : null}
       <Segmented

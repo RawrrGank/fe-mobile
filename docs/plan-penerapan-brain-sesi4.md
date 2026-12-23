@@ -67,8 +67,9 @@ Fase 0–7 dikerjakan di branch `refactor/mobile-data-and-state`, belum di-commi
 - **Data lama dipindahkan sekali:** token, percobaan CPM, tanda welcome, kode outlet.
 
 ### Belum dikerjakan
-- Fase 6: polling status QR (`dynamic-payment.tsx`, `pending-qr-row.tsx`, feed suara) masih memanggil service langsung. Tidak ada pull-to-refresh baru; layar yang dimigrasi memuat ulang saat fokus.
-- Fase 6: aksi tulis yang tidak punya cache terkait (auth, buat QR, aktivasi POS, outlet) tidak dibungkus `useMutation`.
+- Feed suara pembayaran tetap memanggil service langsung: loop latar global dengan backoff dan penanganan 429, bukan pembacaan data layar.
+- `useMutation` hanya dipakai pada aksi yang mengubah data ber-cache. Auth, OTP minta/kirim ulang, template catatan (langganan Firestore), dan validasi keranjang tidak dibungkus.
+- Pull-to-refresh tidak ditambahkan pada formulir, layar onboarding, detail order, dan layar CPM (dua terakhir sudah punya polling atau tombol cek).
 - Fase 7: bagian opsional (tab login, filter `lowOnly`, mode QRIS) dan `immer` untuk preferensi suara.
 
 ### Uji manual yang disarankan (APK baru, mode real)

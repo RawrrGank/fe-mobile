@@ -2,6 +2,7 @@ import { randomUUID } from "expo-crypto";
 import { Redirect, router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 
+import { usePaymentWrites } from "@/hooks/use-mutations";
 import { OutletSelect } from "@/components/outlets";
 import { CpmScan } from "@/components/payments/cpm-scan";
 import { AppText, Button, Notice, Screen, TextField } from "@/components/ui";
@@ -35,6 +36,7 @@ export default function ReceiveCpm() {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const locked = useRef(false);
+  const writes = usePaymentWrites();
 
   if (!user) return <Redirect href="/login" />;
   if (user.merchantAccess === false) return <Redirect href="/onboarding/status" />;
@@ -61,7 +63,7 @@ export default function ReceiveCpm() {
         savedId = attempt.id;
       }
       if (useSession.getState().user?.id !== userId) return;
-      const result = await payments.createCpm({ amount: value, qrContent, outletId: cashier ? undefined : outlet.id, requestId: savedId });
+      const result = await writes.createCpm({ amount: value, qrContent, outletId: cashier ? undefined : outlet.id, requestId: savedId });
       if (useSession.getState().user?.id === userId) router.replace({ pathname: "/qris-cpm/[id]", params: { id: result.id } });
     } catch (error) {
       if (useSession.getState().user?.id !== userId) return;

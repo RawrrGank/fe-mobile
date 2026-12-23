@@ -2,6 +2,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, Share, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { QrMiniIllustration, StoreCoinIllustration } from "@/components/detail-illustrations";
 import { receiptText } from "@/components/pos/receipt";
 import { statusColor } from "@/components/payments/status-text";
@@ -30,7 +31,7 @@ const explanation: Partial<Record<Status, string>> = {
 /** Detail transaksi: header bergambar → linimasa → dana → kode referensi; transaksi POS punya aksi struk di bawah. */
 export default function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { value: item, error: loadError, retry } = useApiQuery(["payments", "detail", id], () => payments.detail(id), { enabled: !!id });
+  const { value: item, error: loadError, retry, refresh } = useApiQuery(["payments", "detail", id], () => payments.detail(id), { enabled: !!id });
   const error = id ? loadError : "Transaksi tidak ditemukan.";
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -50,10 +51,11 @@ export default function TransactionDetail() {
     );
   }
   if (!item) return <Screen title="Detail Transaksi" back={back}><ActivityIndicator color={colors.tealDark} /></Screen>;
-  return <Detail item={item} back={back} />;
+  return <Detail item={item} back={back} refreshItem={refresh} />;
 }
 
-function Detail({ item, back }: { item: PaymentDetail; back: () => void }) {
+function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => void; refreshItem: () => Promise<unknown> }) {
+  const pull = usePullRefresh(refreshItem);
   const { copied, copy } = useCopy();
   const outletId = item.outlet?.id;
   const { value: outlet } = useApiQuery(["outlets", "detail", outletId], () => outlets.detail(outletId!), { enabled: !!outletId });
@@ -94,7 +96,7 @@ function Detail({ item, back }: { item: PaymentDetail; back: () => void }) {
   ];
 
   return (
-    <Screen
+    <Screen {...pull}
       title="Detail Transaksi"
       back={back}
       footer={pos ? (

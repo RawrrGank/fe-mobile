@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { payments } from "@/services/payments";
 import { useActiveQr, type ActiveQr } from "@/store/active-qr-store";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { PendingQrRow } from "../pending-qr-row";
 
 jest.mock("expo-router", () => {
@@ -10,6 +11,7 @@ jest.mock("expo-router", () => {
   return {
     router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
     useFocusEffect: (callback: () => void) => useEffect(callback, [callback]),
+    useIsFocused: () => true,
   };
 });
 jest.mock("@/services/payments", () => ({ payments: { detail: jest.fn() } }));
@@ -27,6 +29,7 @@ const setup = async (outletId?: string | null) => {
     <SafeAreaProvider initialMetrics={metrics}>
       <PendingQrRow outletId={outletId} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
 };
 
@@ -97,7 +100,8 @@ describe("PendingQrRow", () => {
     detail.mockResolvedValue({ status: "SUCCESS" });
     useActiveQr.getState().add(qr("p1", 50000, 300));
     await setup();
-    await act(async () => { await Promise.resolve(); });
+    // TanStack Query memberi tahu lewat setTimeout, jadi timer palsu harus dimajukan.
+    await act(async () => { await jest.advanceTimersByTimeAsync(10); });
     expect(detail).toHaveBeenCalledWith("p1");
     expect(useActiveQr.getState().items).toHaveLength(0);
     expect(screen.queryByTestId("row-qr-menunggu")).toBeNull();

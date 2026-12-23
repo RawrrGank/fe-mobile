@@ -2,10 +2,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, View } from "react-native";
 
+import { useNotificationWrites } from "@/hooks/use-mutations";
 import { AppText, Button, EmptyState, Icon, PagedFooter, Screen, Segmented } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { errorMessage } from "@/lib/errors";
-import { dateLong, timeHM, wibDay } from "@/lib/format";
+import { dateLong, timeWib, wibDay } from "@/lib/format";
 import { notifications, notificationTarget, type AppNotification, type NotificationType } from "@/services/notifications";
 import { colors, fonts } from "@/theme";
 
@@ -46,6 +47,7 @@ export default function Notifications() {
     return () => clearTimeout(timer);
   }, [tab, list.loading, unread]);
 
+  const writes = useNotificationWrites();
   const active: Tab = tab ?? "others";
   const today = wibDay(new Date());
   const rows = useMemo<Row[]>(() => {
@@ -70,7 +72,7 @@ export default function Notifications() {
     if (!item.read) {
       markRead([item.id]);
       // Badge sync is best-effort; navigation should not wait on it.
-      notifications.read(item.id).catch(() => undefined);
+      writes.read(item.id).catch(() => undefined);
     }
     const target = notificationTarget(item);
     if (target) router.push(target);
@@ -83,8 +85,8 @@ export default function Notifications() {
     const other = active === "payments" ? unread.others : unread.payments;
     setBusy(true);
     try {
-      if (other === 0) await notifications.readAll();
-      else await Promise.all(ids.map((id) => notifications.read(id)));
+      if (other === 0) await writes.readAll();
+      else await Promise.all(ids.map((id) => writes.read(id)));
       markRead(ids);
     } catch (error) {
       Alert.alert("Gagal menandai notifikasi", errorMessage(error));
@@ -158,7 +160,7 @@ function NotificationRow({ item, onPress }: { item: AppNotification; onPress: ()
         <AppText style={{ fontFamily: item.read ? fonts.medium : fonts.bold, fontSize: 14 }}>{item.title}</AppText>
         {item.body ? <AppText variant="caption" color={colors.muted}>{item.body}</AppText> : null}
       </View>
-      <AppText variant="caption" color={colors.muted}>{timeHM(item.createdAt)}</AppText>
+      <AppText variant="caption" color={colors.muted}>{timeWib(item.createdAt)}</AppText>
     </Pressable>
   );
 }

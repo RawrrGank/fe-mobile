@@ -2,6 +2,7 @@ import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletChip, SectionBand } from "@/components/pos/sales/controls";
 import { DEFAULT_SCHEDULE, dot, SettlementTimeline } from "@/components/settlements";
 import { AppText, Button, EmptyState, Notice, Screen, Segmented } from "@/components/ui";
@@ -38,7 +39,8 @@ export default function SettlementList() {
     ]);
     return { items, upcoming };
   }, [day, outletId]);
-  const { value, error, retry } = useApiQuery(["settlements", "day", outletId, day], load, { enabled: focused && scope !== "all" });
+  const { value, error, retry, refresh } = useApiQuery(["settlements", "day", outletId, day], load, { enabled: focused && scope !== "all" });
+  const pull = usePullRefresh(refresh);
   const { items, upcoming } = value ?? {};
   const dayItems = items ?? [];
   const paid = dayItems.filter((item) => item.status === "SUCCESS");
@@ -47,7 +49,7 @@ export default function SettlementList() {
   const isToday = day === "today";
 
   return (
-    <Screen title="Settlement" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 12 }}>
+    <Screen {...pull} title="Settlement" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 12 }}>
       <View style={{ flexDirection: "row" }}><OutletChip /></View>
       <Segmented<Day> value={day} onChange={setDay} label="Hari"
         options={[{ value: "today", label: "Hari ini" }, { value: "yesterday", label: "Kemarin" }]} />

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { dot } from "@/components/settlements";
 import { SettlementFlowIllustration } from "@/components/detail-illustrations";
 import { AppText, Button, EmptyState, Icon, Notice, Screen } from "@/components/ui";
@@ -30,7 +31,8 @@ export default function SettlementDetail() {
     const upcoming = item.status === "FAILED" && item.outlet ? await settlements.upcoming(item.outlet.id).catch(() => undefined) : undefined;
     return { item, upcoming };
   }, [id]);
-  const { value, error, retry } = useApiQuery(["settlements", "detail", id], load);
+  const { value, error, retry, refresh } = useApiQuery(["settlements", "detail", id], load);
+  const pull = usePullRefresh(refresh);
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/settlements"));
@@ -64,7 +66,7 @@ export default function SettlementDetail() {
   });
 
   return (
-    <Screen title="Detail settlement" back={back} background={colors.surface} headerBackground={band} contentStyle={{ padding: 0, gap: 0 }}>
+    <Screen {...pull} title="Detail settlement" back={back} background={colors.surface} headerBackground={band} contentStyle={{ padding: 0, gap: 0 }}>
       {/* Band: ilustrasi alur dana + nominal */}
       <View style={[styles.band, { backgroundColor: band }]}>
         <View style={{ alignItems: "center" }}><SettlementFlowIllustration width={artWidth} failed={failed} /></View>

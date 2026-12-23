@@ -21,10 +21,12 @@ Integrasi fase 2 mencakup Home, Onboarding, dan Register. Gunakan layar, kompone
 - **Multi-outlet (diputuskan 15 Des 2026, PRD v2.2 §3.15).** Multi-outlet kini masuk cakupan. Setiap outlet punya QRIS statis dan NMID sendiri, rekening pencairan yang dipilih dari rekening milik OWNER, dan kasir yang ditempatkan di outlet itu. Tambah, ubah, ganti rekening, serta nonaktif/aktifkan outlet wajib dikonfirmasi OTP email (OUT-07). Beranda, mutasi, grafik, laporan, transaksi POS, dan settlement punya pemilih outlet dengan pilihan "Semua outlet" (OUT-09). Login kasir memakai kode outlet + username + password (AUTH-08). Katalog dan stok tetap bersama untuk semua outlet (BC-51); keputusan stok direvisi di PRD v2.3, lihat butir berikut. Pemilih outlet prototipe dipakai di mode real mulai M10.
 - **Notifikasi suara.** Prototipe memuat `M.suara`; PRD belum menetapkan pengaturan suara. M8 menggunakan fixture demo untuk pengaturan suara dan filter outlet. Cakupan di luar demo mengikuti keputusan PM.
 - **Stok per outlet (diputuskan 21 Des 2026, PRD v2.3).** Katalog dan harga tetap per merchant, tetapi jumlah stok, stok menipis, dan riwayat stok per outlet (BC-51, PRD-10). Kasir boleh mencatat stok masuk di outletnya (POS-18). Transfer stok antaroutlet di luar cakupan. Diimplementasikan di M11.
+- **Katalog per outlet (diputuskan 21 Des 2026, PRD v2.4).** Kategori, produk, dan harga kini milik satu outlet, dengan salin katalog ganti-total dari outlet lain (PRD-11). Backend M11 sudah tersedia, dan dukungan mobile (pemilih outlet di Kategori dan Produk & Stok, salin katalog) sudah ada di kode. Mobile belum punya milestone tersendiri untuk ini.
+- **Paket produk (diputuskan 22 Des 2026, PRD v2.5, usulan default).** OWNER membuat paket berharga tetap dari ≥ 2 produk satuan outlet yang sama (PRD-12). Paket tidak punya stok sendiri: stoknya diturunkan dari stok komponen, dan penjualan memotong stok komponen (BC-54). Struk menampilkan paket dengan rinciannya, dan laporan menampilkan penjualan per paket serta per produk (BC-56). Direncanakan di M12.
 - **QRIS katalog.** Prototipe menempatkan pilihan katalog di alur pembuatan QR. PRD memisahkan Terima Pembayaran dengan nominal manual dari checkout POS yang mencatat order dan mereservasi stok. Gunakan layout katalog dan ringkasan prototipe untuk Mode Kasir.
 - **Fitur web dan sistem eksternal.** Dashboard web, impor CSV, unduhan QRIS siap cetak khusus web, backoffice, dan simulator pembayaran berada di luar pekerjaan slicing mobile. Keputusan verifikator, callback pembayaran, dan retry notifikasi diuji melalui dampaknya pada layar serta data mobile.
 
-[PRD v2.2](<PRD - wondr Merchant.md>) · [Handoff settlement & ONB-12/13](settlement-handoff.md) · [Handoff multi-outlet](multi-outlet-handoff.md) · [Prototipe HTML](<wondr merchant prototipe.html>)
+[PRD v2.5](<PRD - wondr Merchant.md>) · [Handoff settlement & ONB-12/13](settlement-handoff.md) · [Handoff multi-outlet](multi-outlet-handoff.md) · [Prototipe HTML](<wondr merchant prototipe.html>)
 
 ## 3. Arsitektur dan konvensi
 
@@ -51,6 +53,8 @@ Status 16 Des 2026 (M9 mobile): Adapter settlement, navigasi notifikasi `SETTLEM
 Status 15 Des 2026 (PRD v2.2): multi-outlet masuk cakupan. Backend mengerjakannya sebagai M9 backend; **kontrak OpenAPI terbit 16 Des 2026 dan backend dirilis ke production 17 Des 2026**, dan mobile mengerjakannya di M10. Rincian layar dan kontrak rencana ada di [handoff multi-outlet](multi-outlet-handoff.md).
 
 Status 21 Des 2026 (PRD v2.3): stok per outlet masuk cakupan. Backend mengerjakannya sebagai M10 backend (selesai di branch `feat/stock-per-outlet`, belum dirilis), dan implementasi mobile M11 sudah tersedia. Verifikasi end-to-end menunggu staging backend M10. Rincian layar dan kontrak ada di [handoff stok per outlet](stock-per-outlet-handoff.md).
+
+Status 22 Des 2026 (PRD v2.5): paket produk masuk cakupan. Backend mengerjakannya sebagai M12 backend (selesai dan teruji di branch `feat/bundle-produk`, belum di-merge maupun dirilis ke staging), dan mobile merencanakannya di M12. Rincian layar dan kontrak ada di [handoff paket produk](bundle-produk-handoff.md).
 
 ### M0 — Fondasi integrasi mobile `[Bersama]`
 
@@ -136,10 +140,17 @@ Status 21 Des 2026 (PRD v2.3): stok per outlet masuk cakupan. Backend mengerjaka
 - **Dependensi** Backend M10 (branch `feat/stock-per-outlet`, belum dirilis), M10 mobile (pemilih outlet dan penempatan kasir), M5–M6 (katalog, stok, dan checkout).
 - **Definisi selesai** Uji stok outlet A tidak berubah saat outlet B diubah; checkout di outlet tanpa stok ditolak walau outlet lain punya stok; pembatalan QRIS dan refund mengembalikan stok ke outlet order; kasir hanya bisa stok masuk di outletnya; riwayat menampilkan outlet. Mode mock menyimpan stok per outlet.
 
+### M12 — Paket produk `[C]`
+
+- **Tujuan** OWNER membuat dan mengelola paket produk, kasir menjualnya seperti produk biasa, dan laporan menampilkan penjualan paket tanpa titik buta (PRD v2.5).
+- **Komponen** Label dan filter jenis di daftar produk; form paket (jenis dipilih hanya saat tambah, pemilih komponen satuan aktif dari outlet yang sama dengan jumlahnya, minimal 2, HPP otomatis); detail paket dengan daftar komponen dan stok turunan tanpa aksi stok; kartu paket di grid mode Kasir; struk dan detail order berkelompok; bagian Penjualan Paket dan Rincian Produk di laporan; penanganan galat `PRODUCT_USED_IN_BUNDLE`, `PRODUCT_INACTIVE`, dan `CONFLICT` (PRD-02–04, PRD-06, PRD-12, POS-01, POS-02, POS-06, POS-08, BC-54–56). Rincian ada di [handoff paket produk](bundle-produk-handoff.md).
+- **Dependensi** Backend M12 (branch `feat/bundle-produk`, belum di-merge; perlu rebase ke backend `main` yang sudah memuat `outletIds`), katalog per outlet PRD v2.4 (sudah ada di mobile), M11 (stok per outlet), M5–M7 (katalog, checkout, laporan).
+- **Definisi selesai** Uji stok paket mengikuti stok komponen; jual paket memotong stok komponen di outlet order dan batal/refund mengembalikannya; paket + satuan yang melebihi stok ditolak dengan nama komponen; paket tidak bisa diberi stok masuk/koreksi; nonaktif/hapus komponen paket ditolak; struk menampilkan paket dengan rinciannya; order lama tidak berubah saat paket diubah. Mode mock memuat paket contoh dengan perilaku yang sama.
+
 ## 6. Pembagian tim dan pekerjaan paralel
 
 Usulan pembagian domain menempatkan identitas dan onboarding pada track A, pembayaran dan notifikasi pada B, serta POS pada C. Setelah M0, ketiga track dapat melakukan slicing dengan fixture secara paralel. Saat hanya ada dua developer, A dan B dapat digabung. Jumlah developer dan penanggung jawab aktual mengikuti tim.
 
 ## 7. Urutan eksekusi
 
-Mulai dengan regresi M0. Lanjutkan M1, M2, dan M4 dengan fixture yang sesuai. Hubungkan M3 setelah tujuan navigasi M2 tersedia. Untuk POS, kerjakan M4 → M5 → M6 → M7. Kerjakan M8 setelah M3 dan saat dependensi backend serta keputusan PM tersedia. Kerjakan M9 setelah layar settlement M8 serta M1 (pendaftaran dan onboarding). Kerjakan M10 setelah M9 dan setelah kontrak multi-outlet backend tersedia; login kasir dengan kode outlet dirilis bersamaan dengan backend. Kerjakan M11 setelah M10 dan rilis bersamaan dengan backend M10, karena arti `stockCurrent` berubah. Uji integrasi setiap milestone di staging saat dependensinya tersedia dan rekam gap di [catatan fase 2](phase-2-mobile-api.md).
+Mulai dengan regresi M0. Lanjutkan M1, M2, dan M4 dengan fixture yang sesuai. Hubungkan M3 setelah tujuan navigasi M2 tersedia. Untuk POS, kerjakan M4 → M5 → M6 → M7. Kerjakan M8 setelah M3 dan saat dependensi backend serta keputusan PM tersedia. Kerjakan M9 setelah layar settlement M8 serta M1 (pendaftaran dan onboarding). Kerjakan M10 setelah M9 dan setelah kontrak multi-outlet backend tersedia; login kasir dengan kode outlet dirilis bersamaan dengan backend. Kerjakan M11 setelah M10 dan rilis bersamaan dengan backend M10, karena arti `stockCurrent` berubah. Kerjakan M12 setelah backend M12 di-merge dan tersedia di staging; kontraknya aditif sehingga build lama tetap jalan. Uji integrasi setiap milestone di staging saat dependensinya tersedia dan rekam gap di [catatan fase 2](phase-2-mobile-api.md).

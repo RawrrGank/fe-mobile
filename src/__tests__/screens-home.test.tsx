@@ -1,0 +1,57 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import Home from "@/app/(main)/home";
+import { account } from "@/services/account";
+import { home } from "@/services/home";
+import { settlements } from "@/services/settlements";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
+
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useFocusEffect: jest.fn(),
+  useIsFocused: () => true,
+}));
+jest.mock("@/services/home", () => ({ home: { load: jest.fn() } }));
+jest.mock("@/services/account", () => ({ account: { revenue: jest.fn() } }));
+jest.mock("@/services/outlets", () => ({ outlets: { list: jest.fn(async () => []) } }));
+jest.mock("@/services/settlements", () => ({ settlements: { list: jest.fn(), upcoming: jest.fn() } }));
+jest.mock("@/services/http", () => ({ ...jest.requireActual("@/services/http"), useMock: true }));
+
+const load = home.load as jest.Mock;
+const revenue = account.revenue as jest.Mock;
+const list = settlements.list as jest.Mock;
+const upcoming = settlements.upcoming as jest.Mock;
+
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+
+async function setup() {
+  const { client, wrapper } = createQueryWrapper();
+  await render(<SafeAreaProvider initialMetrics={metrics}><Home /></SafeAreaProvider>, { wrapper });
+  return client;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  load.mockResolvedValue({ payments: [], unread: 0, posActive: false });
+  revenue.mockResolvedValue({ todayTotal: 150000, todayCount: 3, daily: [] });
+  list.mockResolvedValue({ data: [], meta: { total: 0 } });
+  upcoming.mockResolvedValue({ nextSettlementAt: "2026-12-23T10:00:00Z", pendingNet: 0, pendingCount: 0, pendingMdr: 0, scheduleWib: [] });
+});
+
+describe("Beranda: query settlement", () => {
+  it("tab Transaksi tidak memuat riwayat settlement dan tidak menimbulkan query galat", async () => {
+    const client = await setup();
+    await screen.findByText("Belum ada transaksi");
+    expect(list).not.toHaveBeenCalled();
+    expect(client.getQueryCache().getAll().filter((query) => query.state.status === "error")).toEqual([]);
+  });
+
+  it("membuka tab Settlement memuat riwayatnya", async () => {
+    await setup();
+    await screen.findByText("Belum ada transaksi");
+    await fireEvent.press(screen.getByText("Settlement"));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Belum ada settlement berhasil")).toBeTruthy();
+  });
+});

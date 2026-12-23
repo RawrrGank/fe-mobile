@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { orders, type OrderSummary } from "@/services/orders";
 import { SalesOrders } from "../sales-orders";
@@ -31,6 +32,7 @@ const setup = async (props: Partial<Parameters<typeof SalesOrders>[0]> = {}) => 
     <SafeAreaProvider initialMetrics={metrics}>
       <SalesOrders range={range} outletId={null} filter={{}} activeCount={0} onReset={onReset} {...props} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onReset };
 };

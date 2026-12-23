@@ -1,3 +1,4 @@
+import { queryClient } from "@/lib/query-client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { pos } from "@/services/pos";
@@ -14,7 +15,7 @@ const owner = { fullName: "Budi", email: "b@x.id" };
 beforeEach(async () => {
   await useSession.getState().logout();
   usePos.getState().reset();
-  useOutletStore.setState({ selectedOutletId: null, checkoutOutletId: null, revision: 0 });
+  useOutletStore.setState({ selectedOutletId: null, checkoutOutletId: null });
   status.mockReset();
 });
 
@@ -76,20 +77,20 @@ describe("outlet-store", () => {
     expect(useOutletStore.getState()).toMatchObject({ selectedOutletId: "o1", checkoutOutletId: "o2" });
   });
 
-  it("invalidate menaikkan revision", () => {
+  it("invalidate membatalkan query outlet di cache TanStack", () => {
+    const spy = jest.spyOn(queryClient, "invalidateQueries");
     useOutletStore.getState().invalidate();
-    useOutletStore.getState().invalidate();
-    expect(useOutletStore.getState().revision).toBe(2);
+    expect(spy).toHaveBeenCalledWith({ queryKey: ["outlets"] });
+    spy.mockRestore();
   });
 
-  it("reset mengosongkan pilihan tetapi tidak revision", () => {
+  it("reset mengosongkan pilihan outlet", () => {
     useOutletStore.getState().select("o1");
-    useOutletStore.getState().invalidate();
     useOutletStore.getState().reset();
-    expect(useOutletStore.getState()).toMatchObject({ selectedOutletId: null, checkoutOutletId: null, revision: 1 });
+    expect(useOutletStore.getState()).toMatchObject({ selectedOutletId: null, checkoutOutletId: null });
   });
 
-  it("persist hanya menyimpan pilihan outlet, bukan revision", async () => {
+  it("persist hanya menyimpan pilihan outlet", async () => {
     useOutletStore.getState().select("o9");
     useOutletStore.getState().invalidate();
     await new Promise((r) => setImmediate(r));

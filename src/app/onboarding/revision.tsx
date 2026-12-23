@@ -4,7 +4,7 @@ import { Alert, View } from "react-native";
 
 import { ApplicationDocuments, ApplicationFields, applicationPatch, draftValues, isApplicationField, PhotoCard, type ApplicationField } from "@/components/onboarding";
 import { AppText, Button, Checkbox, Notice, Screen, ScreenTitle } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
 import { dateLong, timeWib } from "@/lib/format";
 import { PHOTO_SLOTS } from "@/constants/onboarding";
@@ -22,7 +22,7 @@ export default function RevisionScreen() {
 }
 
 function LiveRevision() {
-  const { value: application, error, retry } = usePaymentRequest(loadApplication);
+  const { value: application, error, retry } = useApiQuery(["onboarding", "application"], loadApplication);
   if (application?.status === "NEED_REVISION") return <RevisionForm application={application} />;
 
   return <Screen back title="Revisi pengajuan">

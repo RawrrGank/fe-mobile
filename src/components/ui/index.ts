@@ -7,6 +7,7 @@ export { PasswordRules } from "./molecules/password-rules";
 export { SelectField } from "./organisms/select-field";
 export { PhonePrefix, TextField, type TextFieldProps } from "./molecules/text-field";
 export { Segmented } from "./molecules/segmented";
+export { SwipeToDelete } from "./molecules/swipe-to-delete";
 export { FlatRow } from "./molecules/flat-row";
 export { ScheduleStepper } from "./molecules/schedule-stepper";
 export { SummaryCard } from "./molecules/summary-card";

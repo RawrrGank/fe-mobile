@@ -57,7 +57,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [range, outletId, filter.status, filter.method, filter.cashierId, version],
   );
-  const list = usePagedList(load, (item: OrderSummary) => item.id);
+  const list = usePagedList(["sales-orders", range, outletId, filter.status, filter.method, filter.cashierId, version], load, (item: OrderSummary) => item.id);
   const [picked, setPicked] = useState<string | null>(null);
   // iPad shows the first order until one is tapped; a filter that drops the picked order falls back too.
   const selected = wide ? (list.items.some((item) => item.id === picked) ? picked : list.items[0]?.id ?? null) : null;

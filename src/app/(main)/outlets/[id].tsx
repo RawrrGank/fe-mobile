@@ -5,11 +5,10 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { MapMiniIllustration } from "@/components/detail-illustrations";
 import { AppText, Button, EmptyState, Icon, Screen, Segmented } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, timeWib } from "@/lib/format";
 import { outlets, type OutletHistory } from "@/services/outlets";
 import { useMerchantStatus } from "@/store/merchant-status-store";
-import { useOutletStore } from "@/store/outlet-store";
 import { colors, fonts, radius } from "@/theme";
 
 const fieldLabels: Record<string, string> = {
@@ -41,14 +40,10 @@ export default function OutletDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
   const focused = useIsFocused();
-  const revision = useOutletStore((state) => state.revision);
   const [tab, setTab] = useState<Tab>("ringkasan");
-  const load = useCallback(() => focused && revision === useOutletStore.getState().revision
-    ? outlets.detail(id) : Promise.resolve(undefined), [focused, id, revision]);
-  const { value: outlet, error, retry } = usePaymentRequest(load);
-  const loadLatest = useCallback(() => focused && revision === useOutletStore.getState().revision
-    ? outlets.history(id, 1) : Promise.resolve(undefined), [focused, id, revision]);
-  const { value: latest } = usePaymentRequest(loadLatest);
+  // `useOutletStore.invalidate()` (setelah ajuan perubahan) memuat ulang kedua query ini lewat awalan kunci "outlets".
+  const { value: outlet, error, retry } = useApiQuery(["outlets", "detail", id], () => outlets.detail(id), { enabled: focused });
+  const { value: latest } = useApiQuery(["outlets", "history", id, 1], () => outlets.history(id, 1), { enabled: focused });
   const edit = (action: string) => router.push({ pathname: "/outlets/form", params: { id, action } });
   const back = () => (router.canGoBack() ? router.back() : router.replace("/outlets"));
 
@@ -185,7 +180,7 @@ function ActionLink({ label, onPress }: { label: string; onPress?: () => void })
 
 function OutletHistoryList({ id }: { id: string }) {
   const load = useCallback((page: number) => outlets.history(id, page), [id]);
-  const { items, error, loading, retry, hasNext, loadMore } = usePagedList(load, (item) => item.id);
+  const { items, error, loading, retry, hasNext, loadMore } = usePagedList(["outlet-history", id], load, (item) => item.id);
   return <>
     {items.map((item) => (
       <View key={item.id} style={styles.history}>

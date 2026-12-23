@@ -3,8 +3,9 @@ import { useRef, useState } from "react";
 import { AppText, BottomSheet, Button, Notice, TextField } from "@/components/ui";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { onlyDigits } from "@/lib/format";
-import { pos, type Product, type StockChange } from "@/services/pos";
+import type { Product, StockChange } from "@/services/pos";
 import { colors } from "@/theme";
+import { useCatalogWrites } from "@/hooks/use-mutations";
 
 type Props = {
   product: Product;
@@ -20,6 +21,7 @@ export function StockChangeSheet({ product, outletName, type, onClose, onSaved }
   const [quantity, setQuantity] = useState(incoming ? "" : String(stock));
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const { changeStock } = useCatalogWrites();
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const delta = incoming ? Number(quantity) : Number(quantity) - stock;
@@ -37,7 +39,7 @@ export function StockChangeSheet({ product, outletName, type, onClose, onSaved }
     locked.current = true;
     setBusy(true);
     try {
-      const saved = await pos.changeStock(product.id, { type, quantity: delta, note: note.trim() || undefined });
+      const saved = await changeStock(product.id, { type, quantity: delta, note: note.trim() || undefined });
       onSaved(saved);
     } catch (failure) {
       const details = fieldErrors(failure);

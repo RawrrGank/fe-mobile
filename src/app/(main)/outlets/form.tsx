@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import { LocationPicker } from "@/components/onboarding";
 import { OutletOtp } from "@/components/outlets";
 import { AppText, Button, EmptyState, Icon, Notice, Screen, SelectField, TextField } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
 import { matchCity } from "@/lib/match-city";
 import { formatBusinessLocation, parseBusinessLocation } from "@/lib/validation";
@@ -72,7 +72,7 @@ export default function OutletFormRoute() {
     ]);
     return { outlet, cities, accounts, preflight };
   }, [id, mode]);
-  const { value, error, retry } = usePaymentRequest(load);
+  const { value, error, retry } = useApiQuery(["outlets", "form", id, mode], load);
   const [conflict, setConflict] = useState("");
   if (suspended) return <Screen title={titles[mode]} back><Notice tone="warn">{suspendedMessage}</Notice></Screen>;
   if (!value) return <Screen title={titles[mode]} back>

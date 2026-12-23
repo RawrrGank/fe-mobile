@@ -1,8 +1,8 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 
+import { appStorage } from "@/lib/persist-storage";
 import type { CartValidation, Discount } from "@/services/orders";
 
 export type CartItem = {
@@ -89,7 +89,7 @@ export const useCart = create<CartState>()(persist(immer((set, get) => ({
 })), {
   name: "pos-cart",
   version: 1,
-  storage: createJSONStorage(() => AsyncStorage),
+  storage: appStorage,
   partialize: ({ items, note, discount }) => ({ items, note, discount }),
 }));
 

@@ -1,10 +1,9 @@
 import { router } from "expo-router";
-import { useCallback } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { SectionBand } from "@/components/pos/sales/controls";
 import { AppText, Icon, type IconName } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { rupiah } from "@/lib/format";
 import type { SourceBreakdown } from "@/services/analytics";
 import { pos, type LowStock } from "@/services/pos";
@@ -89,8 +88,7 @@ export function AttentionRows({ low, showOutlet, outletId }: { low: LowStock[]; 
 
 /** Perlu perhatian for the Penjualan tab: current low stock (not per period); nothing when all is fine. */
 export function LowStockSection({ outletId, band }: { outletId: string | null; band?: boolean }) {
-  const load = useCallback(() => pos.lowStock(outletId ?? undefined), [outletId]);
-  const low = usePaymentRequest(load);
+  const low = useApiQuery(["low-stock", outletId ?? "all"], () => pos.lowStock(outletId ?? undefined));
   if (!low.error && !low.value?.length) return null;
   return (
     <>

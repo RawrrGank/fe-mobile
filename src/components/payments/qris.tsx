@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
@@ -11,7 +11,7 @@ import { useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
 import { exportQr, exportQrPdf } from "@/components/payments/export-qr";
 import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { rupiah } from "@/lib/format";
 import { simulateMockStaticPayment } from "@/mocks/payments";
 import { ApiError, useMock } from "@/services/http";
@@ -39,8 +39,7 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
-  const load = useCallback(() => staticId ? payments.staticQr(staticId) : Promise.resolve(undefined), [staticId]);
-  const staticQr = usePaymentRequest(load);
+  const staticQr = useApiQuery(["payments", "static-qr", staticId], () => payments.staticQr(staticId!), { enabled: !!staticId });
   const graphic = useQrGraphic(staticQr.value?.qrString);
   const qrFrame = useIPadQrFrame(280, 74);
 
@@ -136,7 +135,7 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const value = Number(amount);
-  const limitRequest = usePaymentRequest(payments.limits);
+  const limitRequest = useApiQuery(["payments", "limits"], payments.limits, { staleTime: 60_000 });
   const { min, max } = limitRequest.value ?? DEFAULT_QRIS_LIMITS;
   const overLimit = value > max;
   const invalid = value < min || overLimit;

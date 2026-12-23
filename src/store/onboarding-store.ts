@@ -1,5 +1,8 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { immer } from "zustand/middleware/immer";
 
+import { createSecureStorage } from "@/lib/secure-storage";
 import { resetMockApplication } from "@/mocks/onboarding";
 import type { Application } from "@/services/onboarding";
 import { useMock } from "@/services/http";
@@ -81,14 +84,32 @@ const initial = {
   returnToReview: false,
 };
 
-export const useOnboarding = create<OnboardingState>((set) => ({
+/**
+ * Draf pendaftaran berisi data identitas (NIK, telepon, email), jadi disimpan di SecureStore, bukan AsyncStorage.
+ * Foto, status, dan data dari server tidak disimpan; logout menghapusnya lewat `clearSecureData()`.
+ */
+export const useOnboarding = create<OnboardingState>()(persist(immer((set) => ({
   ...initial,
   set: (p) => set(p),
   reset: (draft) => {
     if (useMock && !draft) resetMockApplication();
     set({ ...initial, application: draft ?? null });
   },
+})), {
+  name: "onboarding-draft",
+  version: 1,
+  storage: createSecureStorage("onboarding-draft"),
+  partialize: ({
+    accountNumber, holderNameMasked, phone, ktp, email, submissionType, businessScale,
+    businessInfo, useKtpAddress, address, ownerDetails, documentNumbers,
+  }) => ({
+    accountNumber, holderNameMasked, phone, ktp, email, submissionType, businessScale,
+    businessInfo, useKtpAddress, address, ownerDetails, documentNumbers,
+  }),
 }));
+
+/** Kosongkan draf di memori (dan versi tersimpan lewat persist) tanpa menyentuh mock aplikasi. Dipakai saat logout. */
+export const clearOnboardingDraft = () => useOnboarding.setState({ ...initial });
 
 /** Category picked on /onboarding/category, read by step 7. */
 type CategoryChoice = { code: string; mcc: string; name: string };

@@ -169,6 +169,8 @@ describe("PosHomeContent", () => {
     expect(screen.getByText("Misalnya Kopi, Makanan")).toBeTruthy();
     expect(screen.getByText("Lewati jika berjualan sendiri")).toBeTruthy();
     expect(screen.queryByText(/Perlu perhatian/)).toBeNull();
+    // Pembaca layar mendapat label + keterangan sebagai satu kalimat.
+    expect(screen.getByRole("button", { name: "Buat kategori. Misalnya Kopi, Makanan" })).toBeTruthy();
     await fireEvent.press(screen.getByText("Buat kategori"));
     expect(push).toHaveBeenCalledWith("/pos/categories");
     await fireEvent.press(screen.getByText("Tambah produk pertama"));

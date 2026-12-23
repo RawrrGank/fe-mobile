@@ -27,3 +27,26 @@ describe("notifikasi settlement", () => {
     });
   });
 });
+
+describe("persist preferensi suara dan draf QR", () => {
+  const { usePaymentVoice } = require("@/store/payment-voice-store");
+  const { useActiveQr } = require("@/store/active-qr-store");
+  const { useSession } = require("@/store/session-store");
+
+  it("menyimpan preferensi suara dan hanya draf nominal dari QR aktif", async () => {
+    usePaymentVoice.setState({ enabled: true, outletId: "o9" });
+    useActiveQr.getState().setDraft({ amount: "25000" });
+    useActiveQr.getState().add({ paymentId: "p1", outlet: null, amount: 1, qrString: "x", validityPeriod: "2026-12-23T10:00:00Z" });
+    expect(JSON.parse((await AsyncStorage.getItem("payment-voice-preferences"))!).state).toMatchObject({ enabled: true, outletId: "o9" });
+    const saved = JSON.parse((await AsyncStorage.getItem("active-qr-draft"))!).state;
+    expect(saved).toEqual({ draft: { amount: "25000", note: "" } });
+  });
+
+  it("logout mengembalikan preferensi suara ke bawaan", async () => {
+    await useSession.getState().login({ fullName: "A", email: "a@b.c" });
+    usePaymentVoice.setState({ enabled: true });
+    await useSession.getState().logout();
+    expect(usePaymentVoice.getState()).toEqual({ enabled: false, banner: true, speakAmount: true, outletId: "all" });
+    expect(useActiveQr.getState().draft).toEqual({ amount: "", note: "" });
+  });
+});

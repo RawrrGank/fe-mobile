@@ -1,12 +1,12 @@
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Alert, View } from "react-native";
 
 import { CopyRow, MenuSection, ProfileHead, SuspendedRow } from "@/components/account";
 import { AppText, Button, FlatRow, Screen, Segmented } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { useOutlets } from "@/hooks/use-outlets";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { account } from "@/services/account";
 import { auth } from "@/services/auth";
 import { usePos } from "@/store/pos-store";
@@ -24,10 +24,9 @@ export default function Account() {
   const posActive = usePos((s) => s.active);
   const logout = useLogout();
   const [tab, setTab] = useState<Tab>("profile");
-  const loadMe = useCallback(() => withSession((token) => auth.me(token)), []);
-  const me = usePaymentRequest(loadMe);
+  const me = useApiQuery(["account", "me"], () => withSession((token) => auth.me(token)));
   const { value: outlets } = useOutlets();
-  const merchant = usePaymentRequest(account.merchant);
+  const merchant = useApiQuery(["account", "merchant"], account.merchant);
   const name = me.value?.name ?? user?.fullName ?? "";
   const email = me.value?.email ?? user?.email ?? undefined;
   const business = merchant.value?.businessName;

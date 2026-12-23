@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import SettlementList from "@/app/(main)/settlements/index";
 import { settlements, settlementsForDay } from "@/services/settlements";
@@ -18,7 +19,7 @@ jest.mock("@/services/settlements", () => ({
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
-const renderScreen = () => render(<SafeAreaProvider initialMetrics={metrics}><SettlementList /></SafeAreaProvider>);
+const renderScreen = () => render(<SafeAreaProvider initialMetrics={metrics}><SettlementList /></SafeAreaProvider>, { wrapper: createQueryWrapper().wrapper });
 
 const forDay = settlementsForDay as jest.Mock;
 const upcoming = settlements.upcoming as jest.Mock;

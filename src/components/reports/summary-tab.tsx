@@ -1,9 +1,9 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { SectionBand } from "@/components/pos/sales/controls";
 import { AppText, Button, EmptyState, SummaryCard } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { rupiah } from "@/lib/format";
 import type { DailyRevenue } from "@/services/account";
 import { analytics, type BusyHours } from "@/services/analytics";
@@ -39,21 +39,14 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
   const [compare, setCompare] = useState(false);
   const current = view.key === key ? view : { key, mode: null, pick: null };
 
-  const loadRevenue = useCallback(() => analytics.revenue(range, outletId), [range, outletId]);
   // Comparisons and POS extras are optional: a failure only hides them.
-  const loadPrevious = useCallback(async () => (previous ? analytics.revenue(previous, outletId).catch(() => null) : null), [previous, outletId]);
-  const loadSources = useCallback(() => analytics.bySource(range, outletId), [range, outletId]);
-  const loadHours = useCallback(() => analytics.busyHours(range, outletId), [range, outletId]);
-  const loadPrevHours = useCallback(async () => (previous ? analytics.busyHours(previous, outletId).catch(() => null) : null), [previous, outletId]);
-  const loadSales = useCallback(async () => (posActive ? reports.sales(range.dateFrom, range.dateTo, outletId).catch(() => null) : null), [posActive, range, outletId]);
-  const loadStock = useCallback(async () => (posActive ? pos.lowStock(outletId ?? undefined).catch(() => []) : []), [posActive, outletId]);
-  const revenue = usePaymentRequest(loadRevenue);
-  const prior = usePaymentRequest(loadPrevious);
-  const sources = usePaymentRequest(loadSources);
-  const hours = usePaymentRequest(loadHours);
-  const priorHours = usePaymentRequest(loadPrevHours);
-  const sales = usePaymentRequest(loadSales);
-  const stock = usePaymentRequest(loadStock);
+  const revenue = useApiQuery(["reports", "revenue", range, outletId], () => analytics.revenue(range, outletId));
+  const prior = useApiQuery(["reports", "revenue-prior", previous, outletId], async () => (previous ? analytics.revenue(previous, outletId).catch(() => null) : null));
+  const sources = useApiQuery(["reports", "sources", range, outletId], () => analytics.bySource(range, outletId));
+  const hours = useApiQuery(["reports", "hours", range, outletId], () => analytics.busyHours(range, outletId));
+  const priorHours = useApiQuery(["reports", "hours-prior", previous, outletId], async () => (previous ? analytics.busyHours(previous, outletId).catch(() => null) : null));
+  const sales = useApiQuery(["reports", "sales", posActive, range, outletId], async () => (posActive ? reports.sales(range.dateFrom, range.dateTo, outletId).catch(() => null) : null));
+  const stock = useApiQuery(["low-stock", posActive, outletId ?? "all"], async () => (posActive ? pos.lowStock(outletId ?? undefined).catch(() => []) : []));
 
   if (revenue.error) return <EmptyState icon="alert" title="Uang masuk gagal dimuat" subtitle={revenue.error} action={<Button title="Coba lagi" onPress={revenue.retry} />} />;
   if (!revenue.value) return <ActivityIndicator color={colors.tealDark} style={{ marginTop: 32 }} accessibilityLabel="Memuat uang masuk" />;

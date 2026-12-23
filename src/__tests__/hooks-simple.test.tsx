@@ -34,6 +34,29 @@ describe("useCountdown", () => {
     spy.mockRestore();
   });
 
+  it("target yang baru muncul setelah lama menganggur dihitung dari jam saat ini, bukan jam lama", async () => {
+    const { result, rerender } = await renderHook(({ t }: { t: string | null }) => useCountdown(t), {
+      initialProps: { t: null as string | null },
+    });
+    await act(async () => { jest.advanceTimersByTime(30_000); });
+    await rerender({ t: new Date(Date.now() + 60_000).toISOString() });
+    await act(async () => { jest.advanceTimersByTime(0); });
+    expect(result.current).toBe(60);
+  });
+
+  it("unmount menghentikan semua timer", async () => {
+    const setSpy = jest.spyOn(global, "setInterval");
+    const clearSpy = jest.spyOn(global, "clearInterval");
+    const { unmount } = await renderHook(() => useCountdown(new Date(Date.now() + 5000).toISOString()));
+    const ids = setSpy.mock.calls.map((call, i) => (call[1] === 1000 ? setSpy.mock.results[i].value : undefined)).filter(Boolean);
+    expect(ids).toHaveLength(1);
+    expect(clearSpy).not.toHaveBeenCalledWith(ids[0]);
+    await unmount();
+    expect(clearSpy).toHaveBeenCalledWith(ids[0]);
+    setSpy.mockRestore();
+    clearSpy.mockRestore();
+  });
+
   it("0 bila target kosong", async () => {
     const { result } = await renderHook(() => useCountdown(null));
     expect(result.current).toBe(0);

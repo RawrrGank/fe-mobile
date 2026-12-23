@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Icon, Stepper, TextField } from "@/components/ui";
+import { AppText, Icon, Stepper, SwipeToDelete, TextField } from "@/components/ui";
 import { rupiah } from "@/lib/format";
 import { NOTE_MAX_LENGTH } from "@/services/note-templates";
 import { itemNotesEnabled } from "@/services/orders";
@@ -30,7 +30,8 @@ export function CartLines({ noteOutletId }: { noteOutletId?: string }) {
       {items.map((item) => {
         const expanded = editable && open === item.productId;
         return (
-          <View key={item.productId} style={styles.line}>
+          <SwipeToDelete key={item.productId} label={`Hapus ${item.name}`} onDelete={() => remove(item.productId)}>
+          <View style={styles.line}>
             <View style={styles.row}>
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="bodyStrong" numberOfLines={2}>{item.name}</AppText>
@@ -73,6 +74,7 @@ export function CartLines({ noteOutletId }: { noteOutletId?: string }) {
               </View>
             ) : null}
           </View>
+          </SwipeToDelete>
         );
       })}
     </View>
@@ -80,6 +82,6 @@ export function CartLines({ noteOutletId }: { noteOutletId?: string }) {
 }
 
 const styles = StyleSheet.create({
-  line: { gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  line: { backgroundColor: colors.white, gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
   row: { flexDirection: "row", gap: 12 },
 });

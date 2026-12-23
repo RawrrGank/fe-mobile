@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { pos, type LowStock } from "@/services/pos";
 import { AttentionRows, InsightList, LowStockSection, SectionTitle, SourceBar, TextLink, openLowStock, stockInsight } from "../insights";
@@ -7,7 +8,7 @@ import { AttentionRows, InsightList, LowStockSection, SectionTitle, SourceBar, T
 jest.mock("@/services/pos", () => ({ pos: { lowStock: jest.fn() } }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
-const wrap = (node: React.ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{node}</SafeAreaProvider>);
+const wrap = (node: React.ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{node}</SafeAreaProvider>, { wrapper: createQueryWrapper().wrapper });
 const lowStock = pos.lowStock as jest.Mock;
 const push = router.push as jest.Mock;
 const item = (id: string, stockCurrent: number, outlet = "Kota"): LowStock => ({ productId: id, name: `Produk ${id}`, stockCurrent, outlet: { id: `o-${outlet}`, name: outlet, code: "OTL" } });

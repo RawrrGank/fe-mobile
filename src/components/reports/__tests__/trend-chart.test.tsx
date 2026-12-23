@@ -25,6 +25,12 @@ describe("TrendChart", () => {
     expect(screen.queryByText("Uang masuk per hari")).toBeNull();
   });
 
+  it("indeks terpilih di luar rentang setelah bar menyusut tidak crash", async () => {
+    await setup({ picked: 5 });
+    expect(screen.queryByText("Uang masuk per hari")).toBeNull();
+    expect(screen.queryByText("Hari ke-3")).toBeNull();
+  });
+
   it("judul mengikuti mode dan readout menampilkan bar terpilih", async () => {
     await setup();
     expect(screen.getByText("Uang masuk per hari")).toBeTruthy();

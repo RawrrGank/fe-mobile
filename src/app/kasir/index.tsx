@@ -12,7 +12,7 @@ import { OrderRow } from "@/components/pos/order-row";
 import { OrderDateFilter, ProductCover, type OrderDateFilterValue } from "@/components/pos";
 import { AppText, BottomSheet, Button, Chip, ChipRow, EmptyState, FlatRow, Icon, Logo, PagedFooter, QrisFab, Segmented, SheetOption, SummaryCard } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { wibRange } from "@/lib/date-range";
 import { firstName, rupiah } from "@/lib/format";
@@ -147,7 +147,6 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [categories, setCategories] = useState<Category[]>([]);
-  const [version, setVersion] = useState(0);
   const seen = useRef(false);
   const items = useCart((s) => s.items);
   const add = useCart((s) => s.add);
@@ -159,21 +158,21 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
     return () => clearTimeout(timer);
   }, [term]);
 
-  useFocusEffect(useCallback(() => {
-    let alive = true;
-    pos.categories(outletId).then((list) => alive && setCategories(list)).catch(() => undefined);
-    // Stock changes after each checkout; refresh the grid when coming back.
-    if (seen.current) setVersion((n) => n + 1);
-    seen.current = true;
-    return () => { alive = false; };
-  }, [outletId]));
-
   const load = useCallback(
     (page: number) => pos.products({ page, size: 60, active: true, search, outletId, categoryId: categoryId === "all" ? undefined : categoryId }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [search, categoryId, outletId, version],
+    [search, categoryId, outletId],
   );
-  const list = usePagedList(load, (item: Product) => item.id);
+  const list = usePagedList(["kasir-products", outletId, search, categoryId], load, (item: Product) => item.id);
+  const refreshProducts = list.refresh;
+
+  useFocusEffect(useCallback(() => {
+    let alive = true;
+    pos.categories(outletId).then((categoryList) => alive && setCategories(categoryList)).catch(() => undefined);
+    // Stock changes after each checkout; refresh the grid when coming back.
+    if (seen.current) refreshProducts();
+    seen.current = true;
+    return () => { alive = false; };
+  }, [outletId, refreshProducts]));
   const gridWidth = tablet ? width * 0.62 : width;
   const columns = Math.max(2, Math.floor((gridWidth - 32) / 170));
   const inCart = (id: string) => items.find((item) => item.productId === id)?.quantity ?? 0;
@@ -310,7 +309,6 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
 }) {
   const { date: dateFilter, status } = filters;
   const [statusSheet, setStatusSheet] = useState(false);
-  const [version, setVersion] = useState(0);
   const seen = useRef(false);
 
   const load = useCallback(
@@ -318,20 +316,19 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
       const dates = typeof dateFilter !== "string" ? dateFilter : dateFilter === "all" ? {} : wibRange(dateFilter);
       return orders.list({ outletId, page, ...dates, status: status === "all" ? undefined : status });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dateFilter, status, version, outletId],
+    [dateFilter, status, outletId],
   );
-  const list = usePagedList(load, (item: OrderSummary) => item.id);
-  const loadSummary = useCallback(() => kasirSummary(!showCashier, outletId), [showCashier, outletId]);
-  const { retry: refreshSummary, value: summary, error: summaryError } = usePaymentRequest(loadSummary);
+  const list = usePagedList(["kasir-orders", outletId, dateFilter, status], load, (item: OrderSummary) => item.id);
+  const refreshOrders = list.refresh;
+  const { retry: refreshSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(!showCashier, outletId));
 
   useFocusEffect(useCallback(() => {
     if (seen.current) {
-      setVersion((n) => n + 1);
+      refreshOrders();
       refreshSummary();
     }
     seen.current = true;
-  }, [refreshSummary]));
+  }, [refreshSummary, refreshOrders]));
 
   function refresh() {
     list.refresh();

@@ -1,7 +1,7 @@
 import { mockUnreadCount, pushMockNotification } from "@/mocks/notifications";
 import { ApiError, useMock } from "@/services/http";
 import { notifications, notificationTarget, notificationTypes, NOTIFICATION_PAGE_SIZE, type AppNotification } from "@/services/notifications";
-import { useOutletStore } from "@/store/outlet-store";
+import { queryClient } from "@/lib/query-client";
 
 /**
  * Catatan: `mockNotifications.list` (dan `read` untuk notifikasi settlement) memakai `import()` dinamis
@@ -78,11 +78,12 @@ describe("notificationTarget", () => {
   });
 
   it("OUTLET_CHANGED: membatalkan cache outlet lalu membuka detail atau daftar outlet", () => {
-    const before = useOutletStore.getState().revision;
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
     expect(target({ type: "OUTLET_CHANGED", link: "/outlets/o2" })).toEqual({ pathname: "/outlets/[id]", params: { id: "o2" } });
     expect(target({ type: "OUTLET_CHANGED" })).toBe("/outlets");
     expect(target({ type: "OUTLET_CHANGED", link: "/outlets/a/b" })).toBe("/outlets");
-    expect(useOutletStore.getState().revision).toBe(before + 3);
+    expect(invalidate).toHaveBeenCalledTimes(3);
+    invalidate.mockRestore();
   });
 
   it("LOW_STOCK: membuka produk dengan outlet; outlet tidak valid dibuang; selain itu daftar produk", () => {

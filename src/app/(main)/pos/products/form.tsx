@@ -6,7 +6,8 @@ import { OutletSelect } from "@/components/outlets";
 import { pickProductPhoto, ProductOutletSheet, ProductPhotos } from "@/components/pos";
 import { BundleComponentsForm } from "@/components/pos/bundle-components-form";
 import { AppText, Button, Checkbox, ErrorView, LoadingView, Notice, Screen, SelectField, TextField } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
+import { useCatalogWrites } from "@/hooks/use-mutations";
 import { useOutlets } from "@/hooks/use-outlets";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
@@ -64,6 +65,7 @@ export default function ProductForm() {
   const bundle = form.productType === "BUNDLE";
   const [loadError, setLoadError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const writes = useCatalogWrites();
   const [busy, setBusy] = useState(false);
   const [pickingPhoto, setPickingPhoto] = useState(false);
   const [savedImages, setSavedImages] = useState<ProductImage[]>([]);
@@ -84,8 +86,8 @@ export default function ProductForm() {
   const needsOutlet = !editing && !createdId;
   const photoOnly = !!createdProduct && additionalOutletIds.length > 0;
   const catalogueOutletId = needsOutlet ? newOutlet?.id : productOutlet ?? primary?.id;
-  const loadCategories = useCallback(() => catalogueOutletId ? pos.categories(catalogueOutletId) : Promise.resolve([]), [catalogueOutletId]);
-  const { value: categories, error: categoryError, retry: retryCategories } = usePaymentRequest(loadCategories);
+  const { value: categories, error: categoryError, retry: retryCategories } = useApiQuery(["pos", "categories", catalogueOutletId],
+    () => catalogueOutletId ? pos.categories(catalogueOutletId) : Promise.resolve([]));
   useFocusEffect(useCallback(() => { retryCategories(); }, [retryCategories]));
   const categoryId = form.categoryId || (needsOutlet ? categories?.[0]?.id : undefined) || "";
   const [photoError, setPhotoError] = useState("");
@@ -179,7 +181,7 @@ export default function ProductForm() {
     setBusy(true);
     setPhotoError("");
     try {
-      const saved = photoOnly ? createdProduct : productId ? await pos.updateProduct(productId, input) : await pos.createProduct({
+      const saved = photoOnly ? createdProduct : productId ? await writes.updateProduct(productId, input) : await writes.createProduct({
         ...input,
         ...(bundle ? { productType: "BUNDLE", outletId: catalogueOutletId } : additionalOutletIds.length
           ? { outletIds: [catalogueOutletId, ...additionalOutletIds] }
@@ -196,7 +198,7 @@ export default function ProductForm() {
       try {
         for (const imageId of removedImageIds) {
           try {
-            await pos.deleteImage(saved.id, imageId);
+            await writes.deleteImage(saved.id, imageId);
           } catch (error) {
             if (!(error instanceof ApiError) || error.status !== 404) throw error;
           }
@@ -204,7 +206,7 @@ export default function ProductForm() {
           setSavedImages((current) => current.filter((image) => image.id !== imageId));
         }
         for (const pending of pendingPhotos) {
-          const image = await pos.uploadImage(saved.id, pending.photo);
+          const image = await writes.uploadImage(saved.id, pending.photo);
           setPendingPhotos((current) => current.filter((item) => item.id !== pending.id));
           setSavedImages((current) => [...current, image]);
         }

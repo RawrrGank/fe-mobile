@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { orders, type Order } from "@/services/orders";
 import { OrderPanel } from "../order-panel";
 
@@ -14,7 +15,7 @@ const order = (over: Partial<Order> = {}): Order => ({
 
 const setup = async (orderId: string | null) => {
   const onOpen = jest.fn();
-  await render(<OrderPanel orderId={orderId} onOpen={onOpen} />);
+  await render(<OrderPanel orderId={orderId} onOpen={onOpen} />, { wrapper: createQueryWrapper().wrapper });
   return { onOpen };
 };
 

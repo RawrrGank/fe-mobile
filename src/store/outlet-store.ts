@@ -1,11 +1,12 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+
+import { appStorage } from "@/lib/persist-storage";
+import { queryClient, queryKeys } from "@/lib/query-client";
 
 type OutletState = {
   selectedOutletId: string | null;
   checkoutOutletId: string | null;
-  revision: number;
   select: (id: string | null) => void;
   selectCheckout: (id: string | null) => void;
   invalidate: () => void;
@@ -16,14 +17,14 @@ type OutletState = {
 export const useOutletStore = create<OutletState>()(persist((set) => ({
   selectedOutletId: null,
   checkoutOutletId: null,
-  revision: 0,
   select: (selectedOutletId) => set({ selectedOutletId }),
   selectCheckout: (checkoutOutletId) => set({ checkoutOutletId }),
-  invalidate: () => set(({ revision }) => ({ revision: revision + 1 })),
+  /** Data outlet berubah (ajuan, kasir, nonaktif): semua query "outlets" di cache dimuat ulang. */
+  invalidate: () => { void queryClient.invalidateQueries({ queryKey: queryKeys.outletsAll }); },
   reset: () => set({ selectedOutletId: null, checkoutOutletId: null }),
 }), {
   name: "outlet-selection",
   version: 1,
-  storage: createJSONStorage(() => AsyncStorage),
+  storage: appStorage,
   partialize: ({ selectedOutletId, checkoutOutletId }) => ({ selectedOutletId, checkoutOutletId }),
 }));

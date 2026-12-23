@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { pos, type StockMove } from "@/services/pos";
 import { StockHistory } from "../stock-history";
@@ -21,6 +22,7 @@ const setup = async (props: Partial<Parameters<typeof StockHistory>[0]> = {}) =>
     <SafeAreaProvider initialMetrics={metrics}>
       <StockHistory productId="p1" version={0} {...props} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
 };
 

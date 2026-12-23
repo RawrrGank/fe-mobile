@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { analytics } from "@/services/analytics";
 import { reports } from "@/services/reports";
@@ -27,6 +28,7 @@ const setup = (props: { posActive?: boolean; onOpenSales?: () => void } = {}) =>
     <SafeAreaProvider initialMetrics={metrics}>
       <SummaryTab ranges={ranges} outletId={null} posActive={props.posActive ?? false} wide={false} onOpenSales={props.onOpenSales ?? (() => undefined)} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
 
 describe("SummaryTab", () => {

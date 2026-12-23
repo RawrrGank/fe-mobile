@@ -8,7 +8,8 @@ import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
 import { Receipt, receiptHtml, receiptText } from "@/components/pos/receipt";
 import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useOrderWrites } from "@/hooks/use-mutations";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { outlets } from "@/services/outlets";
 import { errorMessage } from "@/lib/errors";
 import { dateTime, rupiah, wibDay } from "@/lib/format";
@@ -42,9 +43,8 @@ export default function OrderDetail() {
   const [order, setOrder] = useState<Order>();
   const canManageOrder = !suspended && (owner || (!!order?.outlet && order.outlet.id === cashierOutletId));
   const receiptOutletId = order?.outlet?.id;
-  const loadOutlet = useCallback(() => owner && receiptOutletId && !order?.outletAddress
-    ? outlets.detail(receiptOutletId) : Promise.resolve(undefined), [owner, order?.outletAddress, receiptOutletId]);
-  const { value: receiptOutlet } = usePaymentRequest(loadOutlet);
+  const { value: receiptOutlet } = useApiQuery(["outlets", "detail", receiptOutletId], () => outlets.detail(receiptOutletId!),
+    { enabled: owner && !!receiptOutletId && !order?.outletAddress });
   const [error, setError] = useState("");
   const [merchantName, setMerchantName] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -56,6 +56,8 @@ export default function OrderDetail() {
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
   const locked = useRef(false);
+  const writes = useOrderWrites();
+  const { reopen } = writes;
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -63,12 +65,12 @@ export default function OrderDetail() {
       const detail = await orders.detail(id);
       // POS-17: order PENDING dibuka ulang untuk mendapatkan QR dan sisa masa berlakunya.
       const canReopen = !suspended && (owner || (!!detail.outlet && detail.outlet.id === cashierOutletId));
-      setOrder(canReopen && detail.status === "PENDING" && !detail.payment?.qrString ? await orders.reopen(id) : detail);
+      setOrder(canReopen && detail.status === "PENDING" && !detail.payment?.qrString ? await reopen(id) : detail);
       setError("");
     } catch (failure) {
       setError(errorMessage(failure));
     }
-  }, [id, owner, suspended, cashierOutletId]);
+  }, [id, owner, suspended, cashierOutletId, reopen]);
 
   useEffect(() => {
     const timer = setTimeout(() => void load(), 0);
@@ -140,13 +142,13 @@ export default function OrderDetail() {
   const cancel = () =>
     Alert.alert("Batalkan order?", "QR tidak bisa dibayar lagi dan stok yang direservasi dilepas.", [
       { text: "Kembali", style: "cancel" },
-      { text: "Batalkan", style: "destructive", onPress: () => void run(async () => setOrder(await orders.cancel(id)), "Gagal membatalkan") },
+      { text: "Batalkan", style: "destructive", onPress: () => void run(async () => setOrder(await writes.cancel(id)), "Gagal membatalkan") },
     ]);
 
   const refund = () => {
     if (!reason.trim()) return setReasonError("Alasan refund wajib diisi");
     void run(async () => {
-      setOrder(await orders.refund(id, reason.trim()));
+      setOrder(await writes.refund(id, reason.trim()));
       setRefundOpen(false);
     }, "Refund ditolak");
   };

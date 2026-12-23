@@ -1,9 +1,8 @@
-import { useCallback } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { AppText, Button, EmptyState } from "@/components/ui";
 import { ReceiptComponents } from "@/components/pos/receipt";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { dateTime, rupiah } from "@/lib/format";
 import { methodLabel, orders, orderStatusLabel } from "@/services/orders";
 import { colors, fonts } from "@/theme";
@@ -15,8 +14,7 @@ import { ORDER_STATUS_COLOR } from "../order-row";
  * detail penuh lewat "Buka detail".
  */
 export function OrderPanel({ orderId, onOpen }: { orderId: string | null; onOpen: (id: string) => void }) {
-  const load = useCallback(() => (orderId ? orders.detail(orderId) : Promise.resolve(null)), [orderId]);
-  const { value: order, error, retry } = usePaymentRequest(load);
+  const { value: order, error, retry } = useApiQuery(["orders", "detail", orderId], () => (orderId ? orders.detail(orderId) : Promise.resolve(null)));
 
   if (!orderId) {
     return <EmptyState icon="receipt" title="Pilih transaksi" subtitle="Detail order tampil di sini." />;

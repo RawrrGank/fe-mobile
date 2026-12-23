@@ -7,6 +7,7 @@ import { pickProductPhoto, ProductPhotos, StockChangeSheet, StockHistory } from 
 import {
   AppText, Badge, Button, Card, ErrorView, Icon, InfoRow, LoadingView, Screen,
 } from "@/components/ui";
+import { useCatalogWrites } from "@/hooks/use-mutations";
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { errorMessage } from "@/lib/errors";
 import { rupiah } from "@/lib/format";
@@ -28,6 +29,7 @@ export default function ProductDetail() {
   const [sheet, setSheet] = useState<StockSheet>(null);
   const request = useRef(0);
   const [historyVersion, setHistoryVersion] = useState(0);
+  const writes = useCatalogWrites();
   const locked = useRef(false);
   // "+ Stok" from Beranda POS (Part 4 B) opens the Stok masuk sheet once the product is loaded.
   const autoOpened = useRef(false);
@@ -92,7 +94,7 @@ export default function ProductDetail() {
 
   const toggleActive = () =>
     run(async () => {
-      const { active } = await pos.setProductStatus(id, !product.active);
+      const { active } = await writes.setProductStatus(id, !product.active);
       setProduct((current) => current && { ...current, active });
     }, "Gagal mengubah status");
 
@@ -103,7 +105,7 @@ export default function ProductDetail() {
         text: "Hapus",
         style: "destructive",
         onPress: () => void run(async () => {
-          await pos.deleteProduct(id);
+          await writes.deleteProduct(id);
           router.replace("/pos/products");
         }, "Tidak bisa menghapus"),
       },
@@ -114,14 +116,14 @@ export default function ProductDetail() {
     return run(async () => {
       const photo = await pickProductPhoto();
       if (!photo) return;
-      const image = await pos.uploadImage(id, photo);
+      const image = await writes.uploadImage(id, photo);
       setProduct((current) => current && { ...current, images: [...(current.images ?? []), image] });
     }, "Gagal mengunggah foto");
   };
 
   const removePhoto = (imageId: string) =>
     run(async () => {
-      await pos.deleteImage(id, imageId);
+      await writes.deleteImage(id, imageId);
       setProduct((current) => current && { ...current, images: current.images?.filter((image) => image.id !== imageId) });
     }, "Gagal menghapus foto");
 

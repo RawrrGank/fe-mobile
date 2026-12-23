@@ -30,7 +30,7 @@ export default function Notifications() {
   const [tab, setTab] = useState<Tab | undefined>(requested);
   const [busy, setBusy] = useState(false);
   const load = useCallback((page: number) => notifications.list({ page }), []);
-  const list = usePagedList(load, (item: AppNotification) => item.id);
+  const list = usePagedList(["notifications"], load, (item: AppNotification) => item.id);
 
   // Counts cover the pages loaded so far (the API has no per-type unread total).
   const unread = useMemo(() => {
@@ -64,7 +64,7 @@ export default function Notifications() {
   }, [list.items, active, today]);
 
   const markRead = (ids: string[]) =>
-    list.setItems((items) => items.map((item) => (ids.includes(item.id) ? { ...item, read: true } : item)));
+    list.updateItems((item) => (ids.includes(item.id) ? { ...item, read: true } : item));
 
   const open = (item: AppNotification) => {
     if (!item.read) {

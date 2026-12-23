@@ -1,80 +1,67 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useInfiniteQuery, useQueryClient, type InfiniteData, type QueryKey } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
 
-import type { Page } from "@/services/pos";
+/** Bentuk minimal halaman yang dibutuhkan; `Page` dari service pos/orders/payments semuanya memenuhinya. */
+type Page<T> = { data: T[]; meta: { totalPages: number; total?: number } };
+type Pages<T> = InfiniteData<Page<T>, number>;
 
 /**
- * Loads a paginated endpoint page by page. `load` must be memoized: a new function resets the list.
- * Stale responses (after a reset) are ignored.
+ * Endpoint berhalaman lewat `useInfiniteQuery`. `queryKey` harus memuat semua yang dipakai `load`
+ * (outlet, filter, pencarian): kunci baru = daftar baru, daftar lama tidak tampil.
+ * Daftar selalu dimuat ulang saat layar dibuka (`staleTime: 0`), data cache tampil dulu.
  */
-export function usePagedList<T>(load: (page: number) => Promise<Page<T>>, keyOf: (item: T) => string) {
-  const [items, setItems] = useState<T[]>([]);
-  const [loadedFor, setLoadedFor] = useState<typeof load>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [hasNext, setHasNext] = useState(false);
-  const [total, setTotal] = useState<number>();
-  const state = useRef({ id: 0, inFlight: false, page: 0, attempted: 1, load: undefined as typeof load | undefined });
+export function usePagedList<T>(queryKey: QueryKey, load: (page: number) => Promise<Page<T>>, keyOf: (item: T) => string) {
+  const client = useQueryClient();
+  // Kunci disalin ke string agar `refresh`/`updateItems` stabil walau pemanggil membuat array baru tiap render.
+  const keyHash = JSON.stringify(queryKey);
+  const query = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) => load(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last, _pages, lastParam) => (lastParam < last.meta.totalPages ? lastParam + 1 : undefined),
+    staleTime: 0,
+  });
+  const { data, fetchNextPage, refetch, isFetchNextPageError, isFetching, hasNextPage } = query;
 
-  const fetchPage = useCallback(async (page: number) => {
-    const current = state.current;
-    if (current.inFlight && page !== 1) return;
-    current.inFlight = true;
-    current.attempted = page;
-    const id = ++current.id;
-    if (page === 1 && current.load !== load) {
-      current.load = load;
-      setLoadedFor(() => load);
-      setItems([]);
-      setHasNext(false);
-      setTotal(undefined);
-      current.page = 0;
-    }
-    setLoading(true);
-    setError("");
-    try {
-      const result = await load(page);
-      if (id !== current.id) return;
-      setItems((list) => {
-        const merged = new Map((page === 1 ? [] : list).map((item) => [keyOf(item), item]));
-        for (const item of result.data) merged.set(keyOf(item), item);
-        return Array.from(merged.values());
-      });
-      current.page = page;
-      setHasNext(page < result.meta.totalPages);
-      setTotal(result.meta.total);
-    } catch (failure) {
-      if (id === current.id) setError(failure instanceof Error ? failure.message : "Gagal memuat data.");
-    } finally {
-      if (id === current.id) {
-        current.inFlight = false;
-        setLoading(false);
-      }
-    }
-    // keyOf is treated as stable; callers pass a module-level or inline pure function.
+  const items = useMemo(() => {
+    const merged = new Map<string, T>();
+    for (const page of data?.pages ?? []) for (const item of page.data) merged.set(keyOf(item), item);
+    return Array.from(merged.values());
+    // keyOf dianggap stabil: pemanggil memberi fungsi murni.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load]);
+  }, [data]);
 
-  useEffect(() => {
-    const current = state.current;
-    const timer = setTimeout(() => void fetchPage(1), 0);
-    return () => {
-      clearTimeout(timer);
-      current.id += 1;
-      current.inFlight = false;
-    };
-  }, [fetchPage]);
+  /** Muat ulang dari halaman 1 saja (halaman lain dibuang, bukan dimuat ulang satu per satu). */
+  const refresh = useCallback(() => {
+    client.setQueryData<Pages<T>>(JSON.parse(keyHash) as QueryKey, (current) =>
+      current && { pages: current.pages.slice(0, 1), pageParams: current.pageParams.slice(0, 1) });
+    void refetch();
+  }, [client, keyHash, refetch]);
+
+  const retry = useCallback(() => {
+    if (isFetchNextPageError) void fetchNextPage();
+    else void refetch();
+  }, [fetchNextPage, isFetchNextPageError, refetch]);
+
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetching) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetching]);
+
+  /** Ubah item di cache tanpa memuat ulang (mis. tandai notifikasi dibaca). */
+  const updateItems = useCallback((update: (item: T) => T) => {
+    client.setQueryData<Pages<T>>(JSON.parse(keyHash) as QueryKey, (current) =>
+      current && { ...current, pages: current.pages.map((page) => ({ ...page, data: page.data.map(update) })) });
+  }, [client, keyHash]);
 
   return {
-    items: loadedFor === load ? items : [],
-    setItems,
-    loading: loadedFor !== load || loading,
-    error: loadedFor === load ? error : "",
-    hasNext: loadedFor === load && hasNext,
-    total: loadedFor === load ? total : undefined,
-    refresh: useCallback(() => void fetchPage(1), [fetchPage]),
-    loadMore: useCallback(() => {
-      if (!state.current.inFlight) void fetchPage(state.current.page + 1);
-    }, [fetchPage]),
-    retry: useCallback(() => void fetchPage(state.current.attempted), [fetchPage]),
+    items,
+    loading: isFetching,
+    error: query.isError && !isFetching ? (query.error instanceof Error ? query.error.message : "Gagal memuat data.") : "",
+    hasNext: !!hasNextPage,
+    total: data?.pages[0]?.meta.total,
+    refresh,
+    loadMore,
+    retry,
+    updateItems,
   };
 }

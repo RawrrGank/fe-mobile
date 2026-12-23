@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, router, useIsFocused, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect } from "react";
+import { useEffect } from "react";
 
 import { StatusText } from "@/components/payments/status-text";
 import { AppText, Button, ErrorView, LoadingView, Notice, Screen } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { rupiah } from "@/lib/format";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { cpmAttempt } from "@/services/cpm-attempt";
 import { ApiError, useMock } from "@/services/http";
 import { payments } from "@/services/payments";
@@ -18,8 +18,7 @@ export default function CpmStatus() {
   const focused = useIsFocused();
   const cashier = isCashier(user);
   const userId = user?.id;
-  const loadAttempt = useCallback(() => !useMock && userId ? cpmAttempt.read(userId) : Promise.resolve(null), [userId]);
-  const { value: attempt } = usePaymentRequest(loadAttempt);
+  const { value: attempt } = useApiQuery(["cpm-attempt", userId], () => !useMock && userId ? cpmAttempt.read(userId) : Promise.resolve(null));
   const result = useQuery({
     queryKey: ["cpm-payment", user?.id, id],
     queryFn: () => payments.detail(id),

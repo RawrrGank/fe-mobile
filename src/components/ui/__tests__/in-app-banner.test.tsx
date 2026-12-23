@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { InAppBannerHost } from "@/components/ui";
 import { hideBanner, showBanner } from "@/store/in-app-banner-store";
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 0 } };
-const setup = () => render(<SafeAreaProvider initialMetrics={metrics}><InAppBannerHost /></SafeAreaProvider>);
+const setup = () => render(<GestureHandlerRootView><SafeAreaProvider initialMetrics={metrics}><InAppBannerHost /></SafeAreaProvider></GestureHandlerRootView>);
 
 describe("InAppBannerHost", () => {
   beforeEach(() => {
@@ -66,5 +68,25 @@ describe("InAppBannerHost", () => {
     await setup();
     await act(async () => { showBanner({ title: "Rp 25.000", variant: "payment" }); });
     expect(screen.getByText("Rp 25.000")).toBeTruthy();
+  });
+
+  it("geser ke atas cukup jauh menutup banner", async () => {
+    await setup();
+    await act(async () => { showBanner({ title: "Geser saya", duration: 60_000 }); });
+    await act(async () => {
+      fireGestureHandler(getByGestureTestId("banner-swipe"), [{ translationY: 0 }, { translationY: -60 }, { translationY: -60 }]);
+    });
+    await act(async () => { jest.advanceTimersByTime(500); });
+    expect(screen.queryByText("Geser saya")).toBeNull();
+  });
+
+  it("geser pendek mengembalikan banner dan tidak menutupnya", async () => {
+    await setup();
+    await act(async () => { showBanner({ title: "Geser pendek", duration: 60_000 }); });
+    await act(async () => {
+      fireGestureHandler(getByGestureTestId("banner-swipe"), [{ translationY: 0 }, { translationY: -10 }, { translationY: -10 }]);
+    });
+    await act(async () => { jest.advanceTimersByTime(500); });
+    expect(screen.getByText("Geser pendek")).toBeTruthy();
   });
 });

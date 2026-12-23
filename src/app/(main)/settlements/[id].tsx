@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, useWindowDimens
 import { dot } from "@/components/settlements";
 import { SettlementFlowIllustration } from "@/components/detail-illustrations";
 import { AppText, Button, EmptyState, Icon, Notice, Screen } from "@/components/ui";
-import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, rupiah, timeWib } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { settlements } from "@/services/settlements";
@@ -30,7 +30,7 @@ export default function SettlementDetail() {
     const upcoming = item.status === "FAILED" && item.outlet ? await settlements.upcoming(item.outlet.id).catch(() => undefined) : undefined;
     return { item, upcoming };
   }, [id]);
-  const { value, error, retry } = usePaymentRequest(load);
+  const { value, error, retry } = useApiQuery(["settlements", "detail", id], load);
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/settlements"));

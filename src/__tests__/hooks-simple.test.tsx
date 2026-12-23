@@ -25,6 +25,15 @@ describe("useCountdown", () => {
     expect(result.current).toBe(0);
   });
 
+  it("tidak memasang interval saat target kosong", async () => {
+    const spy = jest.spyOn(global, "setInterval");
+    await renderHook(() => useCountdown(null));
+    expect(spy.mock.calls.filter(([, ms]) => ms === 1000)).toHaveLength(0);
+    await renderHook(() => useCountdown(new Date(Date.now() + 5000).toISOString()));
+    expect(spy.mock.calls.filter(([, ms]) => ms === 1000)).toHaveLength(1);
+    spy.mockRestore();
+  });
+
   it("0 bila target kosong", async () => {
     const { result } = await renderHook(() => useCountdown(null));
     expect(result.current).toBe(0);

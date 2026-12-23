@@ -18,8 +18,10 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - run: eas update --channel preview --environment preview --message "${{ github.event.head_commit.message }}" --non-interactive
-        # env:
-        #   # EXPO_PUBLIC_USE_MOCK: "true"
-        #   EXPO_PUBLIC_USE_MOCK: "false"
-        #   EXPO_PUBLIC_API_BASE_URL: "https://d008-103-166-137-244.ngrok-free.app/api"
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --runInBand
+      # Pesan commit dilewatkan lewat env agar tidak pernah ditafsirkan shell (job ini memegang EXPO_TOKEN).
+      - run: eas update --channel preview --environment preview --message "$MSG" --non-interactive
+        env:
+          MSG: ${{ github.event.head_commit.message }}

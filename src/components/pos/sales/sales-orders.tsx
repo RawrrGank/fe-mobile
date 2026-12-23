@@ -4,6 +4,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native"
 
 import { AppText, Button, EmptyState, PagedFooter } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import type { DateRange } from "@/services/analytics";
 import { dateLong, rupiah, timeWib, wibDay } from "@/lib/format";
 import { methodLabel, orderStatusLabel, orders, type OrderMethod, type OrderStatus, type OrderSummary } from "@/services/orders";
@@ -58,6 +59,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
     [range, outletId, filter.status, filter.method, filter.cashierId, version],
   );
   const list = usePagedList(["sales-orders", range, outletId, filter.status, filter.method, filter.cashierId, version], load, (item: OrderSummary) => item.id);
+  const pull = usePullRefresh(list.refresh);
   const [picked, setPicked] = useState<string | null>(null);
   // iPad shows the first order until one is tapped; a filter that drops the picked order falls back too.
   const selected = wide ? (list.items.some((item) => item.id === picked) ? picked : list.items[0]?.id ?? null) : null;
@@ -83,8 +85,8 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
     <FlatList
       data={rows}
       keyExtractor={(row) => row.key}
-      refreshing={false}
-      onRefresh={list.refresh}
+      refreshing={pull.refreshing}
+      onRefresh={pull.onRefresh}
       ListHeaderComponent={
         <View style={styles.meta}>
           <AppText variant="caption" color={colors.muted}>{`${shortRange(range)} · WIB`}</AppText>

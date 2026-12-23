@@ -240,6 +240,8 @@ export default function Home() {
                 ))
               ) : loadFailed ? (
                 <EmptyState title="Transaksi terakhir gagal dimuat" subtitle={loadFailed} action={<Button title="Coba lagi" onPress={() => void load()} />} />
+              ) : homeQuery.isPending ? (
+                <ActivityIndicator style={styles.firstLoad} accessibilityLabel="Memuat transaksi" testID="home-loading" />
               ) : (
                 <EmptyState title={current ? "Belum ada transaksi" : "Data transaksi belum tersedia"} />
               )}
@@ -393,6 +395,7 @@ function KV({ k, v, last }: { k: string; v: string; last?: boolean }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
+  firstLoad: { paddingVertical: 24 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 6 },
   greet: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 8, paddingTop: 4 },
   pill: {

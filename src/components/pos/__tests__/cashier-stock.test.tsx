@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { pos, type Product } from "@/services/pos";
@@ -53,6 +53,21 @@ describe("CashierStock daftar", () => {
     expect(screen.getByText("Stok 7 gelas")).toBeTruthy();
     expect(screen.getByText("Tanpa stok")).toBeTruthy();
     expect(screen.getByText("Stok 0 gelas · Nonaktif")).toBeTruthy();
+  });
+
+  it("indikator tarik-untuk-memuat-ulang tampil sampai pemuatan selesai", async () => {
+    mocked.products.mockResolvedValue(page([product({})]));
+    await setup();
+    await screen.findByText("Kopi Susu");
+
+    let finish!: () => void;
+    mocked.products.mockReturnValue(new Promise((resolve) => { finish = () => resolve(page([product({})])); }));
+    const list = () => screen.getByTestId("cashier-stock-list");
+    await act(async () => { list().props.refreshControl.props.onRefresh(); });
+    expect(list().props.refreshControl.props.refreshing).toBe(true);
+
+    await act(async () => { finish(); });
+    await waitFor(() => expect(list().props.refreshControl.props.refreshing).toBe(false));
   });
 
   it("mengetuk produk memanggil onProduct dengan id", async () => {

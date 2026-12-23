@@ -25,6 +25,8 @@ export const noteTemplatesAvailable = useMock || firebaseConfigured;
 export const noteKindLabel: Record<NoteKind, string> = { ORDER: "Per bill", ITEM: "Per produk" };
 
 const COLLECTION = "noteTemplates";
+/** Batas baca per query; sedikit di atas batas template agar data lebih tetap terlihat (materi Sesi 6). */
+const QUERY_LIMIT = 25;
 
 /** Returns the trimmed text, or throws an Indonesian message for the form. */
 export function cleanNoteTemplate(text: string) {
@@ -40,11 +42,19 @@ const firestore = (outletId?: string) => {
   return Promise.all([getDb(outletId), import("firebase/firestore")]);
 };
 const templatesQuery = (db: import("firebase/firestore").Firestore, fs: typeof import("firebase/firestore"), outletId: string, kind: NoteKind) =>
-  fs.query(fs.collection(db, COLLECTION), fs.where("outletId", "==", outletId), fs.where("kind", "==", kind));
+  fs.query(fs.collection(db, COLLECTION), fs.where("outletId", "==", outletId), fs.where("kind", "==", kind), fs.limit(QUERY_LIMIT));
+
+/** Dokumen lama menyimpan milidetik (`Date.now()`), dokumen baru menyimpan Timestamp server. */
+const millis = (value: unknown) =>
+  typeof value === "number" ? value : (value as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
 
 function mapTemplates(snapshot: import("firebase/firestore").QuerySnapshot) {
   return snapshot.docs
-    .map((entry) => ({ id: entry.id, text: String(entry.data().text ?? ""), createdAt: Number(entry.data().createdAt ?? 0) }))
+    // `estimate`: tulisan yang belum dikonfirmasi server tetap punya waktu, jadi urutannya tidak melompat.
+    .map((entry) => {
+      const data = entry.data({ serverTimestamps: "estimate" });
+      return { id: entry.id, text: String(data.text ?? ""), createdAt: millis(data.createdAt) };
+    })
     .sort((a, b) => a.createdAt - b.createdAt)
     .map(({ id, text }) => ({ id, text }));
 }
@@ -86,13 +96,13 @@ const real: NoteTemplateService = {
   },
   create: async (outletId, kind, text) => {
     const [db, fs] = await firestore(outletId);
-    const now = Date.now();
+    const now = fs.serverTimestamp();
     const ref = await fs.addDoc(fs.collection(db, COLLECTION), { outletId, kind, text, createdAt: now, updatedAt: now });
     return { id: ref.id, text };
   },
   update: async (id, text, outletId) => {
     const [db, fs] = await firestore(outletId);
-    await fs.updateDoc(fs.doc(db, COLLECTION, id), { text, updatedAt: Date.now() });
+    await fs.updateDoc(fs.doc(db, COLLECTION, id), { text, updatedAt: fs.serverTimestamp() });
     return { id, text };
   },
   remove: async (id, outletId) => {
@@ -103,13 +113,15 @@ const real: NoteTemplateService = {
 
 const adapter = useMock ? mockNoteTemplates : real;
 
-/** Menegakkan batas template per outlet dan jenis di service, bukan hanya di UI. */
+/** Menegakkan validasi teks dan batas template di service, bukan hanya di UI. */
 export const noteTemplates: NoteTemplateService = {
   ...adapter,
   create: async (outletId, kind, text) => {
+    const value = cleanNoteTemplate(text);
     if ((await adapter.list(outletId, kind)).length >= NOTE_TEMPLATE_LIMIT) {
       throw new Error(`Maksimal ${NOTE_TEMPLATE_LIMIT} template per jenis.`);
     }
-    return adapter.create(outletId, kind, text);
+    return adapter.create(outletId, kind, value);
   },
+  update: async (id, text, outletId) => adapter.update(id, cleanNoteTemplate(text), outletId),
 };

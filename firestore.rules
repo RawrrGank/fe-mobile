@@ -7,6 +7,12 @@ service cloud.firestore {
         && request.time.toMillis() < request.auth.token.noteAccessUntil;
     }
 
+    // Transisi: app lama menulis milidetik (int), app baru menulis serverTimestamp().
+    // Setelah semua penguji memakai app baru, sisakan `value == request.time`.
+    function validTime(value) {
+      return value is int || value is timestamp;
+    }
+
     function validTemplate(data) {
       return data.keys().hasOnly(['outletId', 'kind', 'text', 'createdAt', 'updatedAt'])
         && data.outletId is string
@@ -14,8 +20,8 @@ service cloud.firestore {
         && data.text is string
         && data.text.size() > 0
         && data.text.size() <= 20
-        && data.createdAt is int
-        && data.updatedAt is int;
+        && validTime(data.createdAt)
+        && validTime(data.updatedAt);
     }
 
     match /noteTemplates/{id} {

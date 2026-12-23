@@ -4,7 +4,7 @@ import { useApplicationDraft } from "@/hooks/use-application-draft";
 import { ApiError } from "@/services/http";
 import { onboarding } from "@/services/onboarding";
 import { useOnboarding } from "@/store/onboarding-store";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 const flags = { mock: true };
 jest.mock("@/services/http", () => {
@@ -52,7 +52,7 @@ describe("useApplicationDraft", () => {
 
   it("mode nyata memakai token sesi", async () => {
     flags.mock = false;
-    await useSession.getState().login({ fullName: "B", email: "b@x.id" }, { accessToken: "tok", refreshToken: "r" } as never);
+    await useAuthStore.getState().login({ fullName: "B", email: "b@x.id" }, { accessToken: "tok", refreshToken: "r" } as never);
     save.mockResolvedValue(app("1"));
     const { result } = await renderHook(() => useApplicationDraft());
     await act(async () => { await result.current.save({ owner: { name: "B" } }); });

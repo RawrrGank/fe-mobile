@@ -10,11 +10,11 @@ import { useApiQuery } from "@/hooks/use-api-query";
 import { cpmAttempt } from "@/services/cpm-attempt";
 import { ApiError, useMock } from "@/services/http";
 import { payments } from "@/services/payments";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 
 export default function CpmStatus() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const user = useSession((state) => state.user);
+  const user = useAuthStore((state) => state.user);
   const focused = useIsFocused();
   const cashier = isCashier(user);
   const userId = user?.id;

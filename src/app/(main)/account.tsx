@@ -11,7 +11,7 @@ import { useApiQuery } from "@/hooks/use-api-query";
 import { account } from "@/services/account";
 import { auth } from "@/services/auth";
 import { usePos } from "@/store/pos-store";
-import { useSession, withSession } from "@/store/session-store";
+import { useAuthStore, withSession } from "@/store/session-store";
 import { colors, fonts } from "@/theme";
 
 type Tab = "profile" | "security";
@@ -21,7 +21,7 @@ type Tab = "profile" | "security";
  * The tab is local state on purpose, so Akun always opens on Profil (Keluar lives in Keamanan).
  */
 export default function Account() {
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   const posActive = usePos((s) => s.active);
   const logout = useLogout();
   const [tab, setTab] = useState<Tab>("profile");

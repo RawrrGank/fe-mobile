@@ -4,16 +4,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { pos } from "@/services/pos";
 import { useOutletStore } from "@/store/outlet-store";
 import { refreshPosStatus, setPosActive, usePos } from "@/store/pos-store";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 jest.mock("@/services/pos", () => ({ pos: { status: jest.fn() } }));
-jest.mock("@/lib/session-storage", () => ({ readRefreshToken: jest.fn(), writeRefreshToken: jest.fn(async () => undefined) }));
+jest.mock("@/lib/session-storage", () => ({ expoSecureAdapter: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() } }));
 
 const status = pos.status as jest.Mock;
 const owner = { fullName: "Budi", email: "b@x.id" };
 
 beforeEach(async () => {
-  await useSession.getState().logout();
+  await useAuthStore.getState().logout();
   usePos.getState().reset();
   useOutletStore.setState({ selectedOutletId: null, checkoutOutletId: null });
   status.mockReset();
@@ -32,7 +32,7 @@ describe("pos-store", () => {
   });
 
   it("refreshPosStatus menyimpan status dari server dan mengembalikannya", async () => {
-    await useSession.getState().login(owner);
+    await useAuthStore.getState().login(owner);
     status.mockResolvedValue({ posActive: true });
     await expect(refreshPosStatus()).resolves.toBe(true);
     expect(usePos.getState().active).toBe(true);
@@ -48,9 +48,9 @@ describe("pos-store", () => {
   });
 
   it("tidak menimpa state bila pengguna berganti saat permintaan berjalan", async () => {
-    await useSession.getState().login(owner);
+    await useAuthStore.getState().login(owner);
     status.mockImplementation(async () => {
-      await useSession.getState().logout();
+      await useAuthStore.getState().logout();
       return { posActive: true };
     });
     await expect(refreshPosStatus()).resolves.toBe(true);
@@ -58,9 +58,9 @@ describe("pos-store", () => {
   });
 
   it("logout mereset status POS", async () => {
-    await useSession.getState().login(owner);
+    await useAuthStore.getState().login(owner);
     setPosActive(true);
-    await useSession.getState().logout();
+    await useAuthStore.getState().logout();
     expect(usePos.getState().active).toBeUndefined();
   });
 

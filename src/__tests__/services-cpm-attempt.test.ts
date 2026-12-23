@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { cpmAttempt } from "@/services/cpm-attempt";
 import { apiBaseUrl } from "@/services/http";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 const attempt = { id: "a1", amount: 5000, outletId: "o1" };
 
@@ -18,7 +18,7 @@ it("menyimpan per pengguna dan hanya menghapus ID yang cocok", async () => {
 
 it("bertahan setelah logout agar ID dipakai ulang", async () => {
   await cpmAttempt.save("u1", attempt);
-  await useSession.getState().logout();
+  await useAuthStore.getState().logout();
   expect(await cpmAttempt.read("u1")).toEqual(attempt);
 });
 

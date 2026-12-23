@@ -6,7 +6,7 @@ import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("@/store/session-store", () => ({
   withSession: jest.fn((request: (token: string) => unknown) => request("tok")),
-  useSession: { getState: () => ({ tokens: { accessToken: "tok" } }) },
+  useAuthStore: { getState: () => ({ token: { accessToken: "tok" } }) },
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };

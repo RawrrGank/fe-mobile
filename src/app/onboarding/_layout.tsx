@@ -1,11 +1,11 @@
 import { Redirect, Stack } from "expo-router";
 
 import { useMock } from "@/services/http";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 /** Steps 5–10 + status + revision (prototype onb-jenis … onb-revisi). */
 export default function OnboardingLayout() {
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   if (!useMock && !user) return <Redirect href="/login" />;
   if (user?.role === "CASHIER") return <Redirect href="/kasir" />;
   return (

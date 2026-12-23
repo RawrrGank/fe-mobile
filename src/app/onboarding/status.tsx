@@ -16,7 +16,7 @@ import { simulateApplicationDecision } from "@/mocks/onboarding";
 import { ApiError, useMock } from "@/services/http";
 import { documentTitles, onboarding, revisionNotes, type Application } from "@/services/onboarding";
 import { useOnboarding } from "@/store/onboarding-store";
-import { useSession, withSession } from "@/store/session-store";
+import { useAuthStore, withSession } from "@/store/session-store";
 import { colors } from "@/theme";
 
 type StatusView = { tone: SceneTone; sign: string; title: string; text?: string };
@@ -57,8 +57,8 @@ export default function StatusScreen() {
   const { source } = useLocalSearchParams<{ source?: string }>();
   const fromNotification = source === "notification";
   const o = useOnboarding();
-  const login = useSession((s) => s.login);
-  const update = useSession((s) => s.update);
+  const login = useAuthStore((s) => s.login);
+  const update = useAuthStore((s) => s.update);
   const logout = useLogout();
   const [error, setError] = useState("");
   const [draftError, setDraftError] = useState("");
@@ -97,7 +97,7 @@ export default function StatusScreen() {
         setError("");
         setNoDraft(false);
         if (result.status === "APPROVED") {
-          if (useSession.getState().user?.merchantAccess === false) update({ merchantAccess: true });
+          if (useAuthStore.getState().user?.merchantAccess === false) update({ merchantAccess: true });
           if (!fromNotification) router.replace("/home");
         }
       } catch (failure) {
@@ -123,7 +123,7 @@ export default function StatusScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace(useSession.getState().user?.merchantAccess === false ? "/onboarding/status" : "/home");
+      router.replace(useAuthStore.getState().user?.merchantAccess === false ? "/onboarding/status" : "/home");
     }
   };
 
@@ -148,12 +148,12 @@ export default function StatusScreen() {
     if (!canReapply || creating.current) return;
     creating.current = true;
     draftAttempt.current += 1;
-    const userId = useSession.getState().user?.id;
+    const userId = useAuthStore.getState().user?.id;
     setStartingDraft(true);
     setDraftError("");
     try {
       const draft = await (useMock ? onboarding.save("", {}) : withSession((token) => onboarding.save(token, {})));
-      if (useSession.getState().user?.id !== userId) return;
+      if (useAuthStore.getState().user?.id !== userId) return;
       if (draft.status !== "DRAFT") throw new Error("Draft baru belum tersedia. Muat ulang status pengajuan.");
       o.reset(draft);
       if (useMock) o.set({ email: o.email });

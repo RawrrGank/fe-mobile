@@ -5,14 +5,14 @@ import { Alert, View } from "react-native";
 import { MenuSection, ProfileHead } from "@/components/account";
 import { AppText, FlatRow, Screen, Segmented } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 import { colors } from "@/theme";
 
 type Tab = "profile" | "security";
 
 /** Profil kasir (AUTH-11, POS-16), Part 7A Arah C: tab Profil | Keamanan. */
 export default function KasirProfile() {
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   const logout = useLogout();
   const cashier = isCashier(user);
   const [tab, setTab] = useState<Tab>("profile");

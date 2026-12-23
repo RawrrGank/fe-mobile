@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { HydrationGate } from "@/components/hydration-gate";
 import { PushNotifications } from "@/components/push";
 import { AppText, Button, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
@@ -21,7 +22,7 @@ import { queryClient } from "@/lib/query-client";
 import { useQueryLifecycle } from "@/lib/query-lifecycle";
 import { canRestoreSession } from "@/lib/session-storage";
 import { useAllHydrated } from "@/store/hydration";
-import { restoreSession } from "@/store/session-store";
+import { restoreSession, useAuthStore } from "@/store/session-store";
 import { colors } from "@/theme";
 
 // Keep the native splash visible until fonts are ready (then our animated splash in index.tsx takes over).
@@ -38,14 +39,15 @@ export default function RootLayout() {
   });
 
   useQueryLifecycle();
-  const hydrated = useAllHydrated();
-  // Splash native tetap tampil sampai font dan simpanan perangkat siap; bila font gagal pakai font sistem.
-  const ready = (fontsLoaded || !!fontError) && hydrated;
+  const sessionHydrated = useAuthStore((s) => s.hasHydrated);
+  const storesHydrated = useAllHydrated();
+  const hydrated = sessionHydrated && storesHydrated;
+  const ready = fontsLoaded || !!fontError; // if fonts fail we still start with the system font
   const [sessionStatus, setSessionStatus] = useState<"restoring" | "ready" | "unavailable">(
     canRestoreSession ? "restoring" : "ready",
   );
 
-  usePaymentVoiceFeed(ready && sessionStatus === "ready");
+  usePaymentVoiceFeed(ready && hydrated && sessionStatus === "ready");
 
   useEffect(() => {
     if (ready) SplashScreen.hide();
@@ -62,9 +64,10 @@ export default function RootLayout() {
   }, [hydrated, sessionStatus]);
 
   if (!ready) return null;
-
+  // `HydrationGate` menahan isi di bawah sampai simpanan terbaca.
   if (sessionStatus !== "ready") {
     return (
+      <HydrationGate>
       <SafeAreaProvider>
         <Screen scroll={false} contentStyle={{ justifyContent: "center", gap: 16 }}>
           {sessionStatus === "restoring" ? (
@@ -77,10 +80,12 @@ export default function RootLayout() {
           )}
         </Screen>
       </SafeAreaProvider>
+      </HydrationGate>
     );
   }
 
   return (
+    <HydrationGate>
     <GestureHandlerRootView style={{ flex: 1 }}>
     <QueryClientProvider client={queryClient}>
     <SafeAreaProvider>
@@ -99,5 +104,6 @@ export default function RootLayout() {
     </SafeAreaProvider>
     </QueryClientProvider>
     </GestureHandlerRootView>
+    </HydrationGate>
   );
 }

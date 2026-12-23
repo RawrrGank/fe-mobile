@@ -10,7 +10,7 @@ import { useLogout } from "@/hooks/use-logout";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 import { useOrderWrites } from "@/hooks/use-mutations";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
@@ -40,7 +40,7 @@ const suspiciousCash = (cash: number, total: number) => cash > total * 10 && cas
 /** Ringkasan pesanan & pembayaran — prototype `M.dynrev` (POS-02/03/04/09). */
 export default function Checkout() {
   const logout = useLogout();
-  const user = useSession((state) => state.user);
+  const user = useAuthStore((state) => state.user);
   const cashier = isCashier(user);
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED") && !cashier;
   const selection = useOutletStore((state) => state.checkoutOutletId);

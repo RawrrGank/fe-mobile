@@ -18,7 +18,7 @@ import { useMock } from "@/services/http";
 import { settlements, type SettlementUpcoming } from "@/services/settlements";
 import { setPosActive } from "@/store/pos-store";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
-import { useSession, withSession } from "@/store/session-store";
+import { useAuthStore, withSession } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
 
 type Tab = "trx" | "set";
@@ -26,7 +26,7 @@ type Sheet = null | "outlet" | "setinfo";
 
 /** Beranda — prototype `M.home`. */
 export default function Home() {
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
   const [tab, setTab] = useState<Tab>("trx");
   const {

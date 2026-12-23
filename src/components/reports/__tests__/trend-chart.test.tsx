@@ -20,6 +20,11 @@ const setup = async (props: Partial<Parameters<typeof TrendChart>[0]> = {}) => {
 };
 
 describe("TrendChart", () => {
+  it("tanpa data tidak crash dan tidak menampilkan apa pun", async () => {
+    await setup({ bars: [], picked: 0 });
+    expect(screen.queryByText("Uang masuk per hari")).toBeNull();
+  });
+
   it("judul mengikuti mode dan readout menampilkan bar terpilih", async () => {
     await setup();
     expect(screen.getByText("Uang masuk per hari")).toBeTruthy();

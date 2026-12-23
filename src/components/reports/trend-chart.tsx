@@ -40,6 +40,7 @@ export function TrendChart({
   const showPrev = compare && !!previous && previous.length === bars.length;
   const max = Math.max(1, ...bars.map((bar) => bar.value), ...(showPrev ? previous!.map((bar) => bar.value) : []));
   const current = bars[picked];
+  if (!current) return null;
   const before = showPrev ? previous![picked] : undefined;
   const delta = before && before.value ? ((current.value - before.value) / before.value) * 100 : null;
   // Value labels only fit over the band when columns are wide enough (or the labels are a few digits).

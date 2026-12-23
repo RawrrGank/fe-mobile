@@ -72,3 +72,6 @@ export const addressSchema = z.object({
   postalCode: z.string().regex(/^\d{5}$/, "Kode pos 5 digit"),
 });
 export type AddressForm = z.infer<typeof addressSchema>;
+
+/** Kode outlet untuk login CASHIER, mis. "ab12-34". */
+export const outletCodePattern = /^[a-z0-9]{4}-[0-9]{2}$/;

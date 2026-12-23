@@ -1,0 +1,47 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import ProductForm from "@/app/(main)/pos/products/form";
+import { outlets } from "@/services/outlets";
+import { pos } from "@/services/pos";
+import { useFormDraft } from "@/store/form-draft-store";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
+
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+  useFocusEffect: jest.fn(),
+  useIsFocused: () => true,
+  usePreventRemove: jest.fn(),
+  useLocalSearchParams: () => ({}),
+}));
+
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+const open = () => render(
+  <SafeAreaProvider initialMetrics={metrics}><ProductForm /></SafeAreaProvider>,
+  { wrapper: createQueryWrapper().wrapper },
+);
+
+beforeEach(() => {
+  useFormDraft.getState().reset();
+  jest.spyOn(outlets, "list").mockResolvedValue([{ id: "o1", name: "Kemang", status: "ACTIVE", isPrimary: true }] as never);
+  jest.spyOn(pos, "categories").mockResolvedValue([{ id: "c1", name: "Kopi" }] as never);
+});
+
+it("isian tambah produk dipulihkan dari draf", async () => {
+  const first = await open();
+  await fireEvent.changeText(screen.getByLabelText("Nama produk"), "Kopi Susu");
+  await first.unmount();
+  await open();
+  expect(screen.getByDisplayValue("Kopi Susu")).toBeTruthy();
+});
+
+it("draf dibuang setelah produk tersimpan agar tidak terbuat dua kali", async () => {
+  jest.spyOn(pos, "createProduct").mockResolvedValue({ id: "p1", outletId: "o1" } as never);
+  await open();
+  await fireEvent.changeText(screen.getByLabelText("Nama produk"), "Kopi Susu");
+  await fireEvent.changeText(screen.getByLabelText("Harga jual"), "15000");
+  await waitFor(() => expect(screen.getByTestId("btn-product-save").props.accessibilityState?.disabled).toBeFalsy());
+  await fireEvent.press(screen.getByTestId("btn-product-save"));
+  await waitFor(() => expect(pos.createProduct).toHaveBeenCalled());
+  await waitFor(() => expect(useFormDraft.getState().product).toBeNull());
+});

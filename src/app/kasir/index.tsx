@@ -19,7 +19,7 @@ import { firstName, rupiah } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { kasirSummary } from "@/services/kasir-summary";
 import { orders, orderStatusLabel, type OrderStatus, type OrderSummary } from "@/services/orders";
-import { pos, type Category, type Product } from "@/services/pos";
+import { pos, type Product } from "@/services/pos";
 import { cartTotals, useCart } from "@/store/cart-store";
 import { isCashier, useSession } from "@/store/session-store";
 import { colors, fonts, radius, shadow } from "@/theme";
@@ -146,7 +146,7 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { value: categories = [], retry: retryCategories } = useApiQuery(["pos", "kasir-categories", outletId], () => pos.categories(outletId));
   const seen = useRef(false);
   const items = useCart((s) => s.items);
   const add = useCart((s) => s.add);
@@ -166,13 +166,13 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
   const refreshProducts = list.refresh;
 
   useFocusEffect(useCallback(() => {
-    let alive = true;
-    pos.categories(outletId).then((categoryList) => alive && setCategories(categoryList)).catch(() => undefined);
     // Stock changes after each checkout; refresh the grid when coming back.
-    if (seen.current) refreshProducts();
+    if (seen.current) {
+      refreshProducts();
+      retryCategories();
+    }
     seen.current = true;
-    return () => { alive = false; };
-  }, [outletId, refreshProducts]));
+  }, [refreshProducts, retryCategories]));
   const gridWidth = tablet ? width * 0.62 : width;
   const columns = Math.max(2, Math.floor((gridWidth - 32) / 170));
   const inCart = (id: string) => items.find((item) => item.productId === id)?.quantity ?? 0;

@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
 
-import { Notice, SelectField, TextField } from "@/components/ui";
+import { Button, Notice, SelectField, TextField } from "@/components/ui";
 import { MONTHLY_TURNOVER_OPTIONS } from "@/constants/onboarding";
 import { parseBusinessLocation, qrisDisplayNameSchema } from "@/lib/validation";
-import { errorMessage } from "@/lib/errors";
-import { onboarding, type Draft } from "@/services/onboarding";
-import { withSession } from "@/store/session-store";
+import { useCategories, useCities } from "@/hooks/use-reference";
+import type { Draft } from "@/services/onboarding";
 
 const labels = {
   "owner.name": "Nama sesuai KTP",
@@ -90,32 +88,21 @@ export function ApplicationFields({ fields, values, errors, onChange, disabled }
   onChange: (field: ApplicationField, value: string) => void;
   disabled?: boolean;
 }) {
-  const [types, setTypes] = useState<{ value: string; label: string }[]>([]);
-  const [cities, setCities] = useState<{ value: string; label: string }[]>([]);
-  const [referenceError, setReferenceError] = useState("");
   const needsTypes = fields.includes("business.businessType");
   const needsCities = fields.includes("business.city");
-  useEffect(() => {
-    let active = true;
-    const fetchOptions = async () => {
-      try {
-        const [categoryList, cityList] = await Promise.all([
-          needsTypes ? withSession(onboarding.categories) : [],
-          needsCities ? withSession(onboarding.cities) : [],
-        ]);
-        if (!active) return;
-        setTypes(categoryList.map(({ code, name }) => ({ value: code, label: name })));
-        setCities(cityList.map(({ code, name }) => ({ value: code, label: name })));
-      } catch (error) {
-        if (active) setReferenceError(errorMessage(error));
-      }
-    };
-    if (needsTypes || needsCities) void fetchOptions();
-    return () => { active = false; };
-  }, [needsTypes, needsCities]);
+  const categories = useCategories(needsTypes);
+  const cityCatalog = useCities(needsCities);
+  const toOptions = (list?: { code: string; name: string }[]) => (list ?? []).map(({ code, name }) => ({ value: code, label: name }));
+  const types = toOptions(categories.value);
+  const cities = toOptions(cityCatalog.value);
+  const referenceError = (needsTypes && categories.error) || (needsCities && cityCatalog.error);
 
   return <>
-    {referenceError ? <Notice tone="err">{referenceError}</Notice> : null}
+    {referenceError ? (
+      <Notice tone="err" title={referenceError}>
+        <Button title="Coba lagi" variant="link" onPress={() => { if (categories.error) categories.retry(); if (cityCatalog.error) cityCatalog.retry(); }} />
+      </Notice>
+    ) : null}
     {fields.map((field) => {
       const options = field === "business.monthlyTurnover" ? MONTHLY_TURNOVER_OPTIONS
         : field === "business.businessType" ? types : field === "business.city" ? cities : undefined;

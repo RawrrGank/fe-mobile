@@ -2,13 +2,16 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { onboarding } from "@/services/onboarding";
 import { applicationPatch, ApplicationFields, draftValues, identityFields, isApplicationField, type ApplicationField } from "../application-fields";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("@/store/session-store", () => ({
   withSession: jest.fn((request: (token: string) => unknown) => request("tok")),
+  useSession: { getState: () => ({ tokens: { accessToken: "tok" } }) },
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
-const wrap = (ui: React.ReactElement) => <SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>;
+const { wrapper: Query } = createQueryWrapper();
+const wrap = (ui: React.ReactElement) => <Query><SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider></Query>;
 
 describe("isApplicationField", () => {
   it("mengenali field yang dikenal dan menolak yang lain", () => {
@@ -137,7 +140,7 @@ describe("ApplicationFields", () => {
       <ApplicationFields fields={["business.businessType"]} values={{}} errors={{}} onChange={jest.fn()} />,
     ));
     await act(async () => {});
-    expect(screen.getByText("Server mati")).toBeTruthy();
+    expect(await screen.findByText("Server mati")).toBeTruthy();
   });
 
   it("omzet memakai opsi statis tanpa memanggil service", async () => {

@@ -32,12 +32,13 @@ describe("session-storage", () => {
   it("menulis token beserta apiBaseUrl dan menghapus saat null", async () => {
     const { store, mod } = load(real);
     await mod.writeRefreshToken("rt-1");
-    expect(store.setItemAsync).toHaveBeenCalledWith(KEY, JSON.stringify({ apiBaseUrl: "https://api.test", refreshToken: "rt-1" }));
+    expect(store.setItemAsync).toHaveBeenCalledWith(KEY,
+      JSON.stringify({ state: { apiBaseUrl: "https://api.test", refreshToken: "rt-1" }, version: 1 }));
     await mod.writeRefreshToken(null);
     expect(store.deleteItemAsync).toHaveBeenCalledWith(KEY);
   });
 
-  it("membaca token yang cocok dengan apiBaseUrl", async () => {
+  it("membaca token format lama yang cocok dengan apiBaseUrl", async () => {
     const { store, mod } = load(real);
     store.getItemAsync.mockResolvedValueOnce(JSON.stringify({ apiBaseUrl: "https://api.test", refreshToken: "rt-2" }));
     expect(await mod.readRefreshToken()).toBe("rt-2");
@@ -77,5 +78,27 @@ describe("session-storage", () => {
     await expect(mod.writeRefreshToken("a")).rejects.toThrow("disk");
     await mod.writeRefreshToken(null);
     expect(store.deleteItemAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("session-storage: simpanan rusak dan format persist", () => {
+  it("nilai rusak dihapus lalu dianggap tidak ada sesi", async () => {
+    const { store, mod } = load(real);
+    store.getItemAsync.mockResolvedValueOnce("{rusak");
+    expect(await mod.readRefreshToken()).toBeNull();
+    expect(store.deleteItemAsync).toHaveBeenCalledWith(KEY);
+  });
+
+  it("gagal membaca keystore tidak melempar", async () => {
+    const { store, mod } = load(real);
+    store.getItemAsync.mockRejectedValueOnce(new Error("decrypt"));
+    expect(await mod.readRefreshToken()).toBeNull();
+  });
+
+  it("membaca kembali token yang ditulis persist", async () => {
+    const { store, mod } = load(real);
+    await mod.writeRefreshToken("rt-9");
+    store.getItemAsync.mockResolvedValueOnce(store.setItemAsync.mock.calls[0][1]);
+    expect(await mod.readRefreshToken()).toBe("rt-9");
   });
 });

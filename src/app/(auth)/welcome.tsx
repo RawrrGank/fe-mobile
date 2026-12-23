@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { WelcomeSlides } from "@/components/welcome";
-import { markWelcomeSeen } from "@/lib/welcome-seen";
+import { useDevice } from "@/store/device-store";
 import { useOnboarding } from "@/store/onboarding-store";
 
 /** First-launch welcome slides before Masuk (Part 9). Later launches go from the splash straight to /login. */
@@ -14,12 +14,12 @@ export default function Welcome() {
       <StatusBar style="dark" />
       <WelcomeSlides
         onRegister={() => {
-          markWelcomeSeen();
+          useDevice.getState().markWelcomeSeen();
           resetOnboarding();
           router.push("/register/account");
         }}
         onLogin={() => {
-          markWelcomeSeen();
+          useDevice.getState().markWelcomeSeen();
           router.push("/login");
         }}
       />

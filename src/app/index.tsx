@@ -4,7 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 
 import { SplashArt } from "@/components/splash/splash-art";
-import { readWelcomeSeen } from "@/lib/welcome-seen";
+import { useDevice } from "@/store/device-store";
 import { useSession } from "@/store/session-store";
 
 // Long enough for the intro animation (cards land ~1.2s, copy ~1.4s) to play out once.
@@ -19,7 +19,7 @@ export default function Splash() {
       else router.replace(user.merchantAccess === false ? "/onboarding/status" : "/home");
       return;
     }
-    const t = setTimeout(() => router.replace(readWelcomeSeen() ? "/login" : "/welcome"), SPLASH_MS);
+    const t = setTimeout(() => router.replace(useDevice.getState().welcomeSeen ? "/login" : "/welcome"), SPLASH_MS);
     return () => clearTimeout(t);
   }, [user]);
 

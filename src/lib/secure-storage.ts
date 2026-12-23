@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
-import { createJSONStorage } from "zustand/middleware";
+
+import { createSafeStorage } from "./persist-storage";
 
 /** SecureStore hanya ada di Android/iOS; di web semua operasi menjadi no-op. */
 export const secureStoreAvailable = Platform.OS === "android" || Platform.OS === "ios";
@@ -23,8 +24,9 @@ export function registerSecureKey(key: string) {
   return key;
 }
 
+/** Gagal baca (mis. keystore tidak bisa mendekripsi) dianggap kosong, supaya app tetap bisa dipakai untuk masuk ulang. */
 export const secureGet = (key: string) =>
-  secureStoreAvailable ? enqueue(() => SecureStore.getItemAsync(key)) : Promise.resolve(null);
+  secureStoreAvailable ? enqueue(() => SecureStore.getItemAsync(key)).catch(() => null) : Promise.resolve(null);
 export const secureSet = (key: string, value: string) =>
   secureStoreAvailable ? enqueue(() => SecureStore.setItemAsync(key, value)) : Promise.resolve();
 export const secureRemove = (key: string) =>
@@ -40,13 +42,12 @@ export async function clearSecureData() {
   if (failed) throw failed.reason;
 }
 
-/** Penyimpanan persist Zustand untuk data sensitif (NIK, telepon, dll.). Key otomatis terdaftar untuk dihapus saat logout. */
-export function createSecureStorage(key: string) {
+/**
+ * Penyimpanan persist Zustand untuk data sensitif (NIK, telepon, dll.). Key otomatis terdaftar untuk dihapus saat logout.
+ * SecureStore tidak menjamin nilai besar (sebagian iOS menolak di atas ±2.048 byte), jadi tulisan yang gagal tidak
+ * membuat app crash, tetapi dilaporkan lewat `onWriteError`.
+ */
+export function createSecureStorage(key: string, onWriteError: (error: unknown) => void = () => undefined) {
   registerSecureKey(key);
-  return createJSONStorage(() => ({
-    getItem: (name) => secureGet(name),
-    // Tulis draf bersifat best-effort: batas ukuran platform tidak boleh membuat aplikasi crash.
-    setItem: (name, value) => secureSet(name, value).catch(() => undefined),
-    removeItem: (name) => secureRemove(name),
-  }));
+  return createSafeStorage({ getItem: secureGet, setItem: secureSet, removeItem: secureRemove }, { onWriteError });
 }

@@ -1,11 +1,21 @@
 import { QueryClient } from "@tanstack/react-query";
+import { Platform } from "react-native";
 
 /**
  * Cache data server (TanStack Query v5). Kegagalan ditampilkan per bagian dengan tombol "Coba lagi",
- * jadi query tidak mengulang otomatis. Cache dikosongkan saat logout (lihat `useSession.logout`).
+ * jadi query tidak mengulang otomatis (`retry: false`). Cache dikosongkan saat logout (lihat `store/logout-reset.ts`).
+ *
+ * - `staleTime` 15 dtk, lebih pendek dari saran materi (30-60 dtk): status pembayaran dan stok cepat berubah.
+ * - `gcTime` memakai bawaan 5 menit.
+ * - Data basi dimuat ulang saat app kembali aktif atau jaringan pulih (lihat `query-lifecycle.ts`).
+ * - `offlineFirst`: tanpa jaringan permintaan tetap dicoba dan berakhir galat + "Coba lagi", bukan loading tanpa akhir.
+ * - Mutasi `always`: aksi uang tidak boleh ditahan lalu terkirim sendiri saat jaringan pulih.
  */
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, staleTime: 15_000, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: { retry: false, staleTime: 15_000, refetchOnWindowFocus: Platform.OS !== "web", networkMode: "offlineFirst" },
+    mutations: { networkMode: "always" },
+  },
 });
 
 /** Kunci query selalu memuat outlet agar data outlet lain tidak tercampur. */

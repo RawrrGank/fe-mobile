@@ -16,6 +16,7 @@ export function useApiQuery<T>(queryKey: QueryKey, load: () => Promise<T>, optio
   const retry = useCallback(() => void refetch(), [refetch]);
   return {
     value: query.data,
+    updatedAt: query.dataUpdatedAt,
     // Galat hilang selama memuat ulang, seperti perilaku lama (tombol "Coba lagi" tidak menampilkan galat basi).
     error: query.isError && !query.isFetching ? errorMessage(query.error) : undefined,
     loading: query.isPending && query.fetchStatus !== "idle",

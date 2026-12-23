@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
@@ -12,26 +13,14 @@ import { useOutlets } from "@/hooks/use-outlets";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
-import { bundlesEnabled, pos, type BundleComponent, type BundleComponentInput, type Product, type ProductImage, type ProductInput, type ProductType } from "@/services/pos";
+import { bundlesEnabled, pos, type BundleComponent, type Product, type ProductImage, type ProductInput } from "@/services/pos";
 import { MAX_PRODUCT_IMAGES } from "@/services/upload";
+import { useFormDraft, type ProductFormValues } from "@/store/form-draft-store";
 import { useOutletStore } from "@/store/outlet-store";
 import { colors } from "@/theme";
 import type { Photo } from "@/types";
 
-type Form = {
-  name: string;
-  categoryId: string;
-  sku: string;
-  sellPrice: string;
-  costPrice: string;
-  unit: string;
-  description: string;
-  unlimitedStock: boolean;
-  initialStock: string;
-  minStockThreshold: string;
-  productType: ProductType;
-  components: BundleComponentInput[];
-};
+type Form = ProductFormValues;
 
 const empty: Form = {
   name: "", categoryId: "", sku: "", sellPrice: "", costPrice: "", unit: "pcs", description: "",
@@ -56,28 +45,43 @@ const fromProduct = (p: Product): Form => ({
 const optionalNumber = (value: string) => (value === "" ? undefined : Number(value));
 
 /** Tambah / ubah produk — prototype `M.pform` (PRD-02/04/06). */
-export default function ProductForm() {
+export default function ProductFormRoute() {
   const { id, outletId: preferred } = useLocalSearchParams<{ id?: string; outletId?: string }>();
+  // `gcTime: 0`: form diisi sekali dari respons, jadi tidak boleh berasal dari cache lama.
+  const query = useQuery({ queryKey: ["product-form", id, preferred], queryFn: () => pos.product(id!, preferred), enabled: !!id, gcTime: 0 });
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/pos/products"));
+  if (!id) return <ProductForm preferred={preferred} />;
+  if (query.data) return <ProductForm key={id} id={id} preferred={preferred} product={query.data} />;
+  return (
+    <Screen title="Ubah Produk" back={back}>
+      {query.isError && !query.isFetching
+        ? <ErrorView message={errorMessage(query.error)} onRetry={() => void query.refetch()} /> : <LoadingView />}
+    </Screen>
+  );
+}
+
+function ProductForm({ id, preferred, product }: { id?: string; preferred?: string; product?: Product }) {
   const selectedOutlet = useOutletStore((state) => state.selectedOutletId);
   const editing = !!id;
-  const [form, setForm] = useState<Form>(empty);
-  const [initialComponents, setInitialComponents] = useState<BundleComponent[]>([]);
+  const [draft] = useState(() => (editing ? null : useFormDraft.getState().product));
+  const [form, setForm] = useState<Form>(() => (product ? fromProduct(product) : draft?.form ?? empty));
+  const [initialComponents] = useState<BundleComponent[]>(() => product?.components ?? []);
   const bundle = form.productType === "BUNDLE";
-  const [loadError, setLoadError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const writes = useCatalogWrites();
   const [busy, setBusy] = useState(false);
   const [pickingPhoto, setPickingPhoto] = useState(false);
-  const [savedImages, setSavedImages] = useState<ProductImage[]>([]);
+  const [savedImages, setSavedImages] = useState<ProductImage[]>(() => product?.images ?? []);
   const [pendingPhotos, setPendingPhotos] = useState<{ id: string; photo: Photo }[]>([]);
   const nextPhotoId = useRef(0);
   const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
   const [createdProduct, setCreatedProduct] = useState<Product>();
   const createdId = createdProduct?.id;
-  const [initialOutlet, setInitialOutlet] = useState<string | null>(null);
+  const [initialOutlet, setInitialOutlet] = useState<string | null>(draft?.outletId ?? null);
   const [additionalOutletIds, setAdditionalOutletIds] = useState<string[]>([]);
   const [choosingOutlets, setChoosingOutlets] = useState(false);
-  const [productOutlet, setProductOutlet] = useState<string>();
+  const [productOutlet, setProductOutlet] = useState<string | undefined>(
+    () => product?.outletId ?? product?.stockOutletId ?? (product ? preferred : undefined));
   const { value: outlets, error: outletError, retry: retryOutlets } = useOutlets();
   const primary = outlets?.find((item) => item.isPrimary) ?? outlets?.[0];
   const requestedOutlet = initialOutlet ?? preferred ?? selectedOutlet;
@@ -91,29 +95,17 @@ export default function ProductForm() {
   useFocusEffect(useCallback(() => { retryCategories(); }, [retryCategories]));
   const categoryId = form.categoryId || (needsOutlet ? categories?.[0]?.id : undefined) || "";
   const [photoError, setPhotoError] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const locked = useRef(false);
   const savedChanges = useRef(false);
   // Snapshot of the form as loaded, to tell whether leaving would drop changes (T-13).
-  const [baseline, setBaseline] = useState<string>();
+  const [baseline] = useState(() => (product ? JSON.stringify(fromProduct(product)) : undefined));
 
+  // Draf hanya untuk produk yang belum ada di server, supaya pemulihan tidak membuat produk ganda.
   useEffect(() => {
-    if (!id) return;
-    let alive = true;
-    void pos.product(id, preferred).then((product) => {
-      if (!alive) return;
-      const loaded = fromProduct(product);
-      setLoadError("");
-      setForm(loaded);
-      setInitialComponents(product.components ?? []);
-      setBaseline(JSON.stringify(loaded));
-      setSavedImages(product.images ?? []);
-      setProductOutlet(product.outletId ?? product.stockOutletId ?? preferred);
-    }).catch((error: unknown) => {
-      if (alive) setLoadError(errorMessage(error));
-    });
-    return () => { alive = false; };
-  }, [id, preferred, attempt]);
+    if (editing || createdId) return;
+    const untouched = !initialOutlet && JSON.stringify(form) === JSON.stringify(empty);
+    useFormDraft.getState().setProduct(untouched ? null : { form, outletId: initialOutlet });
+  }, [editing, createdId, form, initialOutlet]);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -190,6 +182,7 @@ export default function ProductForm() {
       });
       const savedOutlet = saved.outletId ?? saved.stockOutletId ?? catalogueOutletId;
       if (!productId) {
+        useFormDraft.getState().setProduct(null);
         setForm((current) => ({ ...current, categoryId }));
         setCreatedProduct(saved);
         setProductOutlet(savedOutlet);
@@ -233,7 +226,7 @@ export default function ProductForm() {
     }
   };
 
-  const dirty = !busy && (!editing || baseline !== undefined)
+  const dirty = !busy
     && (JSON.stringify(form) !== (baseline ?? JSON.stringify(empty)) || !!initialOutlet || additionalOutletIds.length > 0
       || pendingPhotos.length > 0 || removedImageIds.length > 0);
   // Header back, Android back, and swipe all pass through here while there are unsaved changes.
@@ -244,7 +237,10 @@ export default function ProductForm() {
     }
     Alert.alert("Buang perubahan?", "Isian produk yang belum disimpan akan hilang.", [
       { text: "Lanjut mengisi", style: "cancel" },
-      { text: "Buang", style: "destructive", onPress: repeat },
+      { text: "Buang", style: "destructive", onPress: () => {
+        if (!editing) useFormDraft.getState().setProduct(null);
+        repeat();
+      } },
     ]);
   });
 
@@ -254,9 +250,6 @@ export default function ProductForm() {
     else if (router.canGoBack()) router.back();
     else router.replace("/pos/products");
   };
-
-  if (loadError) return <Screen title={editing ? "Ubah Produk" : "Tambah Produk"} back={back}><ErrorView message={loadError} onRetry={() => setAttempt((n) => n + 1)} /></Screen>;
-  if (editing && baseline === undefined) return <Screen title="Ubah Produk" back={back}><LoadingView /></Screen>;
 
   return (
     <Screen

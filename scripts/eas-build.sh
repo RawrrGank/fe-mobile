@@ -7,6 +7,14 @@ cd "$(dirname "$0")/.."
 
 profile=${1:-preview}
 case "$profile" in
-  preview|staging) npx eas-cli@latest build -p android --profile "$profile" ;;
+  preview|staging) ;;
   *) printf 'Gunakan profile preview atau staging.\n' >&2; exit 2 ;;
 esac
+
+# Gate sebelum build: kuota EAS tidak dipakai bila ada yang gagal (`set -e` menghentikan skrip).
+npx --yes expo-doctor
+npm run lint
+npm run typecheck
+npm test
+
+npx eas-cli@latest build -p android --profile "$profile"

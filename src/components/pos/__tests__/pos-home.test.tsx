@@ -7,6 +7,7 @@ import { pos } from "@/services/pos";
 import { reports } from "@/services/reports";
 import { useOutletStore } from "@/store/outlet-store";
 import { PosHomeContent } from "../pos-home";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
@@ -46,6 +47,7 @@ const setup = async (props: { busy?: boolean } = {}) => {
     <SafeAreaProvider initialMetrics={metrics}>
       <PosHomeContent onDeactivate={onDeactivate} busy={props.busy ?? false} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onDeactivate };
 };

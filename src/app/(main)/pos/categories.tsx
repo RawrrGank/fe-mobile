@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletSelect } from "@/components/outlets";
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField } from "@/components/ui";
@@ -16,7 +17,8 @@ export default function Categories() {
   const { outletId: preferred } = useLocalSearchParams<{ outletId?: string }>();
   const { outlets, outletId, choose, error: outletError, retry: retryOutlets } = useStockOutlet(preferred);
   const { createCategory, renameCategory, deleteCategory } = useCatalogWrites();
-  const { value, error, retry } = useApiQuery(["pos", "categories", outletId], () => outletId ? pos.categories(outletId) : Promise.resolve([]));
+  const { value, error, retry, refresh } = useApiQuery(["pos", "categories", outletId], () => outletId ? pos.categories(outletId) : Promise.resolve([]));
+  const pull = usePullRefresh(refresh);
   const [editing, setEditing] = useState<Category | "new" | null>(null);
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
@@ -64,7 +66,7 @@ export default function Categories() {
     ]);
 
   return (
-    <Screen
+    <Screen {...pull}
       title="Kategori"
       back={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}
       headerRight={

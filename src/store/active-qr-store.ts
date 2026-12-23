@@ -5,8 +5,6 @@ import { immer } from "zustand/middleware/immer";
 import { appStorage } from "@/lib/persist-storage";
 import type { OutletRef } from "@/types";
 
-import { useSession } from "./session-store";
-
 /** QR bernominal yang dibuat di perangkat ini dan belum selesai (T-1). Daftar QR hanya di memori sesi; hanya draf nominal (T-8) yang disimpan di perangkat. */
 export type ActiveQr = {
   paymentId: string;
@@ -53,10 +51,6 @@ export const useActiveQr = create<State>()(persist(immer((set) => ({
   storage: appStorage,
   partialize: ({ draft }) => ({ draft }),
 }));
-
-useSession.subscribe((current, previous) => {
-  if (!current.user && previous.user) useActiveQr.getState().reset();
-});
 
 export const secondsLeft = (validityPeriod?: string | null, now = Date.now()) =>
   validityPeriod ? Math.max(0, Math.ceil((Date.parse(validityPeriod) - now) / 1000) || 0) : undefined;

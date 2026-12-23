@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
-
-import { Alert } from "react-native";
+import { useState } from "react";
 
 import { LocationPicker } from "@/components/onboarding";
 import { Button, Notice, Checkbox, Screen, ScreenTitle, SelectField, TextField } from "@/components/ui";
 import { DUMMY_ACCOUNT, REGIONS } from "@/mocks/fixtures";
 import { useApplicationDraft } from "@/hooks/use-application-draft";
+import { useCities } from "@/hooks/use-reference";
 import { useStepNav } from "@/hooks/use-step-nav";
 import { getDeviceLocation, type DeviceLocationFailure } from "@/lib/device-location";
 import { onlyDigits } from "@/lib/format";
@@ -13,8 +12,6 @@ import { matchCity } from "@/lib/match-city";
 import { addressSchema, formatBusinessLocation, parseBusinessLocation, type AddressForm, type GeoPoint } from "@/lib/validation";
 import { reverseGeocode, type GeocodedPlace } from "@/services/geocoding";
 import { useMock } from "@/services/http";
-import { onboarding } from "@/services/onboarding";
-import { withSession } from "@/store/session-store";
 import { useOnboarding } from "@/store/onboarding-store";
 
 const ADDRESS_MAX_LENGTH = 500;
@@ -45,7 +42,7 @@ export default function AddressStep() {
     village: stored?.village ?? "",
     postalCode: stored?.postalCode ?? "",
   });
-  const [cities, setCities] = useState<Awaited<ReturnType<typeof onboarding.cities>>>([]);
+  const { value: cities = [], error: citiesError, retry: retryCities } = useCities();
   const [cityCode, setCityCode] = useState(stored?.apiCityCode ?? application?.business?.city ?? "");
   const savedLocation = stored?.location ?? application?.business?.location;
   const [coordinates, setCoordinates] = useState(savedLocation ? `${savedLocation.lat}, ${savedLocation.lng}` : "");
@@ -53,16 +50,6 @@ export default function AddressStep() {
   const [locationHint, setLocationHint] = useState("");
   const [locating, setLocating] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
-  useEffect(() => {
-    let active = true;
-    const request = useMock ? onboarding.cities("") : withSession(onboarding.cities);
-    void request.then((list) => {
-      if (active) setCities(list);
-    }).catch((error: Error) => {
-      if (active) Alert.alert("Gagal memuat kota", error.message);
-    });
-    return () => { active = false; };
-  }, []);
   const [errors, setErrors] = useState<Partial<Record<keyof AddressForm, string>>>({});
   const update = (p: Partial<AddressForm>) => {
     setF((o) => ({ ...o, ...p }));
@@ -170,6 +157,11 @@ export default function AddressStep() {
         disabled={locating}
         error={errors.city}
       />
+      {citiesError ? (
+        <Notice tone="err" title={citiesError}>
+          <Button title="Coba lagi" variant="link" onPress={retryCities} />
+        </Notice>
+      ) : null}
       {useMock ? <>
       <TextField label="Kecamatan" value={f.district} onChangeText={(district) => update({ district })} error={errors.district} disabled={locating} />
       <TextField label="Kelurahan/desa" value={f.village} onChangeText={(village) => update({ village })} error={errors.village} disabled={locating} />

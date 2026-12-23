@@ -1,10 +1,11 @@
 import { router, useFocusEffect, type Href } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, Icon } from "@/components/ui";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { wibRange } from "@/lib/date-range";
-import { rupiah, timeHM } from "@/lib/format";
+import { rupiah, timeWib } from "@/lib/format";
 import { cashiers as cashierService, type Cashier } from "@/services/cashiers";
 import { orders } from "@/services/orders";
 import { pos, type LowStock } from "@/services/pos";
@@ -24,35 +25,37 @@ const MAX_ATTENTION = 3;
  */
 export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => void; busy: boolean }) {
   const outletId = useOutletStore((state) => state.selectedOutletId);
-  const [data, setData] = useState<Data>({ low: [], cashiers: [] });
+  const { dateFrom, dateTo } = wibRange("today");
+  // Setiap sumber opsional: yang gagal hanya menyembunyikan bagiannya sendiri.
+  const sales = useApiQuery(["reports", "pos-home", dateFrom], () => reports.sales(dateFrom, dateTo, null));
+  const paid = useApiQuery(["orders", "pos-home", dateFrom], () => orders.list({ page: 1, dateFrom, dateTo, status: "PAID" }));
+  const low = useApiQuery(["low-stock", "pos-home", outletId], () => pos.lowStock(outletId ?? undefined));
+  const cashierList = useApiQuery(["cashiers", "pos-home"], () => cashierService.list());
+  const categories = useApiQuery(["pos", "pos-home-categories", outletId], () => pos.categories(outletId ?? undefined));
+  const products = useApiQuery(["products", "pos-home", outletId], () => pos.products({ page: 1, size: 1, outletId: outletId ?? undefined }));
+  const sources = [sales, paid, low, cashierList, categories, products];
+  const failed = sources.some((source) => !!source.error);
+  const reload = () => sources.forEach((source) => source.retry());
 
+  const latestReload = useRef(reload);
+  useEffect(() => { latestReload.current = reload; });
+  const focusedBefore = useRef(false);
   useFocusEffect(useCallback(() => {
-    let alive = true;
-    const { dateFrom, dateTo } = wibRange("today");
-    // Each source is optional: a failed one only hides its part of the screen.
-    void Promise.allSettled([
-      reports.sales(dateFrom, dateTo, null),
-      orders.list({ page: 1, dateFrom, dateTo, status: "PAID" }),
-      pos.lowStock(outletId ?? undefined),
-      cashierService.list(),
-      pos.categories(outletId ?? undefined),
-      pos.products({ page: 1, size: 1, outletId: outletId ?? undefined }),
-    ]).then(([sales, paid, low, cashierList, categories, products]) => {
-      if (!alive) return;
-      setData({
-        today: sales.status === "fulfilled" ? {
-          net: sales.value.netSales ?? 0,
-          count: sales.value.transactionCount ?? 0,
-          lastAt: paid.status === "fulfilled" ? paid.value.data[0]?.createdAt : undefined,
-        } : undefined,
-        low: low.status === "fulfilled" ? low.value : [],
-        cashiers: cashierList.status === "fulfilled" ? cashierList.value : [],
-        categories: categories.status === "fulfilled" ? categories.value.length : undefined,
-        products: products.status === "fulfilled" ? products.value.meta.total : undefined,
-      });
-    });
-    return () => { alive = false; };
-  }, [outletId]));
+    if (focusedBefore.current) latestReload.current();
+    focusedBefore.current = true;
+  }, []));
+
+  const data: Data = {
+    today: sales.value && !sales.error ? {
+      net: sales.value.netSales ?? 0,
+      count: sales.value.transactionCount ?? 0,
+      lastAt: paid.value?.data[0]?.createdAt,
+    } : undefined,
+    low: low.error ? [] : low.value ?? [],
+    cashiers: cashierList.value ?? [],
+    categories: categories.value?.length,
+    products: products.value?.meta.total,
+  };
 
   const showGuide = data.categories === 0 || data.products === 0;
   const neverLogged = data.cashiers.filter((cashier) => cashier.active && !cashier.lastLoginAt);
@@ -84,7 +87,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
 
   const today = data.today;
   const todayLine = !today ? "Belum bisa dimuat" : today.count === 0 ? "Belum ada transaksi"
-    : `${today.count} transaksi${today.lastAt ? ` · terakhir ${timeHM(today.lastAt)} WIB` : ""}`;
+    : `${today.count} transaksi${today.lastAt ? ` · terakhir ${timeWib(today.lastAt)} WIB` : ""}`;
 
   return (
     <View>
@@ -92,6 +95,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
         <AppText variant="small" color={colors.muted}>Penjualan POS hari ini · semua outlet</AppText>
         <AppText style={{ fontFamily: fonts.extrabold, fontSize: 28, lineHeight: 36 }}>{today ? rupiah(today.net) : "—"}</AppText>
         <AppText variant="small" color={colors.muted}>{todayLine}</AppText>
+        {failed ? <Button title="Sebagian data gagal dimuat. Coba lagi" variant="link" size="sm" onPress={reload} /> : null}
       </View>
 
       <Pressable onPress={() => router.push("/kasir")} accessibilityRole="button" accessibilityLabel="Buka Mode Kasir, jualan dari katalog di perangkat ini"

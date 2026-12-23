@@ -1,18 +1,21 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { StockBadge } from "@/components/pos/stock-badge";
 import { pickProductPhoto, ProductPhotos, StockChangeSheet, StockHistory } from "@/components/pos";
 import {
   AppText, Badge, Button, Card, ErrorView, Icon, InfoRow, LoadingView, Screen,
 } from "@/components/ui";
+import { useApiQuery } from "@/hooks/use-api-query";
 import { useCatalogWrites } from "@/hooks/use-mutations";
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { errorMessage } from "@/lib/errors";
 import { rupiah } from "@/lib/format";
 import { MAX_PRODUCT_IMAGES } from "@/services/upload";
-import { pos, type Category, type Product } from "@/services/pos";
+import { pos, type Product } from "@/services/pos";
 import { colors, fonts, radius } from "@/theme";
 
 type StockSheet = null | "IN" | "ADJUSTMENT";
@@ -21,49 +24,42 @@ type StockSheet = null | "IN" | "ADJUSTMENT";
 export default function ProductDetail() {
   const { id, stock: stockAction, outletId: preferred } = useLocalSearchParams<{ id: string; stock?: string; outletId?: string }>();
   const { outlets, outletId, error: outletError, retry: retryOutlets } = useStockOutlet(preferred);
-  const [loadedOutlet, setLoadedOutlet] = useState<string>();
-  const [product, setProduct] = useState<Product>();
-  const [category, setCategory] = useState<Category>();
-  const [error, setError] = useState("");
+  const client = useQueryClient();
+  // Di luar kelompok "catalog": menghapus produk tidak boleh memuat ulang produk yang sudah hilang.
+  const productKey = ["product-detail", id, outletId];
+  const { value, error, retry: reload, refresh } = useApiQuery(productKey, async () => {
+    const product = await pos.product(id, outletId);
+    const categories = await pos.categories(product.outletId ?? product.stockOutletId ?? outletId);
+    return { product, category: categories.find((entry) => entry.id === product.categoryId) };
+  }, { enabled: !!id && !!outletId });
+  const pull = usePullRefresh(refresh);
+  const product = value?.product;
+  const category = value?.category;
+  const setProduct = (update: (current: Product) => Product) =>
+    client.setQueryData<NonNullable<typeof value>>(productKey, (current) => current && { ...current, product: update(current.product) });
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState<StockSheet>(null);
-  const request = useRef(0);
   const [historyVersion, setHistoryVersion] = useState(0);
   const writes = useCatalogWrites();
   const locked = useRef(false);
   // "+ Stok" from Beranda POS (Part 4 B) opens the Stok masuk sheet once the product is loaded.
   const autoOpened = useRef(false);
 
-  const reload = useCallback(() => {
-    if (!id || !outletId) return;
-    const current = ++request.current;
-    setError("");
-    void pos.product(id, outletId)
-      .then(async (item) => {
-        const categories = await pos.categories(item.outletId ?? item.stockOutletId ?? outletId);
-        if (current !== request.current) return;
-        setProduct(item);
-        setLoadedOutlet(outletId);
-        setCategory(categories.find((entry) => entry.id === item.categoryId));
-      })
-      .catch((failure: unknown) => {
-        if (current === request.current) setError(errorMessage(failure));
-      });
-  }, [id, outletId]);
-
+  // Pemuatan pertama ditangani query; di sini hanya saat kembali ke layar.
+  const focusedBefore = useRef(false);
   useFocusEffect(useCallback(() => {
-    reload();
-    return () => { request.current += 1; };
-  }, [reload]));
+    if (focusedBefore.current && id && outletId) reload();
+    focusedBefore.current = true;
+  }, [id, outletId, reload]));
 
   useEffect(() => {
-    if (stockAction !== "in" || autoOpened.current || !product || product.unlimitedStock || product.productType === "BUNDLE" || loadedOutlet !== outletId) return;
+    if (stockAction !== "in" || autoOpened.current || !product || product.unlimitedStock || product.productType === "BUNDLE") return;
     const timer = setTimeout(() => {
       autoOpened.current = true;
       setSheet("IN");
     }, 0);
     return () => clearTimeout(timer);
-  }, [stockAction, product, loadedOutlet, outletId]);
+  }, [stockAction, product]);
 
   const run = async (action: () => Promise<void>, title: string) => {
     if (locked.current) return;
@@ -84,7 +80,7 @@ export default function ProductDetail() {
     return <Screen title="Produk" back={back}><ErrorView message={outletError || "Outlet belum tersedia."} onRetry={retryOutlets} /></Screen>;
   }
   if (error) return <Screen title="Produk" back={back}><ErrorView message={error} onRetry={reload} /></Screen>;
-  if (!product || !id || !outletId || loadedOutlet !== outletId) return <Screen title="Produk" back={back}><LoadingView /></Screen>;
+  if (!product || !id || !outletId) return <Screen title="Produk" back={back}><LoadingView /></Screen>;
 
   const ownerOutletId = product.outletId ?? product.stockOutletId ?? outletId;
   const outletName = outlets?.find((item) => item.id === ownerOutletId)?.name;
@@ -95,7 +91,7 @@ export default function ProductDetail() {
   const toggleActive = () =>
     run(async () => {
       const { active } = await writes.setProductStatus(id, !product.active);
-      setProduct((current) => current && { ...current, active });
+      setProduct((current) => ({ ...current, active }));
     }, "Gagal mengubah status");
 
   const remove = () =>
@@ -117,18 +113,18 @@ export default function ProductDetail() {
       const photo = await pickProductPhoto();
       if (!photo) return;
       const image = await writes.uploadImage(id, photo);
-      setProduct((current) => current && { ...current, images: [...(current.images ?? []), image] });
+      setProduct((current) => ({ ...current, images: [...(current.images ?? []), image] }));
     }, "Gagal mengunggah foto");
   };
 
   const removePhoto = (imageId: string) =>
     run(async () => {
       await writes.deleteImage(id, imageId);
-      setProduct((current) => current && { ...current, images: current.images?.filter((image) => image.id !== imageId) });
+      setProduct((current) => ({ ...current, images: current.images?.filter((image) => image.id !== imageId) }));
     }, "Gagal menghapus foto");
 
   return (
-    <Screen
+    <Screen {...pull}
       title="Detail Produk"
       back={back}
       headerRight={
@@ -199,7 +195,7 @@ export default function ProductDetail() {
         <StockChangeSheet product={product} outletName={outletName} type={sheet}
           onClose={() => setSheet(null)}
           onSaved={(saved) => {
-            setProduct((current) => current && { ...current, ...saved });
+            setProduct((current) => ({ ...current, ...saved }));
             setSheet(null);
             setHistoryVersion((n) => n + 1);
           }} />

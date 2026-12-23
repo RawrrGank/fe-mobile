@@ -3,6 +3,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { cashiers } from "@/services/cashiers";
 import { orders } from "@/services/orders";
 import { FilterSheet } from "../filter-sheet";
+import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("@/services/cashiers", () => ({ cashiers: { list: jest.fn() } }));
 jest.mock("@/services/orders", () => ({ ...jest.requireActual("@/services/orders"), orders: { list: jest.fn() } }));
@@ -19,6 +20,7 @@ const setup = async (props: Partial<Parameters<typeof FilterSheet>[0]> = {}) => 
     <SafeAreaProvider initialMetrics={metrics}>
       <FilterSheet visible value={{}} range={range} outletId={null} onApply={onApply} onClose={onClose} {...props} />
     </SafeAreaProvider>,
+    { wrapper: createQueryWrapper().wrapper },
   );
   return { onApply, onClose };
 };

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { AppText, Button, EmptyState, Icon, Screen } from "@/components/ui";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useMerchantStatus } from "@/store/merchant-status-store";
@@ -11,10 +12,11 @@ const MAX_OUTLETS = 10;
 /** Outlet (Part 3): satu baris datar per outlet — nama · Utama, alamat singkat, status netral, rekening. */
 export default function OutletsScreen() {
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
-  const { value, error, retry } = useOutlets();
+  const { value, error, retry, refresh } = useOutlets();
+  const pull = usePullRefresh(refresh);
   const full = (value?.length ?? 0) >= MAX_OUTLETS;
   return (
-    <Screen title="Outlet" back contentStyle={{ gap: 0 }}>
+    <Screen {...pull} title="Outlet" back contentStyle={{ gap: 0 }}>
       {error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} /> : null}
       {!value && !error ? <ActivityIndicator /> : null}
       {value?.length === 0 ? <EmptyState title="Outlet utama belum tersedia. Hubungi dukungan merchant." /> : null}

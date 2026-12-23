@@ -1,18 +1,15 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
-import { queryClient } from "@/lib/query-client";
 import { clearSecureData } from "@/lib/secure-storage";
 import { readRefreshToken, writeRefreshToken } from "@/lib/session-storage";
 import { auth, type Tokens } from "@/services/auth";
 import { ApiError } from "@/services/http";
 import type { OutletRef } from "@/types";
 import { suspendedMessage, useMerchantStatus } from "./merchant-status-store";
-import { useCart } from "./cart-store";
 import { showBanner } from "./in-app-banner-store";
-import { clearOnboardingDraft, useOnboarding } from "./onboarding-store";
-import { useOutletStore } from "./outlet-store";
-import { resetPaymentVoice } from "./payment-voice-store";
+import { resetAccountData } from "./logout-reset";
+import { useOnboarding } from "./onboarding-store";
 
 export type Role = "OWNER" | "CASHIER";
 export type User = {
@@ -45,13 +42,7 @@ export const useSession = create<SessionState>()(immer((set) => ({
       if (state.user) Object.assign(state.user, patch);
     }),
   logout: () => {
-    useMerchantStatus.setState({ status: undefined, businessName: undefined });
-    useOutletStore.getState().reset();
-    useCart.getState().clear();
-    resetPaymentVoice();
-    clearOnboardingDraft();
-    // Buang cache server agar data akun sebelumnya tidak tampil untuk pengguna berikutnya.
-    queryClient.clear();
+    resetAccountData();
     set({ user: null, tokens: null });
     // Hapus semua data SecureStore (token + draf pendaftaran), bukan hanya refresh token.
     return Promise.all([writeRefreshToken(null), clearSecureData()]).then(() => undefined);

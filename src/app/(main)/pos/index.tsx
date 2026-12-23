@@ -2,10 +2,10 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
+import { usePosModuleWrites } from "@/hooks/use-mutations";
 import { PosHomeContent } from "@/components/pos/pos-home";
 import { AppText, Button, Hero, Icon, Screen, type IconName } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
-import { pos } from "@/services/pos";
 import { setPosActive, usePos } from "@/store/pos-store";
 import { colors, fonts } from "@/theme";
 
@@ -21,6 +21,8 @@ export default function PosHome() {
   const active = usePos((s) => s.active);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+
+  const writes = usePosModuleWrites();
 
   const run = async (action: () => Promise<void>, title: string) => {
     if (locked.current) return;
@@ -38,7 +40,7 @@ export default function PosHome() {
 
   const activate = () =>
     run(async () => {
-      const result = await pos.activate();
+      const result = await writes.activate();
       setPosActive(result.posActive !== false);
     }, "Gagal mengaktifkan Kasir (POS)");
 
@@ -53,7 +55,7 @@ export default function PosHome() {
           style: "destructive",
           onPress: () =>
             void run(async () => {
-              const result = await pos.deactivate();
+              const result = await writes.deactivate();
               setPosActive(!!result.posActive);
             }, "Tidak bisa menonaktifkan"),
         },

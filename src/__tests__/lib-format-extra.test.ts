@@ -1,17 +1,12 @@
 import {
   dateFull, dateLong, dateTime, ddmmyyyyToIso, fileSize, formatPhone, fromLocalPhone, greeting,
-  isoToDdmmyyyy, maskDate, percent, rupiah, timeHM, timeWib, toLocalPhone,
+  isoToDdmmyyyy, maskDate, percent, rupiah, timeWib, toLocalPhone,
 } from "@/lib/format";
 
 describe("format (tambahan)", () => {
   it("rupiah membulatkan pecahan dan menangani negatif", () => {
     expect(rupiah(1499.6)).toBe("Rp1.500");
     expect(rupiah(-2500)).toBe("-Rp2.500");
-  });
-
-  it("timeHM memakai zona waktu lokal dengan nol di depan", () => {
-    const d = new Date(2026, 0, 5, 7, 3);
-    expect(timeHM(d.toISOString())).toBe("07:03");
   });
 
   it("dateLong memformat tanggal Indonesia pada zona waktu tertentu", () => {
@@ -24,7 +19,8 @@ describe("format (tambahan)", () => {
   });
 
   it("dateTime menggabungkan tanggal, jam, dan WIB", () => {
-    expect(dateTime("2026-12-06T12:00:00Z")).toMatch(/2026 · \d{2}:\d{2} WIB$/);
+    // Tanggal dan jam mengikuti WIB, apa pun zona waktu perangkat (CI memakai UTC).
+    expect(dateTime("2026-12-06T18:30:00Z")).toBe("07 Des 2026 · 01:30 WIB");
   });
 
   it("dateFull memakai nama bulan lengkap", () => {

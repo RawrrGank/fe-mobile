@@ -2,6 +2,7 @@ import { router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { MapMiniIllustration } from "@/components/detail-illustrations";
 import { AppText, Button, EmptyState, Icon, Screen, Segmented } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
@@ -42,8 +43,9 @@ export default function OutletDetailRoute() {
   const focused = useIsFocused();
   const [tab, setTab] = useState<Tab>("ringkasan");
   // `useOutletStore.invalidate()` (setelah ajuan perubahan) memuat ulang kedua query ini lewat awalan kunci "outlets".
-  const { value: outlet, error, retry } = useApiQuery(["outlets", "detail", id], () => outlets.detail(id), { enabled: focused });
-  const { value: latest } = useApiQuery(["outlets", "history", id, 1], () => outlets.history(id, 1), { enabled: focused });
+  const { value: outlet, error, retry, refresh } = useApiQuery(["outlets", "detail", id], () => outlets.detail(id), { enabled: focused });
+  const { value: latest, refresh: refreshHistory } = useApiQuery(["outlets", "history", id, 1], () => outlets.history(id, 1), { enabled: focused });
+  const pull = usePullRefresh(refresh, refreshHistory);
   const edit = (action: string) => router.push({ pathname: "/outlets/form", params: { id, action } });
   const back = () => (router.canGoBack() ? router.back() : router.replace("/outlets"));
 
@@ -55,7 +57,7 @@ export default function OutletDetailRoute() {
   const lastChange = latest?.data[0];
 
   return (
-    <Screen title="Detail outlet" back={back} contentStyle={{ gap: 0 }}>
+    <Screen {...pull} title="Detail outlet" back={back} contentStyle={{ gap: 0 }}>
       <View style={styles.title}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           <AppText style={{ flex: 1, fontFamily: fonts.extrabold, fontSize: 24, lineHeight: 30 }}>{`${outlet.name}${outlet.isPrimary ? " · Utama" : ""}`}</AppText>

@@ -84,7 +84,9 @@ describe("usePagedList", () => {
 
   it("load baru mengosongkan daftar lama", async () => {
     const l1 = jest.fn(async () => page(["a"], 1, 1));
-    const l2 = jest.fn(async () => page(["z"], 1, 1));
+    // Ditahan sampai dilepas, supaya keadaan "masih memuat" bisa diperiksa tanpa berlomba dengan pemuatan.
+    let release!: () => void;
+    const l2 = jest.fn(() => new Promise<ReturnType<typeof page>>((resolve) => { release = () => resolve(page(["z"], 1, 1)); }));
     const { result, rerender } = await renderHook(
       ({ l, k }: { l: typeof l1; k: string }) => usePagedList([k], l, keyOf),
       { initialProps: { l: l1, k: "one" }, wrapper },
@@ -93,6 +95,7 @@ describe("usePagedList", () => {
     await rerender({ l: l2, k: "two" });
     expect(result.current.items).toEqual([]);
     expect(result.current.loading).toBe(true);
+    await act(async () => release());
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.items.map(keyOf)).toEqual(["z"]);
   });
@@ -133,13 +136,16 @@ describe("useApiQuery", () => {
   });
 
   it("kunci baru memuat data baru tanpa menampilkan data kunci lama", async () => {
+    let release: (() => void) | undefined;
     const { result, rerender } = await renderHook(
-      ({ k }: { k: string }) => useApiQuery([k], async () => k, {}),
+      ({ k }: { k: string }) => useApiQuery([k], () => k === "satu" ? Promise.resolve(k)
+        : new Promise<string>((resolve) => { release = () => resolve(k); }), {}),
       { initialProps: { k: "satu" }, wrapper },
     );
     await waitFor(() => expect(result.current.value).toBe("satu"));
     await rerender({ k: "dua" });
     expect(result.current.value).toBeUndefined();
+    await act(async () => release?.());
     await waitFor(() => expect(result.current.value).toBe("dua"));
   });
 });

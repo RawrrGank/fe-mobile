@@ -2,6 +2,7 @@ import { router, useIsFocused } from "expo-router";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletFilter, OutletSelect } from "@/components/outlets";
 import { useCashierWrites } from "@/hooks/use-mutations";
 import { useOutlets } from "@/hooks/use-outlets";
@@ -28,7 +29,8 @@ export default function Cashiers() {
   const [created, setCreated] = useState<{ username: string; password: string }>();
   const locked = useRef(false);
 
-  const { value: items, error, retry: retryList } = useApiQuery(["cashiers", "list", outletFilter], () => cashiers.list(outletFilter), { enabled: focused });
+  const { value: items, error, retry: retryList, refresh } = useApiQuery(["cashiers", "list", outletFilter], () => cashiers.list(outletFilter), { enabled: focused });
+  const pull = usePullRefresh(refresh);
 
   const { create: createCashier } = useCashierWrites();
 
@@ -51,7 +53,7 @@ export default function Cashiers() {
   };
 
   return (
-    <Screen
+    <Screen {...pull}
       title="Akun Kasir"
       back={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}
       headerRight={

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 
 import { AppText, BottomSheet, Button, ChipRow } from "@/components/ui";
+import { useApiQuery } from "@/hooks/use-api-query";
 import type { DateRange } from "@/services/analytics";
-import { cashiers as cashierService, type Cashier } from "@/services/cashiers";
+import { cashiers as cashierService } from "@/services/cashiers";
 import { orders, type OrderMethod, type OrderStatus } from "@/services/orders";
 import { colors } from "@/theme";
 
@@ -23,28 +24,20 @@ export function FilterSheet({ visible, value, range, outletId, onApply, onClose 
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<OrderFilter>(value);
-  const [cashierList, setCashierList] = useState<Cashier[]>([]);
-  const [count, setCount] = useState<number>();
-
-  useEffect(() => {
-    if (!visible) return;
-    const timer = setTimeout(() => setDraft(value), 0);
-    cashierService.list().then(setCashierList).catch(() => undefined);
-    return () => clearTimeout(timer);
-  }, [visible, value]);
-
-  useEffect(() => {
-    if (!visible) return;
-    let alive = true;
-    const timer = setTimeout(() => {
-      setCount(undefined);
-      const { dateFrom, dateTo } = range;
-      orders.list({ page: 1, dateFrom, dateTo, outletId: outletId ?? undefined, status: draft.status, method: draft.method, cashierId: draft.cashierId })
-        .then((page) => { if (alive) setCount(page.meta.total); })
-        .catch(() => undefined);
-    }, 250);
-    return () => { alive = false; clearTimeout(timer); };
-  }, [visible, draft.status, draft.method, draft.cashierId, range, outletId]);
+  // Sheet dibuka lagi atau filter berubah dari luar: draf disamakan saat render, tanpa timer yang bisa menimpa ketukan.
+  const [synced, setSynced] = useState({ visible, value });
+  if (synced.visible !== visible || synced.value !== value) {
+    setSynced({ visible, value });
+    if (visible) setDraft(value);
+  }
+  const { value: cashierList = [] } = useApiQuery(["cashiers", "filter"], () => cashierService.list(), { enabled: visible });
+  const { dateFrom, dateTo } = range;
+  const { value: count } = useApiQuery(
+    ["orders", "filter-count", dateFrom, dateTo, outletId, draft.status, draft.method, draft.cashierId],
+    () => orders.list({ page: 1, dateFrom, dateTo, outletId: outletId ?? undefined, status: draft.status, method: draft.method, cashierId: draft.cashierId })
+      .then((page) => page.meta.total),
+    { enabled: visible },
+  );
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Filter transaksi">

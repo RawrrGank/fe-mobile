@@ -6,6 +6,7 @@ import { createSecureStorage } from "@/lib/secure-storage";
 import { resetMockApplication } from "@/mocks/onboarding";
 import type { Application } from "@/services/onboarding";
 import { useMock } from "@/services/http";
+import { showBanner } from "@/store/in-app-banner-store";
 import type {
   Address,
   ApplicationStatus,
@@ -98,7 +99,9 @@ export const useOnboarding = create<OnboardingState>()(persist(immer((set) => ({
 })), {
   name: "onboarding-draft",
   version: 1,
-  storage: createSecureStorage("onboarding-draft"),
+  storage: createSecureStorage("onboarding-draft", () => {
+    showBanner({ title: "Draf belum tersimpan", message: "Selesaikan pendaftaran sebelum menutup aplikasi.", tone: "warning" });
+  }),
   partialize: ({
     accountNumber, holderNameMasked, phone, ktp, email, submissionType, businessScale,
     businessInfo, useKtpAddress, address, ownerDetails, documentNumbers,

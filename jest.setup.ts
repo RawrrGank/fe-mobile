@@ -27,5 +27,8 @@ jest.mock("expo-secure-store", () => ({
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 
+jest.mock("@react-native-community/netinfo", () =>
+  require("@react-native-community/netinfo/jest/netinfo-mock"));
+
 // Test komponen merender banyak pohon sekaligus; beri ruang saat mesin sibuk.
 jest.setTimeout(30000);

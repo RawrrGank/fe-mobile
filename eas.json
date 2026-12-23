@@ -4,6 +4,16 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_USE_MOCK": "true"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
@@ -14,6 +24,19 @@
       "env": {
         "EXPO_PUBLIC_USE_MOCK": "true"
       }
+    },
+    "production": {
+      "channel": "production",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_USE_MOCK": "false"
+      }
     }
+  },
+  "submit": {
+    "production": {}
   }
 }

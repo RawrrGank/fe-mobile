@@ -1,5 +1,7 @@
 import type { BusinessDocumentType, BusinessScale, BusinessType, DocumentType, MonthlyTurnover } from "@/types";
 
+export const REAPPLY_WAIT_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** Copy taken 1:1 from the prototype (onb-besar, onb-info, onb-foto). */
 
 export const BUSINESS_SCALES: { code: BusinessScale; title: string; description: string }[] = [

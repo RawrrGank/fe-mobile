@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { errorMessage } from "@/lib/errors";
-import { ApiError } from "@/services/http";
+import { ApiError, useMock } from "@/services/http";
 import { applicationFieldErrors, bankAccountError, onboarding, type Application, type Draft } from "@/services/onboarding";
 import { useOnboarding } from "@/store/onboarding-store";
 import { withSession } from "@/store/session-store";
@@ -21,7 +21,7 @@ export function useApplicationDraft() {
     const store = useOnboarding.getState();
     try {
       const result = Object.keys(draft).length || !store.application
-        ? await withSession((token) => onboarding.save(token, draft))
+        ? await (useMock ? onboarding.save("", draft) : withSession((token) => onboarding.save(token, draft)))
         : store.application;
       store.set({ application: result });
       if (update) store.set({ application: await update(result) });

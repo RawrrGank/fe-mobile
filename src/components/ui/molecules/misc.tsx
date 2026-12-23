@@ -3,9 +3,9 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type Vi
 
 import { colors, fonts, radius } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Button } from "../atoms/button";
-import { Icon, type IconName } from "../atoms/icon";
+import { AppText } from "./app-text";
+import { Button } from "./button";
+import { Icon, type IconName } from "./icon";
 
 type Tone = "ok" | "err" | "warn" | "info" | "mut";
 const TONE: Record<Tone, { bg: string; fg: string }> = {
@@ -52,13 +52,14 @@ export function Notice({
 }
 
 /** Native-looking 20px checkbox with teal accent (prototype `.chk`). */
-export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <Pressable
       onPress={() => onChange(!checked)}
+      disabled={disabled}
       style={styles.chk}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled }}
       accessibilityLabel={label}
       hitSlop={6}
     >

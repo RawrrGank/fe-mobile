@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
-import { AppText } from "../atoms/app-text";
-import { Icon } from "../atoms/icon";
+import { AppText } from "./app-text";
+import { Icon } from "./icon";
 import { passwordRules } from "@/lib/validation";
 import { colors } from "@/theme";
 

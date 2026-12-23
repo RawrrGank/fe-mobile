@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { colors, fonts } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Icon } from "../atoms/icon";
+import { AppText } from "../molecules/app-text";
+import { Icon } from "../molecules/icon";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0", "del"] as const;
 export type KeypadKey = (typeof KEYS)[number];

@@ -1,0 +1,107 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import { pos } from "@/services/pos";
+import { useOutletStore } from "@/store/outlet-store";
+import { refreshPosStatus, setPosActive, usePos } from "@/store/pos-store";
+import { useSession } from "@/store/session-store";
+
+jest.mock("@/services/pos", () => ({ pos: { status: jest.fn() } }));
+jest.mock("@/lib/session-storage", () => ({ readRefreshToken: jest.fn(), writeRefreshToken: jest.fn(async () => undefined) }));
+
+const status = pos.status as jest.Mock;
+const owner = { fullName: "Budi", email: "b@x.id" };
+
+beforeEach(async () => {
+  await useSession.getState().logout();
+  usePos.getState().reset();
+  useOutletStore.setState({ selectedOutletId: null, checkoutOutletId: null, revision: 0 });
+  status.mockReset();
+});
+
+describe("pos-store", () => {
+  it("awalnya active undefined (belum dimuat)", () => {
+    expect(usePos.getState().active).toBeUndefined();
+  });
+
+  it("setPosActive dan reset", () => {
+    setPosActive(true);
+    expect(usePos.getState().active).toBe(true);
+    usePos.getState().reset();
+    expect(usePos.getState().active).toBeUndefined();
+  });
+
+  it("refreshPosStatus menyimpan status dari server dan mengembalikannya", async () => {
+    await useSession.getState().login(owner);
+    status.mockResolvedValue({ posActive: true });
+    await expect(refreshPosStatus()).resolves.toBe(true);
+    expect(usePos.getState().active).toBe(true);
+    status.mockResolvedValue({ posActive: false });
+    await expect(refreshPosStatus()).resolves.toBe(false);
+    expect(usePos.getState().active).toBe(false);
+  });
+
+  it("posActive tidak ada dianggap false", async () => {
+    status.mockResolvedValue({});
+    await expect(refreshPosStatus()).resolves.toBe(false);
+    expect(usePos.getState().active).toBe(false);
+  });
+
+  it("tidak menimpa state bila pengguna berganti saat permintaan berjalan", async () => {
+    await useSession.getState().login(owner);
+    status.mockImplementation(async () => {
+      await useSession.getState().logout();
+      return { posActive: true };
+    });
+    await expect(refreshPosStatus()).resolves.toBe(true);
+    expect(usePos.getState().active).toBeUndefined();
+  });
+
+  it("logout mereset status POS", async () => {
+    await useSession.getState().login(owner);
+    setPosActive(true);
+    await useSession.getState().logout();
+    expect(usePos.getState().active).toBeUndefined();
+  });
+
+  it("error dari service diteruskan", async () => {
+    status.mockRejectedValue(new Error("gagal"));
+    await expect(refreshPosStatus()).rejects.toThrow("gagal");
+  });
+});
+
+describe("outlet-store", () => {
+  it("select dan selectCheckout menyimpan id masing-masing", () => {
+    useOutletStore.getState().select("o1");
+    useOutletStore.getState().selectCheckout("o2");
+    expect(useOutletStore.getState()).toMatchObject({ selectedOutletId: "o1", checkoutOutletId: "o2" });
+  });
+
+  it("invalidate menaikkan revision", () => {
+    useOutletStore.getState().invalidate();
+    useOutletStore.getState().invalidate();
+    expect(useOutletStore.getState().revision).toBe(2);
+  });
+
+  it("reset mengosongkan pilihan tetapi tidak revision", () => {
+    useOutletStore.getState().select("o1");
+    useOutletStore.getState().invalidate();
+    useOutletStore.getState().reset();
+    expect(useOutletStore.getState()).toMatchObject({ selectedOutletId: null, checkoutOutletId: null, revision: 1 });
+  });
+
+  it("persist hanya menyimpan pilihan outlet, bukan revision", async () => {
+    useOutletStore.getState().select("o9");
+    useOutletStore.getState().invalidate();
+    await new Promise((r) => setImmediate(r));
+    const raw = await AsyncStorage.getItem("outlet-selection");
+    const saved = JSON.parse(raw as string);
+    expect(saved.version).toBe(1);
+    expect(saved.state).toEqual({ selectedOutletId: "o9", checkoutOutletId: null });
+  });
+
+  it("rehydrate memulihkan pilihan dari storage", async () => {
+    await AsyncStorage.setItem("outlet-selection", JSON.stringify({ state: { selectedOutletId: "o7", checkoutOutletId: "o8" }, version: 1 }));
+    await useOutletStore.persist.rehydrate();
+    expect(useOutletStore.getState()).toMatchObject({ selectedOutletId: "o7", checkoutOutletId: "o8" });
+  });
+});

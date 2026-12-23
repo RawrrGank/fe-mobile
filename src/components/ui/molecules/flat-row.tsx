@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { colors, fonts } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Icon, type IconName } from "../atoms/icon";
+import { AppText } from "./app-text";
+import { Icon, type IconName } from "./icon";
 
 /**
  * Baris datar (template-ui): ikon atau titik status, judul, keterangan, tautan/chevron,

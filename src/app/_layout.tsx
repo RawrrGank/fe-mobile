@@ -6,6 +6,7 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -15,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { PushNotifications } from "@/components/push";
 import { AppText, Button, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
+import { queryClient } from "@/lib/query-client";
 import { canRestoreSession } from "@/lib/session-storage";
 import { restoreSession } from "@/store/session-store";
 import { colors } from "@/theme";
@@ -73,6 +75,7 @@ export default function RootLayout() {
   }
 
   return (
+    <QueryClientProvider client={queryClient}>
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <PushNotifications />
@@ -87,5 +90,6 @@ export default function RootLayout() {
       </Stack>
       <InAppBannerHost />
     </SafeAreaProvider>
+    </QueryClientProvider>
   );
 }

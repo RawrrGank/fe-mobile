@@ -1,4 +1,7 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { immer } from "zustand/middleware/immer";
 
 import type { CartValidation, Discount } from "@/services/orders";
 
@@ -9,6 +12,8 @@ export type CartItem = {
   quantity: number;
   /** stock known when the product was added; `undefined` = unlimited */
   max?: number;
+  /** catatan produk ("Tanpa gula"), dikirim sebagai `items[].note` */
+  note?: string;
 };
 
 type CartState = {
@@ -19,6 +24,7 @@ type CartState = {
   change: (productId: string, delta: number) => void;
   remove: (productId: string) => void;
   setNote: (note: string) => void;
+  setItemNote: (productId: string, note: string) => void;
   setDiscount: (discount?: Discount) => void;
   /** Apply the server's latest price/stock (POS-02). Returns true when something changed. */
   applyValidation: (result: CartValidation) => boolean;
@@ -27,8 +33,8 @@ type CartState = {
 
 const clamp = (quantity: number, max?: number) => (max === undefined ? quantity : Math.min(quantity, max));
 
-/** Keranjang mode Kasir. Kept in memory only; logout clears it. */
-export const useCart = create<CartState>((set, get) => ({
+/** Keranjang mode Kasir. Disimpan di perangkat agar selamat dari app ditutup; logout mengosongkannya. State diubah lewat Immer (draft mutable). */
+export const useCart = create<CartState>()(persist(immer((set, get) => ({
   items: [],
   note: "",
   discount: undefined,
@@ -36,23 +42,29 @@ export const useCart = create<CartState>((set, get) => ({
     set((state) => {
       const existing = state.items.find((item) => item.productId === product.productId);
       if (existing) {
-        return {
-          items: state.items.map((item) =>
-            item.productId === product.productId ? { ...item, ...product, quantity: clamp(item.quantity + 1, product.max) } : item,
-          ),
-        };
+        Object.assign(existing, product);
+        existing.quantity = clamp(existing.quantity + 1, product.max);
+        return;
       }
-      if (product.max !== undefined && product.max < 1) return {};
-      return { items: [...state.items, { ...product, quantity: 1 }] };
+      if (product.max !== undefined && product.max < 1) return;
+      state.items.push({ ...product, quantity: 1 });
     }),
   change: (productId, delta) =>
-    set((state) => ({
-      items: state.items
-        .map((item) => (item.productId === productId ? { ...item, quantity: clamp(item.quantity + delta, item.max) } : item))
-        .filter((item) => item.quantity > 0),
-    })),
-  remove: (productId) => set((state) => ({ items: state.items.filter((item) => item.productId !== productId) })),
+    set((state) => {
+      const item = state.items.find((entry) => entry.productId === productId);
+      if (item) item.quantity = clamp(item.quantity + delta, item.max);
+      state.items = state.items.filter((entry) => entry.quantity > 0);
+    }),
+  remove: (productId) =>
+    set((state) => {
+      state.items = state.items.filter((item) => item.productId !== productId);
+    }),
   setNote: (note) => set({ note }),
+  setItemNote: (productId, note) =>
+    set((state) => {
+      const item = state.items.find((entry) => entry.productId === productId);
+      if (item) item.note = note;
+    }),
   setDiscount: (discount) => set({ discount }),
   applyValidation: (result) => {
     let changed = false;
@@ -74,6 +86,11 @@ export const useCart = create<CartState>((set, get) => ({
     return changed;
   },
   clear: () => set({ items: [], note: "", discount: undefined }),
+})), {
+  name: "pos-cart",
+  version: 1,
+  storage: createJSONStorage(() => AsyncStorage),
+  partialize: ({ items, note, discount }) => ({ items, note, discount }),
 }));
 
 export const cartTotals = (items: CartItem[]) => ({

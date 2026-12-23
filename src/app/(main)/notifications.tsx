@@ -13,7 +13,7 @@ type Tab = "payments" | "others";
 type Row = { kind: "head"; key: string; label: string } | { kind: "item"; key: string; item: AppNotification };
 
 /** Types that ask the owner to act; their unread dot is amber instead of teal. */
-const NEEDS_ACTION: readonly NotificationType[] = ["APPLICATION_NEED_REVISION", "APPLICATION_REJECTED", "LOW_STOCK"];
+const NEEDS_ACTION: readonly NotificationType[] = ["APPLICATION_NEED_REVISION", "APPLICATION_REJECTED", "LOW_STOCK", "SETTLEMENT_FAILED"];
 const tabOf = (item: AppNotification): Tab => (item.type === "PAYMENT_RECEIVED" ? "payments" : "others");
 
 function dayLabel(day: string, today: string) {

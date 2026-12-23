@@ -47,9 +47,10 @@ export type ProductInput = {
   unlimitedStock?: boolean;
   initialStock?: number;
   outletId?: string;
+  outletIds?: string[];
   minStockThreshold?: number;
 };
-type ProductUpdate = Omit<ProductInput, "initialStock" | "outletId">;
+type ProductUpdate = Omit<ProductInput, "initialStock" | "outletId" | "outletIds">;
 export type CatalogCopyResult = { targetOutletId: string; categoriesCopied: number; productsCopied: number };
 export type StockMoveType = "IN" | "SALE" | "ADJUSTMENT" | "RELEASE" | "REFUND";
 export type StockMove = {

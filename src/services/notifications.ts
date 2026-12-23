@@ -15,6 +15,7 @@ export const notificationTypes = [
   "PAYMENT_RECEIVED",
   "LOW_STOCK",
   "SETTLEMENT_SUCCESS",
+  "SETTLEMENT_FAILED",
   "OUTLET_CHANGED",
 ] as const;
 
@@ -81,7 +82,8 @@ export function notificationTarget(item: Pick<AppNotification, "type" | "link" |
       const payment = validPaymentId(item.paymentId) ?? paymentIdFromLink(item.link);
       return payment ? { pathname: "/transactions/[id]", params: { id: payment } } : null;
     }
-    case "SETTLEMENT_SUCCESS": {
+    case "SETTLEMENT_SUCCESS":
+    case "SETTLEMENT_FAILED": {
       const settlement = id("/settlements");
       return settlement ? { pathname: "/settlements/[id]", params: { id: settlement } } : null;
     }

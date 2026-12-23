@@ -87,7 +87,7 @@ function Choice({ on, onPress, style, children }: { on: boolean; onPress: () => 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.white },
-  choiceOn: { borderColor: colors.tealDark, backgroundColor: colors.infoBg },
+  choiceOn: { borderColor: colors.lime, backgroundColor: colors.lime },
   month: { flexBasis: "30%", flexGrow: 1, minHeight: 44, alignItems: "center", justifyContent: "center" },
   format: { flexBasis: "45%", flexGrow: 1, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10 },
 });

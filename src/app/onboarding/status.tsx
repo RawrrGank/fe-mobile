@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ApplicationDocuments, ApplicationTimeline, sceneField, StorefrontScene, type SceneTone } from "@/components/onboarding";
 import { AppText, BottomSheet, Button, Icon, Notice } from "@/components/ui";
+import { REAPPLY_WAIT_MS } from "@/constants/onboarding";
 import { useLogout } from "@/hooks/use-logout";
 import { errorMessage } from "@/lib/errors";
 import { dateLong, timeWib } from "@/lib/format";
@@ -18,11 +19,9 @@ import { useOnboarding } from "@/store/onboarding-store";
 import { useSession, withSession } from "@/store/session-store";
 import { colors } from "@/theme";
 
-const REAPPLY_WAIT_MS = 30 * 24 * 60 * 60 * 1000;
-
 type StatusView = { tone: SceneTone; sign: string; title: string; text?: string };
 
-function statusView(application: Application | null | undefined, noDraft: boolean, failed: boolean): StatusView {
+function statusView(application: Application | null | undefined, noDraft: boolean, failed: boolean, reapplyAt: number, canReapply: boolean): StatusView {
   const waiting = { tone: "waiting", sign: "Belum buka" } as const;
   if (!application) {
     if (noDraft) return { ...waiting, title: "Pengajuanmu belum dimulai", text: "Isi data usaha dan unggah berkas untuk mulai menerima pembayaran QRIS." };
@@ -43,14 +42,12 @@ function statusView(application: Application | null | undefined, noDraft: boolea
         text: application.revisionDeadline
           ? `Kirim perbaikan paling lambat ${dateLong(application.revisionDeadline, "Asia/Jakarta")} · ${timeWib(application.revisionDeadline)} WIB. Lewat dari itu, pengajuan otomatis ditolak.`
           : "Periksa catatan di bawah, lalu kirim perbaikanmu." };
-    case "REJECTED": {
-      // TODO(BE): hubungkan pengajuan ulang setelah 30 hari saat transisi REJECTED tersedia.
-      const decidedAt = application.decidedAt ?? application.statusHistory?.findLast((event) => event.status === "REJECTED")?.at;
+    case "REJECTED":
       return { tone: "rejected", sign: "Tutup", title: "Pengajuanmu belum bisa disetujui",
-        text: decidedAt
-          ? `Masa tunggu untuk mengajukan lagi berakhir pada ${dateLong(Date.parse(decidedAt) + REAPPLY_WAIT_MS, "Asia/Jakarta")}.`
-          : "Pengajuan ulang mengikuti masa tunggu 30 hari sejak keputusan." };
-    }
+        text: canReapply ? "Kamu sudah bisa memulai pengajuan baru."
+          : Number.isFinite(reapplyAt)
+            ? `Kamu bisa mengajukan kembali mulai ${dateLong(reapplyAt, "Asia/Jakarta")} · ${timeWib(new Date(reapplyAt).toISOString())} WIB.`
+            : "Pengajuan ulang mengikuti masa tunggu 30 hari sejak keputusan." };
     case "APPROVED":
       return { tone: "waiting", sign: "Buka", title: "Pengajuanmu disetujui" };
   }
@@ -64,12 +61,22 @@ export default function StatusScreen() {
   const update = useSession((s) => s.update);
   const logout = useLogout();
   const [error, setError] = useState("");
+  const [draftError, setDraftError] = useState("");
+  const [checkedAt, setCheckedAt] = useState(Date.now);
+  const [startingDraft, setStartingDraft] = useState(false);
+  const creating = useRef(false);
+  const draftAttempt = useRef(0);
   const retry = useRef<(() => void) | undefined>(undefined);
   const [noDraft, setNoDraft] = useState(false);
   const application = o.application ?? (useMock && fromNotification ? mockApprovedApplication : null);
   const insets = useSafeAreaInsets();
   const [leaving, setLeaving] = useState(false);
-  const view = statusView(application, noDraft, !!error);
+  const rejectedAt = application?.status === "REJECTED"
+    ? application.decidedAt ?? application.statusHistory?.findLast((event) => event.status === "REJECTED")?.at
+    : undefined;
+  const reapplyAt = Date.parse(rejectedAt ?? "") + REAPPLY_WAIT_MS;
+  const canReapply = reapplyAt <= checkedAt;
+  const view = statusView(application, noDraft, !!error, reapplyAt, canReapply);
   const decisionNote = application?.statusHistory?.findLast((event) => event.status === application.status)?.note;
   const flagged = application?.documents?.filter((doc) => doc.reviewStatus === "INVALID") ?? [];
 
@@ -78,12 +85,15 @@ export default function StatusScreen() {
     let active = true;
     let pending = false;
     const load = async () => {
-      if (pending) return;
+      if (pending || creating.current) return;
       pending = true;
+      const attempt = draftAttempt.current;
       try {
         const result = await withSession(onboarding.get);
-        if (!active) return;
+        if (!active || attempt !== draftAttempt.current) return;
         useOnboarding.getState().set({ application: result, returnToReview: false });
+        setCheckedAt(Date.now());
+        if (result.status !== "REJECTED") setDraftError("");
         setError("");
         setNoDraft(false);
         if (result.status === "APPROVED") {
@@ -91,7 +101,7 @@ export default function StatusScreen() {
           if (!fromNotification) router.replace("/home");
         }
       } catch (failure) {
-        if (!active) return;
+        if (!active || attempt !== draftAttempt.current) return;
         if (failure instanceof ApiError && failure.status === 404 &&
           (failure.code === "APPLICATION_NOT_FOUND" || failure.code === "NOT_FOUND")) {
           setNoDraft(true);
@@ -128,9 +138,37 @@ export default function StatusScreen() {
     o.set({ application: result, status: "revision", revisionNotes: revisionNotes(result) });
     router.push("/onboarding/revision");
   };
+  const rejectInDemo = () => {
+    const now = Date.now();
+    const decidedAt = new Date(now - REAPPLY_WAIT_MS).toISOString();
+    setCheckedAt(now);
+    o.set({ application: simulateApplicationDecision("REJECTED", decidedAt) });
+  };
+  const reapply = async () => {
+    if (!canReapply || creating.current) return;
+    creating.current = true;
+    draftAttempt.current += 1;
+    const userId = useSession.getState().user?.id;
+    setStartingDraft(true);
+    setDraftError("");
+    try {
+      const draft = await (useMock ? onboarding.save("", {}) : withSession((token) => onboarding.save(token, {})));
+      if (useSession.getState().user?.id !== userId) return;
+      if (draft.status !== "DRAFT") throw new Error("Draft baru belum tersedia. Muat ulang status pengajuan.");
+      o.reset(draft);
+      if (useMock) o.set({ email: o.email });
+      router.replace("/onboarding/application-details");
+    } catch (failure) {
+      setDraftError(errorMessage(failure));
+    } finally {
+      creating.current = false;
+      setStartingDraft(false);
+    }
+  };
 
   const action = noDraft ? { title: "Mulai pengajuan QRIS", route: "/onboarding/application-details" } as const
-    : application?.status === "DRAFT" ? { title: "Lanjutkan pengajuan", route: "/onboarding/review" } as const
+    : application?.status === "DRAFT" ? { title: "Lanjutkan pengajuan", route: !useMock && !application.bankAccount?.accountNumber
+      ? "/onboarding/application-details" : "/onboarding/review" } as const
       : application?.status === "NEED_REVISION" ? { title: "Perbaiki sekarang", route: "/onboarding/revision" } as const
         : undefined;
   const field = { backgroundColor: sceneField[view.tone] };
@@ -144,7 +182,7 @@ export default function StatusScreen() {
           </Pressable>
         ) : null}
         <AppText variant="title" style={styles.headerTitle}>Status pengajuan</AppText>
-        <Pressable onPress={() => setLeaving(true)} style={styles.logout} accessibilityRole="button">
+        <Pressable onPress={() => setLeaving(true)} disabled={startingDraft} style={styles.logout} accessibilityRole="button">
           <AppText weight="semibold">Keluar</AppText>
         </Pressable>
       </View>
@@ -164,6 +202,7 @@ export default function StatusScreen() {
             <AppText>{error}</AppText>
             <Button title="Coba lagi" variant="link" onPress={() => retry.current?.()} />
           </Notice> : null}
+          {draftError ? <Notice tone="err" title="Pengajuan baru belum bisa dimulai">{draftError}</Notice> : null}
 
           {application?.status === "NEED_REVISION" && (decisionNote || flagged.length) ? <View style={styles.notes}>
             <AppText variant="h2" accessibilityRole="header">Yang perlu diperbaiki</AppText>
@@ -186,12 +225,14 @@ export default function StatusScreen() {
             <AppText variant="caption" weight="bold" color={colors.link}>Simulasi</AppText>
             <Button title="Verifikasi disetujui" size="sm" variant="outline" onPress={approve} />
             <Button title="Minta perbaikan" size="sm" variant="outline" onPress={askRevision} />
+            <Button title="Tolak dan lewati masa tunggu" size="sm" variant="outline" onPress={rejectInDemo} />
           </View> : null}
         </View>
       </ScrollView>
 
-      {action ? <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
-        <Button title={action.title} onPress={() => router.push(action.route)} />
+      {action || canReapply ? <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
+        {canReapply ? <Button title="Ajukan ulang" loading={startingDraft} onPress={() => void reapply()} />
+          : action ? <Button title={action.title} onPress={() => router.push(action.route)} /> : null}
       </View> : null}
 
       <BottomSheet visible={leaving} onClose={() => setLeaving(false)} title="Keluar dari akun?">

@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, fonts } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Icon } from "../atoms/icon";
+import { AppText } from "../molecules/app-text";
+import { Icon } from "../molecules/icon";
+
+const isIPad = Platform.OS === "ios" && Platform.isPad;
 
 /**
  * Bottom sheet with grab handle (prototype `.ov` + `.sh`). Tap the dim area to close,
@@ -27,15 +29,20 @@ export function BottomSheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={dismissable ? onClose : () => undefined} statusBarTranslucent>
-      <Pressable style={styles.overlay} onPress={dismissable ? onClose : undefined} accessibilityLabel={dismissable ? "Tutup" : undefined}>
-        <Pressable style={[styles.sheet, { paddingBottom: 28 + insets.bottom }]} onPress={() => undefined} accessibilityViewIsModal>
-          <View style={styles.grab} />
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 17 }}>{title}</AppText>
-          <ScrollView style={{ maxHeight: 420 }} bounces={false}>
-            <View style={{ gap: 10 }}>{children}</View>
-          </ScrollView>
+      {/* The modal has its own native view, outside the screen's keyboard avoidance. */}
+      <KeyboardAvoidingView style={styles.overlay} behavior="padding" enabled={isIPad}>
+        <Pressable style={[styles.backdrop, isIPad && { paddingTop: insets.top }]}
+          onPress={dismissable ? onClose : undefined} accessibilityLabel={dismissable ? "Tutup" : undefined}>
+          <Pressable style={[styles.sheet, { paddingBottom: 28 + insets.bottom }]} onPress={() => undefined} accessibilityViewIsModal>
+            <View style={styles.grab} />
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 17 }}>{title}</AppText>
+            <ScrollView style={[styles.scroll, isIPad && styles.iPadScroll]} bounces={false}
+              keyboardShouldPersistTaps={isIPad ? "handled" : undefined}>
+              <View style={{ gap: 10 }}>{children}</View>
+            </ScrollView>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -51,8 +58,10 @@ export function SheetOption({ label, selected, disabled, onPress }: { label: str
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: "flex-end" },
+  overlay: { flex: 1, backgroundColor: colors.overlay },
+  backdrop: { flex: 1, justifyContent: "flex-end" },
   sheet: {
+    flexShrink: 1,
     backgroundColor: colors.white,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
@@ -60,6 +69,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 10,
   },
+  scroll: { maxHeight: 420 },
+  iPadScroll: { flexGrow: 0, flexShrink: 1 },
   grab: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: "center", marginBottom: 6 },
   opt: { minHeight: 52, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: colors.divider },
 });

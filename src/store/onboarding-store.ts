@@ -52,7 +52,7 @@ type OnboardingState = {
   returnToReview: boolean;
 
   set: (p: Partial<Omit<OnboardingState, "set" | "reset">>) => void;
-  reset: () => void;
+  reset: (draft?: Application) => void;
 };
 
 const initial = {
@@ -84,9 +84,9 @@ const initial = {
 export const useOnboarding = create<OnboardingState>((set) => ({
   ...initial,
   set: (p) => set(p),
-  reset: () => {
-    if (useMock) resetMockApplication();
-    set(initial);
+  reset: (draft) => {
+    if (useMock && !draft) resetMockApplication();
+    set({ ...initial, application: draft ?? null });
   },
 }));
 

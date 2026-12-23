@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { hideBanner, useInAppBanner, type BannerTone, type InAppBanner } from "@/store/in-app-banner-store";
 import { colors, fonts, radius, shadow } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Icon, type IconName } from "../atoms/icon";
+import { AppText } from "../molecules/app-text";
+import { Icon, type IconName } from "../molecules/icon";
 
 const TONE: Record<BannerTone, { icon: IconName; bg: string; fg: string }> = {
   success: { icon: "check", bg: colors.lime, fg: colors.limeInk },

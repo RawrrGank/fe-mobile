@@ -16,6 +16,8 @@ export type OrderItem = {
   quantity: number;
   unit?: string;
   total: number;
+  // TODO(BE): konfirmasi respons order mengembalikan `items[].note` (catatan produk dari checkout).
+  note?: string | null;
 };
 export type Order = {
   id: string;

@@ -1,12 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { AppText, BottomSheet, Button, Chip, EmptyState, Icon, SheetOption } from "@/components/ui";
+import { AppText, BottomSheet, Button, Chip, EmptyState, Icon, SheetOption, type IconName } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { colors, fonts, radius } from "@/theme";
 
-/** Lime "outlet ▾" chip; the choice is the shared outlet filter (same as Beranda). */
-export function OutletChip() {
+/**
+ * "Outlet ▾" chip; the choice is the shared outlet filter (same as Beranda). Lime by default;
+ * `outline` gives the Laporan look (white, thin border, store icon), `prefix` adds "Outlet:".
+ */
+export function OutletChip({ outline, prefix }: { outline?: boolean; prefix?: boolean } = {}) {
   const { outletId, selectOutlet, outlets, outletName, error, retry } = useOutletFilter();
   const [open, setOpen] = useState(false);
   const choose = (id: string | null) => {
@@ -15,7 +18,11 @@ export function OutletChip() {
   };
   return (
     <>
-      <Chip dropdown selected label={outletName} onPress={() => setOpen(true)} testID="chip-outlet" />
+      {outline ? (
+        <OutlineChip icon="store" prefix={prefix ? "Outlet:" : undefined} value={outletName} onPress={() => setOpen(true)} testID="chip-outlet" />
+      ) : (
+        <Chip dropdown selected label={outletName} onPress={() => setOpen(true)} testID="chip-outlet" />
+      )}
       <BottomSheet visible={open} onClose={() => setOpen(false)} title="Outlet">
         <SheetOption label="Semua outlet" selected={!outletId} onPress={() => choose(null)} />
         {error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} />
@@ -26,6 +33,25 @@ export function OutletChip() {
         ))}
       </BottomSheet>
     </>
+  );
+}
+
+/** White pill with a thin border: teal icon, optional muted prefix ("Periode:"), bold value, chevron. */
+export function OutlineChip({ icon, prefix, value, onPress, testID }: {
+  icon: IconName;
+  prefix?: string;
+  value: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${prefix ?? ""} ${value}, ubah`.trim()}
+      style={({ pressed }) => [styles.outline, pressed && { backgroundColor: colors.surface }]} testID={testID}>
+      <Icon name={icon} size={18} color={colors.tealDark} />
+      {prefix ? <AppText style={{ fontFamily: fonts.medium, fontSize: 13 }} color={colors.muted}>{prefix}</AppText> : null}
+      <AppText style={{ fontFamily: fonts.bold, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{value}</AppText>
+      <Icon name="down" size={16} color={colors.muted} />
+    </Pressable>
   );
 }
 
@@ -75,6 +101,7 @@ export function SectionBand() {
 const styles = StyleSheet.create({
   row: { gap: 8, alignItems: "center" },
   filter: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, backgroundColor: colors.white },
+  outline: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, maxWidth: 280 },
   filterOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   active: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 32, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft },
   reset: { minHeight: 32, paddingHorizontal: 6, justifyContent: "center" },

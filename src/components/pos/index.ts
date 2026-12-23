@@ -2,6 +2,7 @@ export { PasswordReveal } from "./password-reveal";
 export { pickProductPhoto } from "./pick-product-photo";
 export { ProductCover } from "./product-cover";
 export { ProductPhotos } from "./product-photos";
+export { ProductOutletSheet } from "./product-outlet-sheet";
 export { OrderDateFilter, type OrderDateFilterValue } from "./order-date-filter";
 export { StockChangeSheet } from "./stock-change-sheet";
 export { StockHistory } from "./stock-history";

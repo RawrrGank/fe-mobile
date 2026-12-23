@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
-import { AppText, BottomSheet, Button, FlatRow, Keypad, Screen, SheetOption, TextField, type KeypadKey } from "@/components/ui";
+import { AppText, BottomSheet, Button, FlatRow, Icon, Keypad, Screen, SheetOption, TextField, type KeypadKey } from "@/components/ui";
 import { DynamicPayment } from "@/components/payments/dynamic-payment";
 import { OutletSelect } from "@/components/outlets";
 import { useOutlets } from "@/hooks/use-outlets";
@@ -203,7 +203,24 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const amountBlock = (
     <View style={[styles.amount, embedded && styles.embeddedAmount]}>
       <AppText color={colors.muted}>Nominal tagihan</AppText>
-      <AppText variant="amount" style={styles.bigAmount} color={value ? colors.ink : colors.placeholder} accessibilityLiveRegion="polite" testID="qris-amount">{rupiah(value)}</AppText>
+      <View style={styles.amountRow}>
+        <AppText variant="amount" style={styles.bigAmount} color={value ? colors.ink : colors.placeholder}
+          adjustsFontSizeToFit numberOfLines={1} accessibilityLiveRegion="polite" testID="qris-amount">
+          {rupiah(value)}
+        </AppText>
+        {amount ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Hapus nominal"
+            accessibilityState={{ disabled: busy }} disabled={busy}
+            style={({ pressed }) => [styles.clearAmount, pressed && { backgroundColor: colors.dangerBg }]}
+            testID="btn-clear-qris-amount" onPress={() => {
+              if (locked.current) return;
+              changeAmount("");
+              setError("");
+            }}>
+            <Icon name="x" size={24} strokeWidth={3.25} color={busy ? colors.placeholder : colors.danger} />
+          </Pressable>
+        ) : <View style={styles.clearAmount} />}
+      </View>
       {value > 0 && value < min ? <AppText color={colors.danger}>Minimal {rupiah(min)} per transaksi QRIS.</AppText> : null}
       {overLimit && <AppText color={colors.danger}>Maksimal {rupiah(max)} per transaksi QRIS.</AppText>}
     </View>
@@ -254,8 +271,10 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
 
 const styles = StyleSheet.create({
   amount: { gap: 4, alignItems: "center" },
+  amountRow: { flexDirection: "row", alignItems: "center", maxWidth: "100%", paddingStart: 44 },
+  clearAmount: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22 },
   embeddedAmount: { flexGrow: 1, justifyContent: "center" },
-  bigAmount: { fontSize: 40, lineHeight: 50 },
+  bigAmount: { fontSize: 40, lineHeight: 50, flexShrink: 1, textAlign: "center" },
   middle: { flex: 1, justifyContent: "center" },
   form: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 12, gap: 16 },
   footer: { paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.divider },

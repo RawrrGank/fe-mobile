@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApplicationFields, applicationPatch, draftValues, identityFields, type ApplicationField } from "@/components/onboarding";
 import { Button, Notice, Screen, ScreenTitle } from "@/components/ui";
 import { useApplicationDraft } from "@/hooks/use-application-draft";
+import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
 import { useSession } from "@/store/session-store";
 
@@ -25,6 +26,7 @@ export default function ApplicationDetails() {
     setErrors(result.errors);
     if (Object.keys(result.errors).length) return;
     if (await save(result.draft)) {
+      if (useMock) o.set({ accountNumber: values["bankAccount.accountNumber"].trim() });
       if (o.returnToReview) {
         o.set({ returnToReview: false });
         router.dismissTo("/onboarding/review");

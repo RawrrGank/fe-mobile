@@ -1,25 +1,30 @@
-import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Button, ErrorView, Icon, LoadingView, SummaryCard } from "@/components/ui";
+import { AppText, ErrorView, Icon, LoadingView, SummaryCard } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import type { DateRange } from "@/services/analytics";
 import { rupiah } from "@/lib/format";
-import { reports, type CashierSales } from "@/services/reports";
+import { reports } from "@/services/reports";
 import { colors, fonts } from "@/theme";
 
 import { SectionBand } from "./controls";
 
 const money = (value?: number | null) => (value == null ? "—" : rupiah(value));
 
-/** Ringkasan (Part 6 Arah B, simplified): summary card, folded breakdown, cash per cashier, per outlet, top products. */
-export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet }: {
+/**
+ * Penjualan (Part 6 Arah B, Part 10): summary card, folded breakdown, Perlu perhatian, cash per cashier,
+ * per outlet, top products. `wide` (iPad) puts Perlu perhatian and the products in a right column.
+ */
+export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, attention, wide = false }: {
   range: DateRange;
   outletId: string | null;
   /** Opens Transaksi with this cashier filter already set (no backend change needed). */
   onOpenOrders: (filter: { cashierId?: string; cashierName?: string }) => void;
   onPickOutlet: (outletId: string) => void;
+  /** Perlu perhatian (low stock), already titled and, on the phone, led by its own band; renders nothing when all is fine. */
+  attention?: ReactNode;
+  wide?: boolean;
 }) {
   const [details, setDetails] = useState(false);
   const [allTop, setAllTop] = useState(false);
@@ -41,8 +46,7 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet }: {
   const top = sales.topProducts ?? [];
   const shownTop = allTop ? top.slice(0, 5) : top.slice(0, 3);
 
-  return (
-    <View>
+  const card = (
       <SummaryCard
         top={<>
           <AppText style={{ fontFamily: fonts.semibold, fontSize: 13 }}>{`Penjualan bersih · ${scope}`}</AppText>
@@ -65,102 +69,135 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet }: {
           </View>
         }
       />
+  );
 
-      {count === 0 && !cashiers.length ? (
+  if (count === 0 && !cashiers.length) {
+    return (
+      <View>
+        {card}
         <View style={{ paddingVertical: 32, alignItems: "center", gap: 4 }}>
           <AppText variant="bodyStrong" center>Belum ada penjualan di periode ini</AppText>
           <AppText variant="small" color={colors.muted} center>Coba rentang lain, atau buka Mode Kasir untuk mulai berjualan.</AppText>
         </View>
-      ) : (
-        <>
-          <Pressable onPress={() => setDetails((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: details }}
-            style={styles.detailsToggle} testID="btn-report-details">
-            <AppText variant="small" color={colors.muted} style={{ flex: 1 }} numberOfLines={2}>
-              {`Kotor ${money(sales.grossSales)} · diskon −${money(sales.discount ?? 0)} · refund −${money(sales.refundTotal ?? 0)}`}
-            </AppText>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{details ? "Tutup" : "Rincian ›"}</AppText>
-          </Pressable>
-          {details ? (
-            <View style={{ paddingTop: 4 }}>
-              <Line label="Penjualan kotor" value={money(sales.grossSales)} />
-              <Line label="Diskon" value={`−${money(sales.discount ?? 0)}`} />
-              <Line label="Refund" value={`−${money(sales.refundTotal ?? 0)}`} />
-              <Line label="Penjualan bersih" value={money(sales.netSales)} strong />
-              {sales.grossProfit != null ? <Line label="Estimasi laba kotor" value={money(sales.grossProfit)} /> : null}
-              <AppText variant="caption" color={colors.muted}>
-                {`Refund dicatat di tanggal refund.${sales.grossProfit != null ? " Laba kotor hanya dari produk yang harga modalnya diisi." : " Isi harga modal produk untuk melihat estimasi laba kotor."}`}
-              </AppText>
-            </View>
-          ) : null}
+        {attention}
+      </View>
+    );
+  }
 
-          <SectionBand />
-          <View style={styles.sectionHead}>
-            <AppText style={styles.sectionTitle}>Tunai per kasir</AppText>
-            <AppText variant="caption" color={colors.muted}>untuk cocok kas</AppText>
-          </View>
-          {cashiers.length ? cashiers.map((row) => (
-            <BarRow
-              key={`${row.cashierId ?? "owner"}:${row.outlet?.id ?? "unknown"}`}
-              title={cashierTitle(row, !outletId)}
-              value={money(row.cashTotal)}
-              share={(row.cashTotal ?? 0) / maxCash}
-              meta={`${row.transactionCount ?? 0} transaksi · bersih ${money(row.netSales)}`}
-              onPress={() => onOpenOrders(row.cashierId ? { cashierId: row.cashierId, cashierName: row.cashierName } : {})}
-            />
-          )) : <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Belum ada penjualan kasir di periode ini.</AppText>}
-          <AppText variant="caption" color={colors.muted} style={{ paddingTop: 6 }}>Refund tampil di baris pemilik.</AppText>
-
-          {outlets.length ? (
-            <>
-              <SectionBand />
-              <AppText style={[styles.sectionTitle, styles.sectionHead]}>Per outlet</AppText>
-              {outlets.map((row) => (
-                <BarRow
-                  key={row.outlet.id}
-                  title={row.outlet.name}
-                  value={money(row.netSales)}
-                  share={row.netSales / maxOutlet}
-                  meta={`${row.transactionCount} transaksi lunas`}
-                  onPress={() => onPickOutlet(row.outlet.id)}
-                />
-              ))}
-            </>
-          ) : null}
-
-          <SectionBand />
-          <AppText style={[styles.sectionTitle, styles.sectionHead]}>Produk terlaris</AppText>
-          {shownTop.length ? shownTop.map((item, index) => (
-            <View key={item.productId ?? index} style={styles.topRow}>
-              <AppText style={{ fontFamily: fonts.extrabold, width: 18, fontSize: 14 }} color={colors.muted}>{index + 1}</AppText>
-              <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14 }} numberOfLines={1}>
-                {item.name}
-                <AppText style={{ fontFamily: fonts.medium, fontSize: 14 }} color={colors.muted}>{` · ${item.quantity ?? 0} terjual`}</AppText>
-              </AppText>
-              <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(item.total)}</AppText>
-            </View>
-          )) : <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Belum ada produk terjual.</AppText>}
-          {top.length > 3 ? (
-            <Button title={allTop ? "Tampilkan 3 teratas" : "Lihat 5 teratas"} variant="link" onPress={() => setAllTop((v) => !v)} style={{ alignSelf: "flex-start" }} />
-          ) : null}
-        </>
-      )}
-
-      <View style={[styles.band, { marginTop: 12 }]} />
-      <Pressable onPress={() => router.push("/transactions")} accessibilityRole="button" style={styles.external} testID="row-external-qris">
-        <Icon name="info" size={20} color={colors.muted} />
-        <View style={{ flex: 1 }}>
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{`QRIS di luar kasir ${money(sales.externalQrisTotal)}`}</AppText>
-          <AppText variant="caption" color={colors.muted}>QRIS Statis dan Terima Pembayaran. Tidak dihitung ke penjualan POS.</AppText>
-        </View>
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Mutasi ›</AppText>
+  const breakdown = (
+    <>
+      <Pressable onPress={() => setDetails((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: details }}
+        style={styles.detailsToggle} testID="btn-report-details">
+        <AppText variant="small" color={colors.muted} style={{ flex: 1 }} numberOfLines={2}>
+          {`Kotor ${money(sales.grossSales)} · diskon −${money(sales.discount ?? 0)} · refund −${money(sales.refundTotal ?? 0)}`}
+        </AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{details ? "Tutup" : "Rincian ›"}</AppText>
       </Pressable>
+      {details ? (
+        <View style={{ paddingTop: 4 }}>
+          <Line label="Penjualan kotor" value={money(sales.grossSales)} />
+          <Line label="Diskon" value={`−${money(sales.discount ?? 0)}`} />
+          <Line label="Refund" value={`−${money(sales.refundTotal ?? 0)}`} />
+          <Line label="Penjualan bersih" value={money(sales.netSales)} strong />
+          {sales.grossProfit != null ? <Line label="Estimasi laba kotor" value={money(sales.grossProfit)} /> : null}
+          <AppText variant="caption" color={colors.muted}>
+            {`Refund dicatat di tanggal refund.${sales.grossProfit != null ? " Laba kotor hanya dari produk yang harga modalnya diisi." : " Isi harga modal produk untuk melihat estimasi laba kotor."}`}
+          </AppText>
+        </View>
+      ) : null}
+    </>
+  );
+
+  const cashierSection = (
+    <>
+      <View style={styles.sectionHead}>
+        <AppText style={styles.sectionTitle}>Tunai per kasir</AppText>
+        <AppText variant="caption" color={colors.muted}>untuk cocok kas</AppText>
+      </View>
+      {cashiers.length ? cashiers.map((row) => (
+        <BarRow
+          key={`${row.cashierId ?? "owner"}:${row.outlet?.id ?? "unknown"}`}
+          title={row.cashierId ? row.cashierName ?? "Kasir" : "Pemilik"}
+          value={money(row.cashTotal)}
+          share={(row.cashTotal ?? 0) / maxCash}
+          meta={[!outletId ? row.outlet?.name : null, `${row.transactionCount ?? 0} transaksi`, `bersih ${money(row.netSales)}`].filter(Boolean).join(" · ")}
+          onPress={() => onOpenOrders(row.cashierId ? { cashierId: row.cashierId, cashierName: row.cashierName } : {})}
+        />
+      )) : <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Belum ada penjualan kasir di periode ini.</AppText>}
+      <AppText variant="caption" color={colors.muted} style={{ paddingTop: 6 }}>Refund tampil di baris pemilik.</AppText>
+    </>
+  );
+
+  const outletSection = outlets.length ? (
+    <>
+      <AppText style={[styles.sectionTitle, styles.sectionHead]}>Per outlet</AppText>
+      {outlets.map((row) => (
+        <BarRow
+          key={row.outlet.id}
+          title={row.outlet.name}
+          value={money(row.netSales)}
+          share={row.netSales / maxOutlet}
+          meta={`${row.transactionCount} transaksi lunas`}
+          onPress={() => onPickOutlet(row.outlet.id)}
+        />
+      ))}
+    </>
+  ) : null;
+
+  const productSection = (
+    <>
+      <View style={styles.sectionHead}>
+        <AppText style={styles.sectionTitle}>Produk terlaris</AppText>
+        {top.length > 3 ? (
+          <Pressable onPress={() => setAllTop((v) => !v)} accessibilityRole="button" style={styles.textLink}>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{allTop ? "Tampilkan 3" : "Lihat 5"}</AppText>
+          </Pressable>
+        ) : null}
+      </View>
+      {shownTop.length ? shownTop.map((item, index) => (
+        <View key={item.productId ?? index} style={styles.topRow}>
+          <AppText style={{ fontFamily: fonts.extrabold, width: 18, fontSize: 14 }} color={colors.muted}>{index + 1}</AppText>
+          <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14 }} numberOfLines={1}>
+            {item.name}
+            <AppText style={{ fontFamily: fonts.medium, fontSize: 14 }} color={colors.muted}>{` · ${item.quantity ?? 0} terjual`}</AppText>
+          </AppText>
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(item.total)}</AppText>
+        </View>
+      )) : <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Belum ada produk terjual.</AppText>}
+    </>
+  );
+
+  if (wide) {
+    return (
+      <View style={styles.columns}>
+        <View style={{ flex: 1.55, minWidth: 0 }}>
+          {card}
+          {breakdown}
+          <View style={{ height: 12 }} />
+          {cashierSection}
+          {outletSection ? <><View style={{ height: 16 }} />{outletSection}</> : null}
+        </View>
+        <View style={styles.columnRule} />
+        <View style={{ flex: 1, minWidth: 0, gap: 20 }}>
+          {attention}
+          <View>{productSection}</View>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      {card}
+      {breakdown}
+      {attention}
+      <SectionBand />
+      {cashierSection}
+      {outletSection ? <><SectionBand />{outletSection}</> : null}
+      <SectionBand />
+      {productSection}
     </View>
   );
-}
-
-function cashierTitle(row: CashierSales, withOutlet: boolean) {
-  const name = row.cashierId ? row.cashierName ?? "Kasir" : "Pemilik";
-  return withOutlet && row.outlet?.name ? `${name} · ${row.outlet.name}` : name;
 }
 
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -203,6 +240,7 @@ const styles = StyleSheet.create({
   track: { height: 6, marginTop: 6, marginBottom: 5, borderRadius: 3, backgroundColor: colors.divider, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.teal },
   topRow: { flexDirection: "row", alignItems: "baseline", gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  band: { height: 8, marginHorizontal: -16, backgroundColor: colors.surface },
-  external: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
+  textLink: { minHeight: 44, justifyContent: "center", paddingLeft: 8 },
+  columns: { flexDirection: "row", gap: 32, alignItems: "flex-start" },
+  columnRule: { width: 1, alignSelf: "stretch", backgroundColor: colors.divider },
 });

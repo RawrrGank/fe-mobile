@@ -7,7 +7,7 @@ import { cartTotals, useCart } from "@/store/cart-store";
 import { useOnboarding } from "@/store/onboarding-store";
 import { useSession, withSession } from "@/store/session-store";
 
-/** T-7: keranjang Kasir hanya ada di memori, jadi keluar akan membuangnya. Tanyakan dulu bila berisi. */
+/** T-7: keluar membuang keranjang Kasir (juga yang tersimpan di perangkat). Tanyakan dulu bila berisi. */
 function confirmDiscardCart(count: number) {
   return new Promise<boolean>((resolve) => {
     Alert.alert(

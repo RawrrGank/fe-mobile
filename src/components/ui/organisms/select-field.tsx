@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { colors, fonts, radius } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Icon } from "../atoms/icon";
+import { AppText } from "../molecules/app-text";
+import { Icon } from "../molecules/icon";
 import { BottomSheet, SheetOption } from "./sheet";
 
 /**

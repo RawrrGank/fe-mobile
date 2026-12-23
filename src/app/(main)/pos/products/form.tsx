@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
 import { OutletSelect } from "@/components/outlets";
-import { pickProductPhoto, ProductPhotos } from "@/components/pos";
+import { pickProductPhoto, ProductOutletSheet, ProductPhotos } from "@/components/pos";
 import { AppText, Button, Checkbox, ErrorView, LoadingView, Notice, Screen, SelectField, TextField } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { useOutlets } from "@/hooks/use-outlets";
@@ -63,14 +63,19 @@ export default function ProductForm() {
   const [pendingPhotos, setPendingPhotos] = useState<{ id: string; photo: Photo }[]>([]);
   const nextPhotoId = useRef(0);
   const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
-  const [createdId, setCreatedId] = useState<string>();
+  const [createdProduct, setCreatedProduct] = useState<Product>();
+  const createdId = createdProduct?.id;
   const [initialOutlet, setInitialOutlet] = useState<string | null>(null);
+  const [additionalOutletIds, setAdditionalOutletIds] = useState<string[]>([]);
+  const [choosingOutlets, setChoosingOutlets] = useState(false);
   const [productOutlet, setProductOutlet] = useState<string>();
   const { value: outlets, error: outletError, retry: retryOutlets } = useOutlets();
   const primary = outlets?.find((item) => item.isPrimary) ?? outlets?.[0];
   const requestedOutlet = initialOutlet ?? preferred ?? selectedOutlet;
   const newOutlet = outlets?.find((item) => item.id === requestedOutlet) ?? primary;
+  const additionalOutlets = outlets?.filter((item) => item.id !== newOutlet?.id) ?? [];
   const needsOutlet = !editing && !createdId;
+  const photoOnly = !!createdProduct && additionalOutletIds.length > 0;
   const catalogueOutletId = needsOutlet ? newOutlet?.id : productOutlet ?? primary?.id;
   const loadCategories = useCallback(() => catalogueOutletId ? pos.categories(catalogueOutletId) : Promise.resolve([]), [catalogueOutletId]);
   const { value: categories, error: categoryError, retry: retryCategories } = usePaymentRequest(loadCategories);
@@ -136,10 +141,10 @@ export default function ProductForm() {
   };
 
   const submit = async () => {
-    if (locked.current || !catalogueOutletId || !categories) return;
+    if (locked.current || !catalogueOutletId || (!photoOnly && !categories)) return;
     const e: Record<string, string> = {};
     if (!form.name.trim()) e.name = "Isi nama produk";
-    if (!categories.some((item) => item.id === categoryId)) e.categoryId = "Pilih kategori";
+    if (!photoOnly && !categories?.some((item) => item.id === categoryId)) e.categoryId = "Pilih kategori";
     if (!(Number(form.sellPrice) >= 1)) e.sellPrice = "Harga jual minimal Rp1";
     if (!form.unit.trim()) e.unit = "Isi satuan, mis. pcs atau gelas";
     setErrors(e);
@@ -161,15 +166,17 @@ export default function ProductForm() {
     setBusy(true);
     setPhotoError("");
     try {
-      const saved = productId ? await pos.updateProduct(productId, input) : await pos.createProduct({
+      const saved = photoOnly ? createdProduct : productId ? await pos.updateProduct(productId, input) : await pos.createProduct({
         ...input,
-        outletId: catalogueOutletId,
+        ...(additionalOutletIds.length
+          ? { outletIds: [catalogueOutletId, ...additionalOutletIds] }
+          : { outletId: catalogueOutletId }),
         initialStock: form.unlimitedStock ? undefined : optionalNumber(form.initialStock) ?? 0,
       });
       const savedOutlet = saved.outletId ?? saved.stockOutletId ?? catalogueOutletId;
       if (!productId) {
         setForm((current) => ({ ...current, categoryId }));
-        setCreatedId(saved.id);
+        setCreatedProduct(saved);
         setProductOutlet(savedOutlet);
       }
 
@@ -199,6 +206,7 @@ export default function ProductForm() {
     } catch (error) {
       if (error instanceof ApiError && error.code === "OUTLET_NOT_FOUND" && needsOutlet) {
         setInitialOutlet(null);
+        setAdditionalOutletIds([]);
         retryOutlets();
       }
       const details = fieldErrors(error);
@@ -211,7 +219,8 @@ export default function ProductForm() {
   };
 
   const dirty = !busy && (!editing || baseline !== undefined)
-    && (JSON.stringify(form) !== (baseline ?? JSON.stringify(empty)) || !!initialOutlet || pendingPhotos.length > 0 || removedImageIds.length > 0);
+    && (JSON.stringify(form) !== (baseline ?? JSON.stringify(empty)) || !!initialOutlet || additionalOutletIds.length > 0
+      || pendingPhotos.length > 0 || removedImageIds.length > 0);
   // Header back, Android back, and swipe all pass through here while there are unsaved changes.
   usePreventRemove(dirty, ({ repeat }) => {
     if (savedChanges.current) {
@@ -238,56 +247,76 @@ export default function ProductForm() {
     <Screen
       title={editing ? "Ubah Produk" : "Tambah Produk"}
       back={back}
-      footer={<Button title={editing || createdId ? "Simpan Perubahan" : "Simpan Produk"} loading={busy} disabled={pickingPhoto || !catalogueOutletId || !categories?.length}
+      footer={<Button title={photoOnly ? "Simpan Foto" : editing || createdId ? "Simpan Perubahan" : "Simpan Produk"} loading={busy} disabled={pickingPhoto || !catalogueOutletId || (!photoOnly && !categories?.length)}
         onPress={() => void submit()} testID="btn-product-save" />}
     >
       {needsOutlet ? (
         <OutletSelect items={outlets} value={newOutlet?.id ?? null} onChange={(value) => {
           setInitialOutlet(value);
+          setAdditionalOutletIds((ids) => ids.filter((id) => id !== value));
           set("categoryId", "");
         }} label="Outlet katalog" error={outletError} retry={retryOutlets} disabled={busy || pickingPhoto} />
       ) : null}
-      {categoryError ? <ErrorView message={categoryError} onRetry={retryCategories} /> : null}
-      {catalogueOutletId && categories?.length === 0 ? (
+      {needsOutlet && newOutlet && additionalOutlets.length ? (
+        <>
+          <Button title={additionalOutletIds.length ? `Outlet tambahan (${additionalOutletIds.length})` : "Tambah outlet tujuan"}
+            variant="outline" disabled={busy || pickingPhoto} onPress={() => setChoosingOutlets(true)} />
+          {additionalOutletIds.length ? (
+            <AppText variant="caption" color={colors.muted}>
+              {additionalOutlets.filter((outlet) => additionalOutletIds.includes(outlet.id)).map((outlet) => outlet.name).join(", ")}
+            </AppText>
+          ) : null}
+          {choosingOutlets ? <ProductOutletSheet catalogueOutlet={newOutlet} outlets={additionalOutlets}
+            selectedIds={additionalOutletIds} onChange={setAdditionalOutletIds} onClose={() => setChoosingOutlets(false)} /> : null}
+        </>
+      ) : null}
+      {!photoOnly && categoryError ? <ErrorView message={categoryError} onRetry={retryCategories} /> : null}
+      {!photoOnly && catalogueOutletId && categories?.length === 0 ? (
         <Notice tone="warn" title="Belum ada kategori">
           <Button title="Buat kategori dulu" variant="link" onPress={() => router.push({ pathname: "/pos/categories", params: { outletId: catalogueOutletId } })} />
         </Notice>
       ) : null}
-      <TextField label="Nama produk" value={form.name} onChangeText={(v) => set("name", v)} error={errors.name || undefined}
+      <TextField label="Nama produk" value={form.name} disabled={photoOnly || busy} onChangeText={(v) => set("name", v)} error={errors.name || undefined}
         maxLength={60} placeholder="Contoh: Kopi Susu Gula Aren" />
-      <SelectField label="Kategori" value={categoryId} disabled={!categories?.length || busy} onChange={(v) => set("categoryId", v)} error={errors.categoryId || undefined}
+      <SelectField label="Kategori" value={categoryId} disabled={!categories?.length || photoOnly || busy} onChange={(v) => set("categoryId", v)} error={errors.categoryId || undefined}
         options={(categories ?? []).map((item) => ({ value: item.id, label: item.name }))} />
-      <TextField label="Harga jual" value={form.sellPrice} onChangeText={(v) => set("sellPrice", onlyDigits(v).slice(0, 9))}
+      <TextField label="Harga jual" value={form.sellPrice} disabled={photoOnly || busy} onChangeText={(v) => set("sellPrice", onlyDigits(v).slice(0, 9))}
         error={errors.sellPrice || undefined} keyboardType="number-pad" prefix={<AppText color={colors.muted}>Rp</AppText>}
         hint={form.sellPrice ? rupiah(Number(form.sellPrice)) : undefined} />
-      <TextField label="Harga modal (opsional)" value={form.costPrice} onChangeText={(v) => set("costPrice", onlyDigits(v).slice(0, 9))}
+      <TextField label="Harga modal (opsional)" value={form.costPrice} disabled={photoOnly || busy} onChangeText={(v) => set("costPrice", onlyDigits(v).slice(0, 9))}
         error={errors.costPrice || undefined} keyboardType="number-pad" prefix={<AppText color={colors.muted}>Rp</AppText>}
         hint="Dipakai untuk estimasi laba kotor." />
       <View style={{ flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <TextField label="Satuan" value={form.unit} onChangeText={(v) => set("unit", v)} error={errors.unit || undefined} maxLength={20} />
+          <TextField label="Satuan" value={form.unit} disabled={photoOnly || busy} onChangeText={(v) => set("unit", v)} error={errors.unit || undefined} maxLength={20} />
         </View>
         <View style={{ flex: 1 }}>
-          <TextField label="SKU (opsional)" value={form.sku} onChangeText={(v) => set("sku", v)} error={errors.sku || undefined}
+          <TextField label="SKU (opsional)" value={form.sku} disabled={photoOnly || busy} onChangeText={(v) => set("sku", v)} error={errors.sku || undefined}
             maxLength={30} autoCapitalize="characters" hint={editing ? undefined : "Dibuat otomatis jika kosong"} />
         </View>
       </View>
-      <TextField label="Deskripsi (opsional)" value={form.description} onChangeText={(v) => set("description", v)} maxLength={200} multiline />
+      <TextField label="Deskripsi (opsional)" value={form.description} disabled={photoOnly || busy} onChangeText={(v) => set("description", v)} maxLength={200} multiline />
+      {additionalOutletIds.length > 0 ? (
+        <AppText variant="caption" color={colors.muted}>
+          Foto dari formulir ini disimpan di outlet katalog. Tambahkan foto untuk outlet lain dari detail produk di outlet masing-masing.
+        </AppText>
+      ) : null}
       <ProductPhotos images={visiblePhotos} disabled={busy || pickingPhoto} onAdd={() => void addPhoto()} onRemove={removePhoto} />
       {photoError ? <Notice tone="err">{photoError}</Notice> : null}
 
       <AppText variant="h2">Stok</AppText>
-      <Checkbox checked={form.unlimitedStock} onChange={(v) => set("unlimitedStock", v)}
+      <Checkbox checked={form.unlimitedStock} disabled={photoOnly || busy} onChange={(v) => set("unlimitedStock", v)}
         label="Tanpa stok (produk jasa atau tak terbatas)" />
       {!form.unlimitedStock ? (
         <>
           {needsOutlet ? (
             <TextField label="Stok awal" value={form.initialStock} onChangeText={(v) => set("initialStock", onlyDigits(v).slice(0, 6))}
-              error={errors.initialStock || undefined} keyboardType="number-pad" placeholder="0" />
+              error={errors.initialStock || undefined} disabled={busy} keyboardType="number-pad" placeholder="0"
+              hint={additionalOutletIds.length ? "Jumlah ini berlaku untuk setiap outlet yang dipilih." : undefined} />
           ) : (
             <AppText variant="caption" color={colors.muted}>Ubah jumlah stok lewat Stok masuk atau Koreksi di halaman produk.</AppText>
           )}
-          <TextField label="Batas stok menipis (opsional)" value={form.minStockThreshold}
+          <TextField label="Batas stok menipis (opsional)" value={form.minStockThreshold} disabled={photoOnly || busy}
             onChangeText={(v) => set("minStockThreshold", onlyDigits(v).slice(0, 6))} error={errors.minStockThreshold || undefined}
             keyboardType="number-pad" hint="Kamu dapat notifikasi saat stok turun ke angka ini." />
         </>

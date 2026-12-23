@@ -2,8 +2,8 @@ import { Pressable, StyleSheet } from "react-native";
 
 import { colors, fonts, radius, shadow } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Icon } from "../atoms/icon";
+import { AppText } from "./app-text";
+import { Icon } from "./icon";
 
 export function QrisFab({ label, onPress, testID }: {
   label: string;

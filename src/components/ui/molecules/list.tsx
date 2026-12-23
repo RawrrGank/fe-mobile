@@ -3,9 +3,9 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type StyleP
 
 import { colors, fonts, radius } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Button } from "../atoms/button";
-import { Icon, type IconName } from "../atoms/icon";
+import { AppText } from "./app-text";
+import { Button } from "./button";
+import { Icon, type IconName } from "./icon";
 
 /** Filter chip (prototype `.chip`). */
 export function Chip({ label, selected, onPress, disabled, dropdown, testID }: { label: string; selected?: boolean; onPress: () => void; disabled?: boolean; dropdown?: boolean; testID?: string }) {

@@ -1,19 +1,19 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { ActiveChips, ControlRow, FilterButton, OutletChip } from "@/components/pos/sales/controls";
+import { ActiveChips, ControlRow, FilterButton, OutletChip, OutlineChip } from "@/components/pos/sales/controls";
 import { FilterSheet } from "@/components/pos/sales/filter-sheet";
 import { SalesOrders, type OrderFilter } from "@/components/pos/sales/sales-orders";
 import { SalesSummary } from "@/components/pos/sales/sales-summary";
-import { AppText, Chip, Icon, Screen, Segmented } from "@/components/ui";
+import { AppText, Icon, Screen, Segmented } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { methodLabel, orderStatusLabel } from "@/services/orders";
 import { refreshPosStatus, usePos } from "@/store/pos-store";
 import { colors, fonts } from "@/theme";
 
-import { LowStockCard } from "./low-stock-card";
-import { periodLabel, periodRanges, shortRange, type Period } from "./period";
+import { LowStockSection } from "./insights";
+import { periodLabel, periodRanges, type Period } from "./period";
 import { PeriodSheet } from "./period-sheet";
 import { RecapSheet } from "./recap-sheet";
 import { SummaryTab } from "./summary-tab";
@@ -21,13 +21,14 @@ import { SummaryTab } from "./summary-tab";
 export type ReportsTab = "income" | "sales" | "orders";
 
 /**
- * Laporan pemilik dalam satu halaman: Uang masuk (ANL-01/02/04, semua pembayaran QRIS), lalu Penjualan dan
- * Transaksi POS (POS-07/08/11/12) saat modul POS aktif. Outlet (OUT-09) dan periode berlaku untuk semua tab;
- * periode paling jauh 6 bulan ke belakang (BC-39).
+ * Laporan pemilik dalam satu halaman (Part 10 Arah B): Ringkasan (ANL-01/02/04, semua pembayaran QRIS),
+ * lalu Penjualan dan Transaksi POS (POS-07/08/11/12) saat modul POS aktif. Outlet (OUT-09) dan periode berlaku
+ * untuk semua tab; periode paling jauh 6 bulan ke belakang (BC-39). From 900 pt wide (iPad) the tabs use two columns.
  */
 export function ReportsScreen({ initialTab = "income", initialFilter }: { initialTab?: ReportsTab; initialFilter?: OrderFilter }) {
   const posActive = usePos((state) => state.active);
   const { outletId, outletName, selectOutlet } = useOutletFilter();
+  const wide = useWindowDimensions().width >= 900;
   const [tab, setTab] = useState<ReportsTab>(initialTab);
   const [period, setPeriod] = useState<Period>(initialTab === "income" ? "7d" : "today");
   const [sheet, setSheet] = useState<null | "period" | "filter" | "recap">(null);
@@ -56,36 +57,39 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
       back={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
       headerRight={
         <Pressable onPress={() => setSheet("recap")} accessibilityRole="button" style={styles.download} testID="btn-open-recap">
-          <Icon name="download" size={18} color={colors.link} />
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>Rekap</AppText>
+          <Icon name="download" size={18} color={colors.tealDeep} />
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{wide ? "Rekap bulanan" : "Rekap"}</AppText>
         </Pressable>
       }
       contentStyle={{ paddingBottom: 0, gap: 8 }}
     >
-      {showPos ? (
-        <Segmented<ReportsTab> label="Bagian laporan" value={current} onChange={setTab} options={[
-          { value: "income", label: "Uang masuk", testID: "tab-report-income" },
-          { value: "sales", label: "Penjualan", testID: "tab-report-sales" },
-          { value: "orders", label: "Transaksi", testID: "tab-report-orders" },
-        ]} />
-      ) : null}
-      <ControlRow>
-        <OutletChip />
-        <Chip dropdown selected label={periodLabel(period)} onPress={() => setSheet("period")} testID="chip-period" />
-        {current === "orders" ? <FilterButton count={chips.length} onPress={() => setSheet("filter")} /> : null}
-      </ControlRow>
-      {current === "orders" ? <ActiveChips chips={chips} onReset={() => setFilter({})} /> : (
-        <AppText variant="small" color={colors.muted}>{shortRange(ranges.range)} · {outletName} · hari WIB</AppText>
-      )}
+      <View style={[styles.controls, wide && styles.controlsWide]}>
+        {showPos ? (
+          <Segmented<ReportsTab> label="Bagian laporan" value={current} onChange={setTab} style={wide ? { width: 440 } : undefined} options={[
+            { value: "income", label: "Ringkasan", testID: "tab-report-income" },
+            { value: "sales", label: "Penjualan", testID: "tab-report-sales" },
+            { value: "orders", label: "Transaksi", testID: "tab-report-orders" },
+          ]} />
+        ) : null}
+        <ControlRow>
+          {/* Phone: no "Periode:"/"Outlet:" prefix, so both chips fit on one row. */}
+          <OutlineChip icon="calendar" prefix={wide ? "Periode:" : undefined} value={periodLabel(period)} onPress={() => setSheet("period")} testID="chip-period" />
+          <OutletChip outline prefix={wide} />
+          {current === "orders" ? <FilterButton count={chips.length} onPress={() => setSheet("filter")} /> : null}
+        </ControlRow>
+      </View>
+      {current === "orders" ? <ActiveChips chips={chips} onReset={() => setFilter({})} /> : null}
 
       <View style={{ flex: 1 }}>
         {current === "orders" ? (
-          <SalesOrders key={refreshKey} range={ranges.range} outletId={outletId} filter={filter} activeCount={chips.length} onReset={() => setFilter({})} />
+          <SalesOrders key={refreshKey} wide={wide} range={ranges.range} outletId={outletId} filter={filter} activeCount={chips.length} onReset={() => setFilter({})} />
         ) : (
-          <ScrollView style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 }}
+          // The negative margin sits on a wrapper: react-native-web applies a ScrollView's `style` to two nested views.
+          <View style={{ flex: 1, marginHorizontal: -16 }}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: wide ? 16 : 8, paddingBottom: 32 }}
             showsVerticalScrollIndicator={false} refreshControl={refresh}>
             {current === "income" ? (
-              <SummaryTab key={refreshKey} ranges={ranges} outletId={outletId} posActive={showPos} />
+              <SummaryTab key={refreshKey} ranges={ranges} outletId={outletId} posActive={showPos} wide={wide} onOpenSales={() => setTab("sales")} />
             ) : (
               <View key={refreshKey}>
                 <SalesSummary
@@ -93,11 +97,13 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
                   outletId={outletId}
                   onOpenOrders={(next) => { setFilter(next); setTab("orders"); }}
                   onPickOutlet={(id) => { selectOutlet(id); setFilter({}); setTab("orders"); }}
+                  attention={<LowStockSection outletId={outletId} band={!wide} />}
+                  wide={wide}
                 />
-                <LowStockCard outletId={outletId} />
               </View>
             )}
           </ScrollView>
+          </View>
         )}
       </View>
 
@@ -110,5 +116,7 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
 }
 
 const styles = StyleSheet.create({
+  controls: { gap: 8 },
+  controlsWide: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16, marginTop: 4 },
   download: { minHeight: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6 },
 });

@@ -1,10 +1,12 @@
+import { REAPPLY_WAIT_MS } from "@/constants/onboarding";
 import type { Application, OnboardingService } from "@/services/onboarding";
 import { ApiError } from "@/services/http";
 import { documentMime } from "@/services/upload";
 import { CATEGORIES, DUMMY_ACCOUNT, REGIONS } from "./fixtures";
 
+let applicationId = 0;
 const newApplication = (): Application => ({
-  id: "mock-application",
+  id: `mock-application-${++applicationId}`,
   status: "DRAFT",
   documents: [
     { id: "mock-ktp", type: "KTP", reviewStatus: "VALID" },
@@ -20,14 +22,15 @@ export function resetMockApplication() {
   files.clear();
 }
 
-export function simulateApplicationDecision(status: "APPROVED" | "NEED_REVISION") {
+export function simulateApplicationDecision(status: "APPROVED" | "NEED_REVISION" | "REJECTED", decidedAt = new Date().toISOString()) {
   if (application.status !== "SUBMITTED") {
     throw new ApiError(409, "Pengajuan belum dikirim.", "INVALID_STATUS_TRANSITION");
   }
   application = {
     ...application,
     status,
-    statusHistory: [...(application.statusHistory ?? []), { status, at: new Date().toISOString() }],
+    decidedAt,
+    statusHistory: [...(application.statusHistory ?? []), { status, at: decidedAt }],
     documents: application.documents?.map((doc) => status === "NEED_REVISION" && doc.type === "STORE_FRONT"
       ? { ...doc, reviewStatus: "INVALID", reviewNote: "Papan nama dan bagian depan toko belum terlihat. Ambil foto dari depan, di tempat terang." }
       : { ...doc, reviewStatus: "VALID" }),
@@ -62,6 +65,8 @@ export const mockOnboarding: OnboardingService = {
   },
   get: async () => application,
   save: async (_token, draft) => {
+    if (application.status === "REJECTED" && application.decidedAt &&
+      Date.parse(application.decidedAt) + REAPPLY_WAIT_MS <= Date.now()) resetMockApplication();
     if (application.status !== "DRAFT") {
       throw new ApiError(409, "Draft pengajuan terkunci.", "INVALID_STATUS_TRANSITION");
     }

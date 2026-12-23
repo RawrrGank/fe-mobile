@@ -4,6 +4,7 @@ import { Alert, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CartLines } from "@/components/pos/cart-lines";
+import { NoteTemplateChips } from "@/components/pos/note-template-chips";
 import { AppText, Button, Card, Chip, Icon, InfoRow, Keypad, Notice, Screen, TextField, type KeypadKey } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { useOutlets } from "@/hooks/use-outlets";
@@ -15,6 +16,7 @@ import { errorMessage } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
 import { discountAmount, orders, type CartLine } from "@/services/orders";
+import { NOTE_MAX_LENGTH } from "@/services/note-templates";
 import { DEFAULT_QRIS_LIMITS, payments } from "@/services/payments";
 import { cartTotals, useCart } from "@/store/cart-store";
 import { colors, fonts } from "@/theme";
@@ -63,7 +65,7 @@ export default function Checkout() {
   const { gross, count } = cartTotals(items);
   const cut = discountAmount(gross, discount);
   const total = gross - cut;
-  const lines = (): CartLine[] => items.map(({ productId, quantity }) => ({ productId, quantity }));
+  const lines = (): CartLine[] => items.map(({ productId, quantity, note }) => ({ productId, quantity, note: note?.trim() || undefined }));
 
   // POS-02: ambil harga/stok terbaru dari server sebelum membayar.
   const revalidate = useCallback(async () => {
@@ -153,10 +155,11 @@ export default function Checkout() {
     >
       {outlet ? <Notice tone="info">{`${outlet.name} · ${outlet.code}`}</Notice> : <Notice tone="info">{outletError ?? "Pilih outlet aktif di mode Kasir."}</Notice>}
       {changed ? <Notice tone="warn" title="Keranjang diperbarui">{changed}</Notice> : null}
-      <CartLines />
+      <CartLines noteOutletId={outlet?.id} />
       <Button title="Tambah produk lain" variant="link" icon="plus" onPress={() => router.back()} />
 
-      <TextField label="Catatan pesanan (opsional)" value={note} onChangeText={setNote} maxLength={40} placeholder="Contoh: meja 4" />
+      <TextField label="Catatan pesanan (opsional)" value={note} onChangeText={setNote} maxLength={NOTE_MAX_LENGTH} placeholder="Contoh: meja 4" />
+      <NoteTemplateChips kind="ORDER" outletId={outlet?.id} note={note} maxLength={NOTE_MAX_LENGTH} onChange={setNote} />
 
       <View style={{ gap: 8 }}>
         <AppText variant="h2">Diskon</AppText>

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { queryClient } from "@/lib/query-client";
 import { readRefreshToken, writeRefreshToken } from "@/lib/session-storage";
 import { auth, type Tokens } from "@/services/auth";
 import { ApiError } from "@/services/http";
@@ -41,6 +42,8 @@ export const useSession = create<SessionState>((set) => ({
     useMerchantStatus.setState({ status: undefined, businessName: undefined });
     useOutletStore.getState().reset();
     useCart.getState().clear();
+    // Buang cache server agar data akun sebelumnya tidak tampil untuk pengguna berikutnya.
+    queryClient.clear();
     set({ user: null, tokens: null });
     return writeRefreshToken(null);
   },

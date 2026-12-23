@@ -2,8 +2,8 @@ import { StyleSheet, View } from "react-native";
 
 import { colors, fonts } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Icon } from "../atoms/icon";
+import { AppText } from "./app-text";
+import { Icon } from "./icon";
 
 /**
  * Stepper satu baris untuk jadwal settlement (template-ui): titik dihubungkan garis.

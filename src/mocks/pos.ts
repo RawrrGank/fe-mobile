@@ -1,3 +1,4 @@
+import { MAX_PRODUCT_OUTLETS } from "@/constants/pos";
 import { wibDay } from "@/lib/format";
 import { passwordRules } from "@/lib/validation";
 import type { Cashier, CashierService, LoginRecord } from "@/services/cashiers";
@@ -290,7 +291,7 @@ function prepareCheckout(items: CartLine[], discount?: Discount, outletId?: stri
   if (unavailable) {
     throw new ApiError(422, `${unavailable.name ?? "Produk"}: ${unavailable.reason}`, unavailable.code);
   }
-  const lines = items.map((line) => itemFor(findProduct(line.productId), line.quantity));
+  const lines = items.map((line) => ({ ...itemFor(findProduct(line.productId), line.quantity), note: line.note?.trim() || null }));
   const gross = lines.reduce((sum, line) => sum + line.total, 0);
   let cut = 0;
   if (discount && discount.value > 0) {
@@ -438,27 +439,44 @@ export const mockPos: PosService = {
   async createProduct(input) {
     requirePos();
     requireOwner();
-    const outlet = stockOutlet(input.outletId);
+    if (input.outletIds && (input.outletIds.length < 1 || input.outletIds.length > MAX_PRODUCT_OUTLETS)) {
+      throw invalid([{ field: "outletIds", code: "INVALID", message: `Pilih 1–${MAX_PRODUCT_OUTLETS} outlet.` }]);
+    }
+    const targets = input.outletIds ? [...new Set(input.outletIds)].map(stockOutlet) : [stockOutlet(input.outletId)];
     const initial = input.initialStock ?? 0;
     if (!Number.isSafeInteger(initial) || initial < 0) {
       throw invalid([{ field: "initialStock", code: "INVALID", message: "Stok awal harus bilangan bulat nonnegatif." }]);
     }
-    const clean = checkProduct(input, outlet.id);
-    const item: MockProduct = {
-      ...clean,
-      id: uid("p"),
-      outletId: outlet.id,
-      sku: clean.sku || `KS-${(products.length + 1).toString().padStart(3, "0")}`,
-      images: [],
-      active: true,
-      unlimitedStock: !!input.unlimitedStock,
-      stocks: new Map(),
-      createdAt: nowIso(),
-      updatedAt: nowIso(),
-    };
-    products.push(item);
-    if (initial) moveStock(item, outlet, "IN", initial, "Stok awal");
-    return publicProduct(item, outlet);
+    const sourceCategory = categories.find((category) => category.id === input.categoryId);
+    if (!sourceCategory) throw notFound("Kategori");
+    const clean = checkProduct(input, sourceCategory.outletId, undefined, false);
+    for (const outlet of targets) checkProductUniqueness(clean.name, clean.sku, outlet.id);
+
+    const created = targets.map((outlet) => {
+      const name = sourceCategory.name;
+      let category = categories.find((item) => item.outletId === outlet.id && item.name.toLowerCase() === name.toLowerCase());
+      if (!category) {
+        category = { id: uid("cat"), outletId: outlet.id, name, createdAt: nowIso() };
+        categories.push(category);
+      }
+      const item: MockProduct = {
+        ...clean,
+        categoryId: category.id,
+        id: uid("p"),
+        outletId: outlet.id,
+        sku: clean.sku || `KS-${(products.length + 1).toString().padStart(3, "0")}`,
+        images: [],
+        active: true,
+        unlimitedStock: !!input.unlimitedStock,
+        stocks: new Map(),
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+      };
+      products.push(item);
+      if (initial) moveStock(item, outlet, "IN", initial, "Stok awal");
+      return item;
+    });
+    return publicProduct(created[0], targets[0]);
   },
   async updateProduct(id, input) {
     requirePos();

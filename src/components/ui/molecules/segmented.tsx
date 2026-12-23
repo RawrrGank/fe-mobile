@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "rea
 
 import { colors, fonts, radius } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
+import { AppText } from "./app-text";
 
 type Option<T extends string> = { value: T; label: string; testID?: string };
 

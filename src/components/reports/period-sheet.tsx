@@ -77,6 +77,6 @@ const styles = StyleSheet.create({
   back: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
   months: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   month: { flexBasis: "30%", flexGrow: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
-  monthOn: { borderColor: colors.tealDark, backgroundColor: colors.infoBg },
+  monthOn: { borderColor: colors.lime, backgroundColor: colors.lime },
   calendarRow: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
 });

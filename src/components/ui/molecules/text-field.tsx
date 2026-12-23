@@ -3,8 +3,8 @@ import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstanc
 
 import { colors, fonts, radius } from "@/theme";
 
-import { AppText } from "../atoms/app-text";
-import { Icon } from "../atoms/icon";
+import { AppText } from "./app-text";
+import { Icon } from "./icon";
 
 export type TextFieldProps = Omit<TextInputProps, "style"> & {
   label: string;

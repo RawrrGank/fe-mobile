@@ -36,11 +36,14 @@ Agar workflow jalan:
 ## Kapan perlu build APK baru
 
 - Menambah/menghapus library native (mis. `expo-camera`)
+- Memperbarui versi React Native atau library native yang sudah dipakai
 - Mengubah `app.json` yang bersifat native: permission, icon, splash, package name
 - Upgrade versi Expo SDK
 - Menaikkan `version` di `app.json`
 
 `runtimeVersion` memakai policy `appVersion`, jadi update OTA hanya diterima APK dengan `version` yang sama. Kalau `version` dinaikkan, penguji harus install APK baru.
+
+Runtime `0.1.9` menyelaraskan dependensi Expo SDK 58, termasuk React Native dan Worklets. Buat APK preview dengan `bash scripts/eas-build.sh` dan minta penguji memasang APK baru untuk menerima OTA runtime `0.1.9`.
 
 ## Catatan
 

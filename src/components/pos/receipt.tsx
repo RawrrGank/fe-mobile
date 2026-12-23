@@ -19,7 +19,7 @@ export function receiptText(order: Order, merchantName?: string) {
     wib(order.completedAt ?? order.createdAt),
     order.cashierName ? `Kasir: ${order.cashierName}` : null,
     "------------------------------",
-    ...order.items.map((item) => `${item.name}\n  ${item.quantity} x ${rupiah(item.sellPrice)} = ${rupiah(item.total)}`),
+    ...order.items.map((item) => `${item.name}\n  ${item.quantity} x ${rupiah(item.sellPrice)} = ${rupiah(item.total)}${item.note ? `\n  Catatan: ${item.note}` : ""}`),
     "------------------------------",
     `Subtotal: ${rupiah(order.grossTotal)}`,
     order.discount ? `Diskon: -${rupiah(order.discount)}` : null,
@@ -42,7 +42,7 @@ export function receiptHtml(order: Order, merchantName?: string) {
   const row = (left: string, right: string, bold = false) =>
     `<div class="r${bold ? " b" : ""}"><span>${esc(left)}</span><span>${esc(right)}</span></div>`;
   const items = order.items.map((item) =>
-    `<div class="it"><div class="r b"><span>${esc(item.name)}</span><span>${esc(rupiah(item.total))}</span></div><div class="m">${item.quantity} × ${esc(rupiah(item.sellPrice))}</div></div>`).join("");
+    `<div class="it"><div class="r b"><span>${esc(item.name)}</span><span>${esc(rupiah(item.total))}</span></div><div class="m">${item.quantity} × ${esc(rupiah(item.sellPrice))}</div>${item.note ? `<div class="m">Catatan: ${esc(item.note)}</div>` : ""}</div>`).join("");
   const lines = [
     order.discount ? row("Subtotal", rupiah(order.grossTotal)) + row("Diskon", `−${rupiah(order.discount)}`) : "",
     row("Total", rupiah(order.netTotal), true),
@@ -93,6 +93,7 @@ export function Receipt({ order, merchantName }: { order: Order; merchantName?: 
               <AppText style={{ fontFamily: fonts.bold, fontSize: 13.5 }}>{rupiah(item.total)}</AppText>
             </View>
             <AppText variant="caption" color={colors.muted}>{item.quantity} × {rupiah(item.sellPrice)}</AppText>
+            {item.note ? <AppText variant="caption" color={colors.muted}>Catatan: {item.note}</AppText> : null}
           </View>
         ))}
         <View style={styles.dash} />

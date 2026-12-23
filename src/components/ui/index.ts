@@ -1,7 +1,7 @@
-export { AppText, type AppTextProps } from "./atoms/app-text";
-export { Button } from "./atoms/button";
-export { Icon, type IconName } from "./atoms/icon";
-export { Logo } from "./atoms/logo";
+export { AppText, type AppTextProps } from "./molecules/app-text";
+export { Button } from "./molecules/button";
+export { Icon, type IconName } from "./molecules/icon";
+export { Logo } from "./molecules/logo";
 export { Badge, Checkbox, Divider, EmptyState, ErrorView, Hero, LoadingView, Notice, OptionCard } from "./molecules/misc";
 export { PasswordRules } from "./molecules/password-rules";
 export { SelectField } from "./organisms/select-field";

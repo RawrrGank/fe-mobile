@@ -1,5 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -10,8 +11,9 @@ import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { dateLong, firstName, greeting, rupiah, timeWib, wibDay } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
-import { account, type Revenue } from "@/services/account";
-import { home, type HomeData } from "@/services/home";
+import { account } from "@/services/account";
+import { queryKeys } from "@/lib/query-client";
+import { home } from "@/services/home";
 import { useMock } from "@/services/http";
 import { settlements, type SettlementUpcoming } from "@/services/settlements";
 import { setPosActive } from "@/store/pos-store";
@@ -37,40 +39,32 @@ export default function Home() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [today, setToday] = useState(() => new Date());
-  const [snapshot, setSnapshot] = useState<{ outletId: string | null; data: HomeData }>();
   const [bar, setBar] = useState<number | null>(null);
-  const [homeError, setHomeError] = useState<{ outletId: string | null; message: string }>();
-  const [revenueResult, setRevenue] = useState<{ outletId: string | null; value?: Revenue; error?: string }>();
-  const revenue = revenueResult?.outletId === outletId ? revenueResult : undefined;
-  const current = snapshot?.outletId === outletId ? snapshot.data : undefined;
-  const requestId = useRef(0);
-  const load = useCallback(() => {
-    const id = ++requestId.current;
-    const now = new Date();
-    setToday(now);
-    setHomeError(undefined);
-    account.revenue(outletId).then((value) => {
-      if (id === requestId.current) setRevenue({ outletId, value });
-    }).catch((error: unknown) => {
-      if (id === requestId.current) setRevenue({ outletId, error: errorMessage(error) });
-    });
-    const result = useMock ? home.load(outletId) : withSession((token) => home.load(outletId, token));
-    return result.then((data) => {
-      if (id === requestId.current) {
-        setSnapshot({ outletId, data });
-        setPosActive(data.posActive);
-      }
-    }).catch((error: Error) => {
-      // Kegagalan ditampilkan per bagian dengan "Coba lagi", bukan dialog (T-17, Part 1).
-      if (id === requestId.current) setHomeError({ outletId, message: error.message });
-    }).finally(() => {
-      if (id === requestId.current) setRefreshing(false);
-    });
-  }, [outletId]);
+  // Data server dikelola TanStack Query; kunci memuat outlet sehingga data outlet lain tidak bocor.
+  const homeQuery = useQuery({
+    queryKey: queryKeys.home(outletId),
+    queryFn: () => (useMock ? home.load(outletId) : withSession((token) => home.load(outletId, token))),
+  });
+  const revenueQuery = useQuery({ queryKey: queryKeys.revenue(outletId), queryFn: () => account.revenue(outletId) });
+  const revenue = { value: revenueQuery.data, error: revenueQuery.error ? errorMessage(revenueQuery.error) : undefined };
+  const current = homeQuery.data;
+  const homeError = homeQuery.error ? { message: homeQuery.error.message } : undefined;
+  const { refetch: refetchHome } = homeQuery;
+  const { refetch: refetchRevenue } = revenueQuery;
+  const load = useCallback(async () => {
+    setToday(new Date());
+    await Promise.all([refetchHome(), refetchRevenue()]);
+  }, [refetchHome, refetchRevenue]);
 
+  useEffect(() => {
+    if (current) setPosActive(current.posActive);
+  }, [current]);
+
+  // Muat ulang saat layar kembali fokus; pemuatan pertama sudah ditangani query saat mount.
+  const focusedBefore = useRef(false);
   useFocusEffect(useCallback(() => {
-    void load();
-    return () => { requestId.current += 1; };
+    if (focusedBefore.current) void load();
+    focusedBefore.current = true;
   }, [load]));
 
   const payments = current?.payments ?? [];
@@ -103,7 +97,7 @@ export default function Home() {
   const outletInactive = (onlyOutlet ?? outlet)?.status === "INACTIVE";
   // Nama outlet sudah ada di pill atas; di kartu hanya perlu saat cakupan "Semua outlet" atau outlet nonaktif.
   const showOutletLine = (hasMultipleOutlets && !outletId) || outletInactive;
-  const loadFailed = homeError?.outletId === outletId ? homeError.message : undefined;
+  const loadFailed = homeError?.message;
   const unread = current?.unread ?? 0;
   const posOff = current?.posActive === false;
 
@@ -156,7 +150,7 @@ export default function Home() {
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => {
           setRefreshing(true);
-          void load();
+          void load().finally(() => setRefreshing(false));
         }} tintColor={colors.tealDark} />}
         showsVerticalScrollIndicator={false}
       >
@@ -192,7 +186,7 @@ export default function Home() {
               bottom={
                 <View style={styles.hcRows}>
                   {revenue?.error ? (
-                    <FlatRow dot={colors.danger} title="Transaksi hari ini gagal dimuat" link="Coba lagi" onPress={() => { setRefreshing(false); void load(); }} testID="btn-retry-today" />
+                    <FlatRow dot={colors.danger} title="Transaksi hari ini gagal dimuat" link="Coba lagi" onPress={() => void load()} testID="btn-retry-today" />
                   ) : null}
                   <FlatRow icon="qr" title="Terima Pembayaran"
                     subtitle={suspended ? "Tidak tersedia saat akun ditangguhkan" : "Ketik nominal · QR berlaku 15 menit"}

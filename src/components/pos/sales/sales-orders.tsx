@@ -1,16 +1,17 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { AppText, Button, EmptyState, PagedFooter } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { rangeLabel } from "@/lib/date-range";
 import type { DateRange } from "@/services/analytics";
 import { dateLong, rupiah, timeHM, wibDay } from "@/lib/format";
 import { methodLabel, orderStatusLabel, orders, type OrderMethod, type OrderStatus, type OrderSummary } from "@/services/orders";
+import { shortRange } from "@/components/reports/period";
 import { colors, fonts } from "@/theme";
 
 import { ORDER_STATUS_COLOR } from "../order-row";
+import { OrderPanel } from "./order-panel";
 
 export type OrderFilter = { status?: OrderStatus; method?: OrderMethod; cashierId?: string; cashierName?: string };
 type Row = { kind: "head"; key: string; label: string; sum: number } | { kind: "item"; key: string; order: OrderSummary };
@@ -26,12 +27,14 @@ function dayLabel(day: string, today: string) {
 }
 
 /** Transaksi (Part 6 Arah B): orders grouped per WIB day with the day's paid subtotal. */
-export function SalesOrders({ range, outletId, filter, activeCount, onReset }: {
+export function SalesOrders({ range, outletId, filter, activeCount, onReset, wide = false }: {
   range: DateRange;
   outletId: string | null;
   filter: OrderFilter;
   activeCount: number;
   onReset: () => void;
+  /** iPad: list on the left, the tapped order's detail on the right. */
+  wide?: boolean;
 }) {
   const [version, setVersion] = useState(0);
   const seen = useRef(false);
@@ -55,6 +58,10 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset }: {
     [range, outletId, filter.status, filter.method, filter.cashierId, version],
   );
   const list = usePagedList(load, (item: OrderSummary) => item.id);
+  const [picked, setPicked] = useState<string | null>(null);
+  // iPad shows the first order until one is tapped; a filter that drops the picked order falls back too.
+  const selected = wide ? (list.items.some((item) => item.id === picked) ? picked : list.items[0]?.id ?? null) : null;
+  const open = (id: string) => router.push({ pathname: "/kasir/order/[id]", params: { id } });
   const today = wibDay(new Date());
 
   const rows = useMemo<Row[]>(() => {
@@ -72,7 +79,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset }: {
     return result;
   }, [list.items, today]);
 
-  return (
+  const listView = (
     <FlatList
       data={rows}
       keyExtractor={(row) => row.key}
@@ -80,18 +87,18 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset }: {
       onRefresh={list.refresh}
       ListHeaderComponent={
         <View style={styles.meta}>
-          <AppText variant="caption" color={colors.muted}>{`${rangeLabel(range)} · WIB`}</AppText>
+          <AppText variant="caption" color={colors.muted}>{`${shortRange(range)} · WIB`}</AppText>
           {list.total !== undefined ? <AppText variant="caption" color={colors.muted}>{`${list.total} order`}</AppText> : null}
         </View>
       }
       renderItem={({ item: row }) => row.kind === "head" ? (
         <View style={styles.head}>
           <AppText style={{ fontFamily: fonts.extrabold, fontSize: 13 }}>{row.label}</AppText>
-          <AppText variant="caption" color={colors.muted}>{`Lunas ${rupiah(row.sum)}`}</AppText>
+          <AppText variant="caption" color={colors.muted} accessibilityLabel={`Lunas ${rupiah(row.sum)}`}>{rupiah(row.sum)}</AppText>
         </View>
       ) : (
-        <SalesOrderRow order={row.order} showOutlet={!outletId}
-          onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: row.order.id } })} />
+        <SalesOrderRow order={row.order} showOutlet={!outletId} selected={row.order.id === selected}
+          onPress={() => (wide ? setPicked(row.order.id) : open(row.order.id))} />
       )}
       ListEmptyComponent={!list.loading && !list.error ? (
         <EmptyState
@@ -104,25 +111,42 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset }: {
       ListFooterComponent={<PagedFooter loading={list.loading} error={list.error} hasNext={list.hasNext} onRetry={list.retry} onMore={list.loadMore} />}
     />
   );
+
+  if (!wide) return listView;
+  return (
+    <View style={styles.columns}>
+      <View style={{ flex: 1.2, minWidth: 0 }}>{listView}</View>
+      <View style={styles.columnRule} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 4, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+        {/* Keyed by version so the panel reloads after a refund made on the full detail screen. */}
+        <OrderPanel key={`${selected ?? ""}:${version}`} orderId={selected} onOpen={open} />
+      </ScrollView>
+    </View>
+  );
 }
 
-/** Order row: amount as title, "jam · metode · kasir · outlet · #nomor", status dot + text. */
-function SalesOrderRow({ order, showOutlet, onPress }: { order: OrderSummary; showOutlet: boolean; onPress: () => void }) {
+/** Order row: amount as title, "jam · metode · kasir · outlet"; status (dot + text) only when it is not Lunas. */
+function SalesOrderRow({ order, showOutlet, selected, onPress }: { order: OrderSummary; showOutlet: boolean; selected?: boolean; onPress: () => void }) {
   const muted = order.status === "CANCELLED" || order.status === "EXPIRED";
   const color = ORDER_STATUS_COLOR[order.status];
   const sub = [timeHM(order.createdAt), methodLabel[order.method], order.cashierName ?? "Pemilik",
-    showOutlet ? order.outlet?.name : null, `#${order.orderNumber}`].filter(Boolean).join(" · ");
+    showOutlet ? order.outlet?.name : null].filter(Boolean).join(" · ");
+  const paid = order.status === "PAID";
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={`${rupiah(order.netTotal)}, ${orderStatusLabel[order.status]}, ${sub}`}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
+      accessibilityLabel={`${rupiah(order.netTotal)}, ${orderStatusLabel[order.status]}, ${sub}`} accessibilityState={{ selected: !!selected }}
+      style={({ pressed }) => [styles.row, (pressed || selected) && styles.rowOn]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <AppText style={[{ fontFamily: fonts.bold, fontSize: 15 }, muted && { textDecorationLine: "line-through" }]}
           color={muted ? colors.disabledText : colors.ink}>{rupiah(order.netTotal)}</AppText>
-        <AppText variant="caption" color={colors.muted} numberOfLines={1}>{sub}</AppText>
+        <AppText variant="caption" color={colors.muted} numberOfLines={2}>{sub}</AppText>
       </View>
-      <AppText style={{ fontFamily: fonts.semibold, fontSize: 12 }} color={color}>{SHORT_STATUS[order.status]}</AppText>
+      {paid ? null : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={[styles.dot, { backgroundColor: color }]} />
+          <AppText style={{ fontFamily: fonts.semibold, fontSize: 12 }} color={color}>{SHORT_STATUS[order.status]}</AppText>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -132,4 +156,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", paddingTop: 14, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: colors.borderSoft },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  rowOn: { backgroundColor: colors.surface, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 8 },
+  columns: { flex: 1, flexDirection: "row", gap: 32 },
+  columnRule: { width: 1, backgroundColor: colors.divider },
 });

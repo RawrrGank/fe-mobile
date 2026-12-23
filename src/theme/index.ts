@@ -26,10 +26,6 @@ export const colors = {
   /** 3:1 against white: control outlines that must stay visible (WCAG 1.4.11). */
   borderStrong: "#7F9592",
   borderSoft: "#DCE5E4",
-  /** unselected chart bars; the selected bar uses tealDeep */
-  chartSoft: "#8FD3CF",
-  /** secondary text on `dark` */
-  statOnDark: "#D5E0DE",
   divider: "#EDF2F1",
   surface: "#F1F6F5",
   surfaceAlt: "#F6F9F8",
@@ -44,8 +40,6 @@ export const colors = {
   dangerBg: "#FBE9E7",
   warning: "#8A5A00",
   warningBg: "#FFF2D6",
-  /** text on warningBg */
-  warningInk: "#6B4600",
   info: "#0F6E6A",
   infoBg: "#DDF6F5",
   promoBg: "#FFF6EE",

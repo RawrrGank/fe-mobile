@@ -1,6 +1,8 @@
 /** note-templates mode real: Firestore di-mock (firebase/firestore dan getDb), termasuk import() dinamis. */
 const mockFs = {
   getDocs: jest.fn(),
+  limit: jest.fn((count: number) => ({ l: count })),
+  serverTimestamp: jest.fn(() => "server-time"),
   query: jest.fn((...args: unknown[]) => ({ q: args })),
   collection: jest.fn((...args: unknown[]) => ({ c: args })),
   where: jest.fn((...args: unknown[]) => ({ w: args })),
@@ -51,16 +53,15 @@ describe("note-templates (mode real, Firestore)", () => {
     expect(mockFs.collection).toHaveBeenCalledWith(db, "noteTemplates");
     expect(mockFs.where).toHaveBeenCalledWith("outletId", "==", "o1");
     expect(mockFs.where).toHaveBeenCalledWith("kind", "==", "ORDER");
+    expect(mockFs.limit).toHaveBeenCalledWith(25);
   });
 
   it("create menambah dokumen dengan outletId, kind, text, createdAt/updatedAt", async () => {
     const { noteTemplates } = load(false);
     mockFs.getDocs.mockResolvedValue({ docs: [] });
     mockFs.addDoc.mockResolvedValue({ id: "new-1" });
-    jest.spyOn(Date, "now").mockReturnValue(1234);
     await expect(noteTemplates.create("o1", "ITEM", "Pedas")).resolves.toEqual({ id: "new-1", text: "Pedas" });
-    expect(mockFs.addDoc).toHaveBeenCalledWith(expect.anything(), { outletId: "o1", kind: "ITEM", text: "Pedas", createdAt: 1234, updatedAt: 1234 });
-    jest.restoreAllMocks();
+    expect(mockFs.addDoc).toHaveBeenCalledWith(expect.anything(), { outletId: "o1", kind: "ITEM", text: "Pedas", createdAt: "server-time", updatedAt: "server-time" });
   });
 
   it("create ditolak bila outlet sudah punya 20 template sejenis, tanpa menulis dokumen", async () => {
@@ -74,13 +75,26 @@ describe("note-templates (mode real, Firestore)", () => {
 
   it("update mengubah text + updatedAt; remove menghapus dokumen", async () => {
     const { noteTemplates } = load(false);
-    jest.spyOn(Date, "now").mockReturnValue(99);
     await expect(noteTemplates.update("t1", "Baru", "o1")).resolves.toEqual({ id: "t1", text: "Baru" });
     expect(mockFs.doc).toHaveBeenCalledWith(db, "noteTemplates", "t1");
-    expect(mockFs.updateDoc).toHaveBeenCalledWith(expect.anything(), { text: "Baru", updatedAt: 99 });
+    expect(mockFs.updateDoc).toHaveBeenCalledWith(expect.anything(), { text: "Baru", updatedAt: "server-time" });
     await expect(noteTemplates.remove("t1", "o1")).resolves.toBeUndefined();
     expect(mockFs.deleteDoc).toHaveBeenCalledTimes(1);
-    jest.restoreAllMocks();
+  });
+
+  it("mengurutkan campuran dokumen lama (milidetik) dan baru (Timestamp)", async () => {
+    const { noteTemplates } = load(false);
+    const entry = (id: string, createdAt: unknown) => ({ id, data: () => ({ text: id, createdAt }) });
+    mockFs.getDocs.mockResolvedValue({ docs: [entry("baru", { toMillis: () => 20 }), entry("lama", 10)] });
+    await expect(noteTemplates.list("o1", "ORDER")).resolves.toEqual([{ id: "lama", text: "lama" }, { id: "baru", text: "baru" }]);
+  });
+
+  it.each([["   "], ["a,b"], ["x".repeat(21)]])("teks tidak valid (%j) ditolak service tanpa menyentuh Firestore", async (text) => {
+    const { noteTemplates } = load(false);
+    await expect(noteTemplates.create("o1", "ITEM", text)).rejects.toThrow();
+    await expect(noteTemplates.update("t1", text, "o1")).rejects.toThrow();
+    expect(mockFs.addDoc).not.toHaveBeenCalled();
+    expect(mockFs.updateDoc).not.toHaveBeenCalled();
   });
 
   it("getDb gagal (Firebase belum dikonfigurasi) merambat sebagai error", async () => {

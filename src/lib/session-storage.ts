@@ -32,6 +32,20 @@ async function readLegacy() {
   return JSON.stringify({ state: { token: { refreshToken: old.refreshToken }, user: null }, version: 0 });
 }
 
+/** Sebagian iOS menolak nilai SecureStore di atas ±2 KB (materi Sesi 4). */
+const MAX_BYTES = 2048;
+const byteLength = (value: string) => encodeURI(value).replace(/%[0-9A-F]{2}/g, "_").length;
+
+/**
+ * Bila sesi melebihi batas, simpan refresh token saja: `restoreSession` mengambil access token dan profil
+ * baru dari server. Bila masih ditolak perangkat, penulisan gagal dan banner peringatan tampil.
+ */
+function serialize<T extends { state: { token: object } }>(envelope: T) {
+  const full = JSON.stringify(envelope);
+  if (byteLength(full) <= MAX_BYTES) return full;
+  return JSON.stringify({ ...envelope, state: { token: { ...envelope.state.token, accessToken: "" }, user: null } });
+}
+
 /**
  * Adapter SecureStore untuk `persist` sesi (materi Sesi 4). Tambahan atas adapter dasar:
  * sesi terikat ke `apiBaseUrl`, demo dan web tidak menyimpan apa pun, dan nilai rusak tidak menahan hidrasi.
@@ -55,11 +69,11 @@ export const expoSecureAdapter: StateStorage = {
   setItem: async (name, value) => {
     registerSecureKey(name);
     if (!canRestoreSession) return;
-    const next = JSON.parse(value) as { state: { token: unknown } };
+    const next = JSON.parse(value) as { state: { token: object | null } };
     try {
       if (next.state.token) {
         stored = true;
-        await secureSet(name, JSON.stringify({ ...next, apiBaseUrl }));
+        await secureSet(name, serialize({ ...next, state: { ...next.state, token: next.state.token }, apiBaseUrl }));
       } else if (stored) {
         // Tanpa penanda ini, gagal baca sesaat saat hidrasi akan menghapus sesi yang masih sah.
         stored = false;

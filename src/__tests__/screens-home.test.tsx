@@ -39,6 +39,16 @@ beforeEach(() => {
   upcoming.mockResolvedValue({ nextSettlementAt: "2026-12-23T10:00:00Z", pendingNet: 0, pendingCount: 0, pendingMdr: 0, scheduleWib: [] });
 });
 
+describe("Beranda: muat pertama", () => {
+  it("menampilkan indikator, bukan teks kosong, selama transaksi belum datang", async () => {
+    load.mockReturnValue(new Promise(() => undefined));
+    await setup();
+    expect(screen.getByTestId("home-loading")).toBeTruthy();
+    expect(screen.queryByText("Belum ada transaksi")).toBeNull();
+    expect(screen.queryByText("Data transaksi belum tersedia")).toBeNull();
+  });
+});
+
 describe("Beranda: query settlement", () => {
   it("tab Transaksi tidak memuat riwayat settlement dan tidak menimbulkan query galat", async () => {
     const client = await setup();

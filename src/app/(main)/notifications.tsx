@@ -5,6 +5,7 @@ import { Alert, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useNotificationWrites } from "@/hooks/use-mutations";
 import { AppText, Button, EmptyState, Icon, PagedFooter, Screen, Segmented } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { errorMessage } from "@/lib/errors";
 import { dateLong, timeWib, wibDay } from "@/lib/format";
 import { notifications, notificationTarget, type AppNotification, type NotificationType } from "@/services/notifications";
@@ -32,6 +33,7 @@ export default function Notifications() {
   const [busy, setBusy] = useState(false);
   const load = useCallback((page: number) => notifications.list({ page }), []);
   const list = usePagedList(["notifications"], load, (item: AppNotification) => item.id);
+  const pull = usePullRefresh(list.refresh);
 
   // Counts cover the pages loaded so far (the API has no per-type unread total).
   const unread = useMemo(() => {
@@ -128,8 +130,8 @@ export default function Notifications() {
       <FlatList
         data={rows}
         keyExtractor={(row) => row.key}
-        refreshing={false}
-        onRefresh={list.refresh}
+        refreshing={pull.refreshing}
+        onRefresh={pull.onRefresh}
         renderItem={({ item: row }) => row.kind === "head" ? (
           <AppText variant="caption" color={colors.muted} style={styles.day}>{row.label}</AppText>
         ) : (

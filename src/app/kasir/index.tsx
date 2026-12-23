@@ -14,6 +14,7 @@ import { AppText, BottomSheet, Button, Chip, ChipRow, EmptyState, FlatRow, Icon,
 import { useLogout } from "@/hooks/use-logout";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { wibRange } from "@/lib/date-range";
 import { firstName, rupiah } from "@/lib/format";
 import { useMock } from "@/services/http";
@@ -164,6 +165,7 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
   );
   const list = usePagedList(["kasir-products", outletId, search, categoryId], load, (item: Product) => item.id);
   const refreshProducts = list.refresh;
+  const productsPull = usePullRefresh(refreshProducts);
 
   useFocusEffect(useCallback(() => {
     // Stock changes after each checkout; refresh the grid when coming back.
@@ -194,8 +196,8 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
         columnWrapperStyle={{ gap: 10 }}
         contentContainerStyle={[styles.gridContent, staticQris ? styles.qrisClearance : undefined]}
         keyboardShouldPersistTaps="handled"
-        refreshing={false}
-        onRefresh={list.refresh}
+        refreshing={productsPull.refreshing}
+        onRefresh={productsPull.onRefresh}
         renderItem={({ item }) => {
           const stock = item.unlimitedStock ? undefined : item.stockCurrent ?? 0;
           const out = stock !== undefined && stock <= 0;
@@ -320,7 +322,7 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
   );
   const list = usePagedList(["kasir-orders", outletId, dateFilter, status], load, (item: OrderSummary) => item.id);
   const refreshOrders = list.refresh;
-  const { retry: refreshSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(!showCashier, outletId));
+  const { retry: refreshSummary, refresh: reloadSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(!showCashier, outletId));
 
   useFocusEffect(useCallback(() => {
     if (seen.current) {
@@ -330,10 +332,7 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
     seen.current = true;
   }, [refreshSummary, refreshOrders]));
 
-  function refresh() {
-    list.refresh();
-    refreshSummary();
-  }
+  const ordersPull = usePullRefresh(refreshOrders, reloadSummary);
 
   const pending = summary?.pending ?? 0;
   const mine = summary?.mine;
@@ -346,8 +345,8 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
         data={list.items}
         contentContainerStyle={staticQris ? styles.qrisClearance : undefined}
         keyExtractor={(item) => item.id}
-        refreshing={false}
-        onRefresh={refresh}
+        refreshing={ordersPull.refreshing}
+        onRefresh={ordersPull.onRefresh}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.historyHeader}>

@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { HydrationGate } from "@/components/hydration-gate";
+import { PrivacyGuard } from "@/components/privacy-guard";
 import { PushNotifications } from "@/components/push";
 import { AppText, Button, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
@@ -101,6 +102,7 @@ export default function RootLayout() {
         <Stack.Screen name="change-password" />
       </Stack>
       <InAppBannerHost />
+      <PrivacyGuard />
     </SafeAreaProvider>
     </QueryClientProvider>
     </GestureHandlerRootView>

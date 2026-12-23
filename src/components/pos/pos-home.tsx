@@ -157,7 +157,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
 
 function GuideRow({ done, label, sub, href }: { done: boolean; label: string; sub: string; href: Href }) {
   return (
-    <Pressable onPress={() => router.push(href)} accessibilityRole="button" accessibilityState={{ checked: done }}
+    <Pressable onPress={() => router.push(href)} accessibilityRole="button" accessibilityLabel={`${label}. ${sub}`} accessibilityState={{ checked: done }}
       style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: colors.surface }]}>
       <View style={[styles.check, done ? styles.checkOn : styles.checkOff]}>
         {done ? <Icon name="check" size={12} color={colors.white} strokeWidth={3.5} /> : null}

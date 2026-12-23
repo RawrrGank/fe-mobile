@@ -41,7 +41,7 @@ export function Notice({
 }) {
   const t = TONE[tone];
   return (
-    <View style={[styles.notice, { backgroundColor: t.bg }, style]} accessibilityRole="alert">
+    <View style={[styles.notice, { backgroundColor: t.bg }, style]} accessible accessibilityRole="alert">
       <Icon name={icon} size={18} color={t.fg} />
       <View style={{ flex: 1, gap: 2 }}>
         {title ? <AppText variant="bodyStrong" color={t.fg}>{title}</AppText> : null}

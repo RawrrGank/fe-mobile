@@ -69,7 +69,6 @@ export default function Home() {
 
   const payments = current?.payments ?? [];
   const loadSettlements = useCallback(async () => {
-    if (tab !== "set") return;
     const [recent, successful] = await Promise.all([
       settlements.list({ outletId, size: 20, now: today }),
       settlements.list({ outletId, size: 20, status: "SUCCESS", now: today }),
@@ -82,8 +81,9 @@ export default function Home() {
       transactionCount: latest.reduce((sum, item) => sum + item.transactionCount, 0),
     };
     return { items: recent.data, last };
-  }, [tab, outletId, today]);
-  const { value: history, error: settlementError, retry: retrySettlements } = useApiQuery(["settlements", "home", tab, outletId, today], loadSettlements);
+  }, [outletId, today]);
+  // Riwayat hanya dimuat saat tab Settlement dibuka.
+  const { value: history, error: settlementError, retry: retrySettlements } = useApiQuery(["settlements", "home", outletId, today], loadSettlements, { enabled: tab === "set" });
   // Jadwal berikutnya dipakai di kartu Transaksi hari ini, jadi dimuat di kedua tab.
   const { value: upcoming, error: upcomingError, retry: retryUpcoming } = useApiQuery(["settlements", "upcoming", outletId, today], () => settlements.upcoming(outletId, today));
   const todayTotal = revenue?.value?.todayTotal;

@@ -8,6 +8,16 @@ export type DeviceLocationResult = { point: GeoPoint } | { failure: DeviceLocati
 
 const TIMEOUT_MS = 30_000;
 
+/** `true` bila dialog izin sistem akan muncul, sehingga penjelasan perlu ditampilkan lebih dulu. */
+export async function needsLocationExplanation() {
+  try {
+    const permission = await Location.getForegroundPermissionsAsync();
+    return !permission.granted && permission.canAskAgain;
+  } catch {
+    return false;
+  }
+}
+
 /** Asks for permission when needed, then reads the current position. Never throws. */
 export async function getDeviceLocation(): Promise<DeviceLocationResult> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -16,6 +26,7 @@ export async function getDeviceLocation(): Promise<DeviceLocationResult> {
     const permission = await Location.requestForegroundPermissionsAsync();
     if (!permission.granted) return { failure: permission.canAskAgain ? "denied" : "blocked" };
     const options = {
+      // High, bukan Balanced (±100 m): titik ini menjadi lokasi usaha di peta, jadi harus jatuh di bangunannya.
       accuracy: Location.Accuracy.High,
       timeInterval: 0,
       // Expo forwards this option to the browser's Geolocation API.

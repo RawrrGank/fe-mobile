@@ -41,7 +41,7 @@ Treat route files as the source of truth for the current UX. Do not assume a flo
 
 ## API and runtime behavior
 
-- The outlet form and onboarding Step 8 share a location picker. Android and iOS render Leaflet in a WebView, and the web app renders the same map in an iframe. Leaflet uses public OpenStreetMap tiles. Photon searches addresses in Indonesia and resolves selected coordinates. The app matches city/regency names against the existing city catalog before selecting an API code. When address lookup is unavailable, coordinates can still be confirmed and the address entered manually. See [testing setup](eas-testing.md#runtime-017-dan-peta-leaflet).
+- The outlet form and onboarding Step 8 share a location picker. Android and iOS render Leaflet in a WebView, and the web app renders the same map in an iframe. Leaflet uses public OpenStreetMap tiles. Photon searches addresses in Indonesia and resolves selected coordinates. The app matches city/regency names against the existing city catalog before selecting an API code. Before the OS location dialog, a card explains the purpose and that coordinates go to Photon; a blocked permission offers Buka Pengaturan. When address lookup is unavailable, coordinates can still be confirmed and the address entered manually. See [testing setup](eas-testing.md#runtime-017-dan-peta-leaflet).
 
 - In the POS catalog, The app allows one JPG/PNG photo of up to 2 MB per product in the add, edit, and detail screens. For products with multiple stored photos, these screens show the first photo and reveal the next if the displayed photo is removed. The form saves the product before sending photo changes. The product list and the cashier grid use the first available photo as the thumbnail.
 

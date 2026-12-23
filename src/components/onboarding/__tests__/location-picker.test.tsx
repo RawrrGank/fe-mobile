@@ -1,7 +1,7 @@
 import { Linking } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { getDeviceLocation } from "@/lib/device-location";
+import { getDeviceLocation, needsLocationExplanation } from "@/lib/device-location";
 import { reverseGeocode, searchPlaces, type GeocodedPlace } from "@/services/geocoding";
 import type { MapEvent, MapFrameProps } from "../location-picker/map-types";
 import { LocationPicker } from "../location-picker/location-picker";
@@ -18,7 +18,7 @@ jest.mock("../location-picker/map-frame", () => {
     }),
   };
 });
-jest.mock("@/lib/device-location", () => ({ getDeviceLocation: jest.fn() }));
+jest.mock("@/lib/device-location", () => ({ getDeviceLocation: jest.fn(), needsLocationExplanation: jest.fn(async () => false) }));
 jest.mock("@/services/geocoding", () => ({ searchPlaces: jest.fn(), reverseGeocode: jest.fn() }));
 
 const search = searchPlaces as jest.Mock;
@@ -41,6 +41,28 @@ const typeSearch = async (text: string) => {
 };
 
 describe("LocationPicker", () => {
+  it("menjelaskan penggunaan lokasi sebelum meminta izin", async () => {
+    (needsLocationExplanation as jest.Mock).mockResolvedValueOnce(true);
+    locate.mockResolvedValue({ point: { lat: -6.2, lng: 106.8 } });
+    await setup();
+    await fireEvent.press(screen.getByLabelText("Lokasi saya"));
+    expect(await screen.findByText("Izinkan akses lokasi?")).toBeTruthy();
+    expect(screen.getByText(/Koordinatnya dikirim ke Photon/)).toBeTruthy();
+    expect(locate).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("btn-location-allow"));
+    expect(locate).toHaveBeenCalledTimes(1);
+  });
+
+  it("izin diblokir menawarkan Buka Pengaturan", async () => {
+    const open = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined as never);
+    locate.mockResolvedValue({ failure: "blocked" });
+    await setup();
+    await fireEvent.press(screen.getByLabelText("Lokasi saya"));
+    await fireEvent.press(await screen.findByTestId("btn-location-settings"));
+    expect(open).toHaveBeenCalled();
+  });
+
   beforeEach(() => { jest.clearAllMocks(); reverse.mockResolvedValue(undefined); });
 
   it("awalnya memuat peta dan tombol konfirmasi meminta memilih titik", async () => {

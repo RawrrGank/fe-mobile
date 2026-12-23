@@ -3,11 +3,12 @@ import { ActivityIndicator, Keyboard, Linking, Modal, Pressable, ScrollView, Sty
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText, Button, FlatRow, Icon, LoadingView, Notice, TextField } from "@/components/ui";
-import { getDeviceLocation, type DeviceLocationFailure } from "@/lib/device-location";
+import { getDeviceLocation, needsLocationExplanation, type DeviceLocationFailure } from "@/lib/device-location";
 import { formatBusinessLocation, type GeoPoint } from "@/lib/validation";
 import { reverseGeocode, searchPlaces, type GeocodedPlace } from "@/services/geocoding";
 import { colors, radius } from "@/theme";
 
+import { LocationConsent, LocationSettingsButton } from "../location-consent";
 import { MapFrame } from "./map-frame";
 import type { MapCamera, MapEvent, MapFrameHandle } from "./map-types";
 
@@ -46,6 +47,7 @@ export function LocationPicker({ value, onConfirm, onClose }: Props) {
   const [locating, setLocating] = useState(false);
   const [failure, setFailure] = useState<DeviceLocationFailure>();
   const [confirming, setConfirming] = useState(false);
+  const [explaining, setExplaining] = useState(false);
   const searchRequest = useRef(0);
   const locationRequest = useRef(0);
   const locked = useRef(false);
@@ -102,16 +104,25 @@ export function LocationPicker({ value, onConfirm, onClose }: Props) {
   const choose = (place: GeocodedPlace) => {
     locationRequest.current += 1;
     setLocating(false);
+    setExplaining(false);
     setFailure(undefined);
     setResults(undefined);
     focusPoint(place.point, place);
   };
 
-  const locate = async () => {
+  const locate = async (explained = false) => {
     if (locating || locked.current) return;
     const id = ++locationRequest.current;
+    setExplaining(false);
     setLocating(true);
     setFailure(undefined);
+    if (!explained && await needsLocationExplanation()) {
+      if (id !== locationRequest.current) return;
+      setLocating(false);
+      setExplaining(true);
+      return;
+    }
+    if (id !== locationRequest.current) return;
     const result = await getDeviceLocation();
     if (id !== locationRequest.current) return;
     setLocating(false);
@@ -205,14 +216,21 @@ export function LocationPicker({ value, onConfirm, onClose }: Props) {
             accessibilityRole="button" accessibilityLabel="Lokasi saya" accessibilityState={{ busy: locating }}>
             {locating ? <ActivityIndicator color={colors.tealDark} /> : <Icon name="aim" color={colors.tealDark} />}
           </Pressable>
-          {failure ? <Notice tone="warn" style={styles.notice}>{FAILURE[failure]}</Notice> : null}
+          {failure ? (
+            <View style={styles.notice}>
+              <Notice tone="warn">{FAILURE[failure]}</Notice>
+              {failure === "blocked" ? <LocationSettingsButton /> : null}
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.panel}>
+          {explaining ? <LocationConsent onAllow={() => void locate(true)} onCancel={() => setExplaining(false)} /> : null}
           {status === "ready" ? <AppText variant="caption">Ketuk titik atau geser peta agar pin tepat di lokasi usaha.</AppText> : null}
           {point ? <AppText variant="small" weight="semibold" color={colors.tealDeep}>{formatBusinessLocation(point)}</AppText> : null}
           <Button title={blocker ?? "Pakai titik ini"} disabled={!!blocker || locating} loading={confirming}
             onPress={() => void confirm()} testID="btn-confirm-location" />
+          <AppText variant="caption" color={colors.muted}>Kata pencarian dan titik terpilih dikirim ke Photon.</AppText>
           <AppText variant="caption" color={colors.muted} accessibilityRole="link"
             onPress={() => void Linking.openURL("https://www.openstreetmap.org/copyright").catch(() => undefined)}>
             Pencarian alamat © OpenStreetMap contributors
@@ -236,7 +254,7 @@ const styles = StyleSheet.create({
   loading: { ...StyleSheet.absoluteFill, backgroundColor: colors.surface },
   error: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 52, gap: 6 },
   panel: { paddingHorizontal: 16, paddingVertical: 10, gap: 8, borderTopWidth: 1, borderTopColor: colors.borderSoft },
-  notice: { position: "absolute", top: 8, left: 12, right: 12 },
+  notice: { position: "absolute", top: 8, left: 12, right: 12, gap: 6 },
   pin: { position: "absolute", left: "50%", bottom: "50%", width: 32, marginLeft: -16, alignItems: "center" },
   pinHead: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.white, backgroundColor: colors.tealDark, alignItems: "center", justifyContent: "center" },
   pinHole: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.white },

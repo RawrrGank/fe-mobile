@@ -1,10 +1,11 @@
 import * as Location from "expo-location";
 
-import { getDeviceLocation } from "@/lib/device-location";
+import { getDeviceLocation, needsLocationExplanation } from "@/lib/device-location";
 
 jest.mock("expo-location", () => ({
   Accuracy: { High: 4 },
   hasServicesEnabledAsync: jest.fn(),
+  getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
 }));
@@ -55,5 +56,16 @@ describe("getDeviceLocation", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe("needsLocationExplanation", () => {
+  it.each([
+    [{ granted: false, canAskAgain: true }, true],
+    [{ granted: true, canAskAgain: true }, false],
+    [{ granted: false, canAskAgain: false }, false],
+  ])("status izin %o -> %s", async (permission, expected) => {
+    loc.getForegroundPermissionsAsync.mockResolvedValue(permission as never);
+    await expect(needsLocationExplanation()).resolves.toBe(expected);
   });
 });

@@ -72,3 +72,14 @@ describe("note-templates (mode mock)", () => {
     expect(await noteTemplates.list("o-f", "ORDER")).toHaveLength(4);
   });
 });
+
+describe("note-templates: batas jumlah di service", () => {
+  it("menolak template ke-21 pada outlet dan jenis yang sama, jenis/outlet lain tetap boleh", async () => {
+    const existing = (await noteTemplates.list("o-limit", "ITEM")).length;
+    for (let i = existing; i < NOTE_TEMPLATE_LIMIT; i++) await noteTemplates.create("o-limit", "ITEM", `T${i}`);
+    expect(await noteTemplates.list("o-limit", "ITEM")).toHaveLength(NOTE_TEMPLATE_LIMIT);
+    await expect(noteTemplates.create("o-limit", "ITEM", "Lebih")).rejects.toThrow("Maksimal 20 template per jenis.");
+    await expect(noteTemplates.create("o-limit", "ORDER", "Boleh")).resolves.toMatchObject({ text: "Boleh" });
+    await expect(noteTemplates.create("o-lain", "ITEM", "Boleh")).resolves.toMatchObject({ text: "Boleh" });
+  });
+});

@@ -66,4 +66,15 @@ const real: NoteTemplateService = {
   },
 };
 
-export const noteTemplates = useMock ? mockNoteTemplates : real;
+const adapter = useMock ? mockNoteTemplates : real;
+
+/** Menegakkan batas template per outlet dan jenis di service, bukan hanya di UI. */
+export const noteTemplates: NoteTemplateService = {
+  ...adapter,
+  create: async (outletId, kind, text) => {
+    if ((await adapter.list(outletId, kind)).length >= NOTE_TEMPLATE_LIMIT) {
+      throw new Error(`Maksimal ${NOTE_TEMPLATE_LIMIT} template per jenis.`);
+    }
+    return adapter.create(outletId, kind, text);
+  },
+};

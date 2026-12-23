@@ -55,11 +55,21 @@ describe("note-templates (mode real, Firestore)", () => {
 
   it("create menambah dokumen dengan outletId, kind, text, createdAt/updatedAt", async () => {
     const { noteTemplates } = load(false);
+    mockFs.getDocs.mockResolvedValue({ docs: [] });
     mockFs.addDoc.mockResolvedValue({ id: "new-1" });
     jest.spyOn(Date, "now").mockReturnValue(1234);
     await expect(noteTemplates.create("o1", "ITEM", "Pedas")).resolves.toEqual({ id: "new-1", text: "Pedas" });
     expect(mockFs.addDoc).toHaveBeenCalledWith(expect.anything(), { outletId: "o1", kind: "ITEM", text: "Pedas", createdAt: 1234, updatedAt: 1234 });
     jest.restoreAllMocks();
+  });
+
+  it("create ditolak bila outlet sudah punya 20 template sejenis, tanpa menulis dokumen", async () => {
+    const { noteTemplates, NOTE_TEMPLATE_LIMIT } = load(false);
+    mockFs.getDocs.mockResolvedValue({
+      docs: Array.from({ length: NOTE_TEMPLATE_LIMIT }, (_, i) => ({ id: `d${i}`, data: () => ({ text: `T${i}`, createdAt: i }) })),
+    });
+    await expect(noteTemplates.create("o1", "ITEM", "Lebih")).rejects.toThrow("Maksimal 20 template per jenis.");
+    expect(mockFs.addDoc).not.toHaveBeenCalled();
   });
 
   it("update mengubah text + updatedAt; remove menghapus dokumen", async () => {

@@ -103,7 +103,8 @@ async function restoreSavedSession() {
     await useAuthStore.getState().setSession(tokens, useAuthStore.getState().user);
     const profile = await auth.me(tokens.accessToken, controller.signal);
     if (profile.isActive === false || (profile.role !== "OWNER" && profile.role !== "CASHIER")) {
-      await useAuthStore.getState().clearSession();
+      // Akun lain bisa masuk di perangkat ini, jadi buang semua data akun, bukan hanya token.
+      await useAuthStore.getState().logout();
       return;
     }
 
@@ -124,7 +125,7 @@ async function restoreSavedSession() {
     });
   } catch (error) {
     if (!sessionRejected(error)) throw error;
-    await useAuthStore.getState().clearSession();
+    await useAuthStore.getState().logout();
   } finally {
     clearTimeout(timeout);
   }

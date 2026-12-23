@@ -2,9 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import Home from "@/app/(main)/home";
+import { SettlementList } from "@/components/home";
 import { account } from "@/services/account";
 import { home } from "@/services/home";
 import { settlements } from "@/services/settlements";
+import { useUiStore } from "@/store/ui-store";
 import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("expo-router", () => ({
@@ -33,6 +35,7 @@ async function setup() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useUiStore.setState({ balanceVisible: true });
   load.mockResolvedValue({ payments: [], unread: 0, posActive: false });
   revenue.mockResolvedValue({ todayTotal: 150000, todayCount: 3, daily: [] });
   list.mockResolvedValue({ data: [], meta: { total: 0 } });
@@ -63,5 +66,27 @@ describe("Beranda: query settlement", () => {
     await fireEvent.press(screen.getByText("Settlement"));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
     expect(await screen.findByText("Belum ada settlement berhasil")).toBeTruthy();
+  });
+});
+
+describe("Beranda: sembunyikan saldo", () => {
+  it("tombol mata menyamarkan nominal dan menyimpan pilihannya", async () => {
+    await setup();
+    expect(await screen.findByText(/Rp\s?150\.000/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Sembunyikan nominal" }));
+    expect(screen.queryByText(/Rp\s?150\.000/)).toBeNull();
+    expect(screen.getAllByText("Rp••••••").length).toBeGreaterThan(0);
+    expect(useUiStore.getState().balanceVisible).toBe(false);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Tampilkan nominal" }));
+    expect(screen.getByText(/Rp\s?150\.000/)).toBeTruthy();
+  });
+
+  it("pilihan yang sama berlaku di daftar settlement layar lain", async () => {
+    useUiStore.setState({ balanceVisible: false });
+    await render(<SettlementList items={[{ id: "s1", netAmount: 98000, status: "SUCCESS", periodEnd: "2026-12-23T03:00:00Z", createdAt: "2026-12-23T03:00:00Z", transactionCount: 1, outlet: null } as never]} onPress={jest.fn()} />);
+    expect(screen.getByText("Rp••••••")).toBeTruthy();
+    expect(screen.queryByText(/98\.000/)).toBeNull();
   });
 });

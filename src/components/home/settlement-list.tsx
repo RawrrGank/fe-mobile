@@ -1,13 +1,15 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import type { Settlement } from "@/types";
 import { AppText, EmptyState } from "@/components/ui";
-import { dateLong, rupiah, timeWib } from "@/lib/format";
+import { dateLong, timeWib } from "@/lib/format";
 import { colors, fonts } from "@/theme";
 
 const timeLabel = (iso: string) => timeWib(iso).replace(":", ".");
 
 export function SettlementList({ items, onPress }: { items: Settlement[]; onPress: (item: Settlement) => void }) {
+  const money = useMoney();
   if (!items.length) return <EmptyState title="Belum ada settlement" />;
 
   return (
@@ -28,7 +30,7 @@ export function SettlementList({ items, onPress }: { items: Settlement[]; onPres
             <AppText variant="caption" color={colors.muted}>{item.outlet?.name ?? "Outlet tidak diketahui"}</AppText>
           </View>
           <View style={styles.result}>
-            <AppText style={styles.amount}>{rupiah(item.netAmount)}</AppText>
+            <AppText style={styles.amount}>{money(item.netAmount)}</AppText>
             <AppText variant="caption" style={styles.status} color={item.status === "SUCCESS" ? colors.success : colors.danger}>
               {item.status === "SUCCESS" ? "Berhasil" : "Gagal"}
             </AppText>

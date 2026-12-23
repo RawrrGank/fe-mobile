@@ -1,10 +1,10 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { SectionBand } from "@/components/pos/sales/controls";
 import { AppText, Icon, type IconName } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { rupiah } from "@/lib/format";
 import type { SourceBreakdown } from "@/services/analytics";
 import { pos, type LowStock } from "@/services/pos";
 import { colors, fonts } from "@/theme";
@@ -124,6 +124,7 @@ const SOURCES: { key: keyof SourceBreakdown; name: string; color: string }[] = [
 
 /** Sumber uang masuk: one stacked bar plus a legend row per source; sources with no money are left out. */
 export function SourceBar({ data }: { data: SourceBreakdown }) {
+  const money = useMoney();
   const total = SOURCES.reduce((sum, source) => sum + data[source.key].total, 0);
   const rows = SOURCES.filter((source) => data[source.key].total > 0);
   if (!total) return <AppText variant="small" color={colors.muted}>Belum ada uang masuk dari sumber mana pun.</AppText>;
@@ -138,11 +139,11 @@ export function SourceBar({ data }: { data: SourceBreakdown }) {
         const value = data[source.key];
         const share = Math.round((value.total / total) * 100);
         return (
-          <View key={source.key} style={styles.legendRow} accessible accessibilityLabel={`${source.name}, ${rupiah(value.total)}, ${share}%, ${value.count} transaksi`}>
+          <View key={source.key} style={styles.legendRow} accessible accessibilityLabel={`${source.name}, ${money(value.total)}, ${share}%, ${value.count} transaksi`}>
             <View style={[styles.swatch, { backgroundColor: source.color }]} />
             <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14 }} numberOfLines={1}>{source.name}</AppText>
             <AppText variant="caption" color={colors.muted}>{`${share}% · ${value.count} trx`}</AppText>
-            <AppText style={styles.amount}>{rupiah(value.total)}</AppText>
+            <AppText style={styles.amount}>{money(value.total)}</AppText>
           </View>
         );
       })}

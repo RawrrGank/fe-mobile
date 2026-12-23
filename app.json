@@ -2,7 +2,7 @@
   "expo": {
     "name": "wondr merchant",
     "slug": "wondr-merchant-mobile",
-    "version": "0.1.9",
+    "version": "0.1.10",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "wondrmerchant",
@@ -52,9 +52,18 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "wondr merchant memakai kamera untuk memindai QRIS pelanggan.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
         "expo-image-picker",
         {
-          "cameraPermission": "wondr merchant memakai kamera untuk memotret KTP dan foto usaha saat pendaftaran merchant.",
+          "cameraPermission": "wondr merchant memakai kamera untuk memindai QRIS pelanggan serta memotret KTP dan foto usaha.",
           "photosPermission": "wondr merchant membuka galeri agar kamu bisa memilih foto dokumen pendaftaran.",
           "microphonePermission": false
         }

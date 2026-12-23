@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useCallback } from "react";
 import { ActivityIndicator } from "react-native";
 
@@ -33,6 +33,7 @@ export function PaymentQrScreen({ id }: { id: string }) {
     );
   }
   if (!value) return <Screen title="Terima Pembayaran" back={leave}><ActivityIndicator color={colors.tealDark} /></Screen>;
+  if (value.qrMode === "CPM") return <Redirect href={{ pathname: "/qris-cpm/[id]", params: { id } }} />;
 
   return (
     <DynamicPayment

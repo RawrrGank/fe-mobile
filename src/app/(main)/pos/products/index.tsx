@@ -9,7 +9,7 @@ import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { rupiah } from "@/lib/format";
-import { pos, type Product } from "@/services/pos";
+import { bundlesEnabled, pos, productTypeLabel, type Product, type ProductType } from "@/services/pos";
 import { colors, fonts, radius } from "@/theme";
 
 type Status = "all" | "active" | "inactive";
@@ -31,7 +31,8 @@ export default function Products() {
   const { outlets, outlet, outletId, choose, recover, error: outletError, retry: retryOutlets } = useStockOutlet();
   const [allLow, setAllLow] = useState(params.lowScope === "all");
   const [lowOnly, setLowOnly] = useState(params.filter === "low");
-  const [sheet, setSheet] = useState<"category" | "status" | null>(null);
+  const [sheet, setSheet] = useState<"category" | "status" | "type" | null>(null);
+  const [type, setType] = useState<ProductType>();
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
@@ -70,7 +71,7 @@ export default function Products() {
     if (!outletId) return { data: [], meta: { page, perPage: 0, total: 0, totalPages: 0 } };
     try {
       return await pos.products({
-        page, search, outletId,
+        page, search, outletId, productType: type,
         categoryId: categoryId === "all" ? undefined : categoryId,
         active: status === "all" ? undefined : status === "active",
       });
@@ -79,7 +80,7 @@ export default function Products() {
       throw failure;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, categoryId, status, version, outletId, recover]);
+  }, [search, categoryId, status, type, version, outletId, recover]);
   const list = usePagedList(load, (item: Product) => item.id);
   const categoryName = (id: string) => categories.find((item) => item.id === id)?.name ?? "";
 
@@ -119,8 +120,10 @@ export default function Products() {
         <Chip dropdown selected={categoryId !== "all"} label={categoryId === "all" ? "Semua kategori" : categoryName(categoryId) || "Kategori"}
           onPress={() => setSheet("category")} testID="chip-category" />
         <Chip dropdown selected={status !== "all"} label={STATUS_LABEL[status]} onPress={() => setSheet("status")} testID="chip-status" />
-        {categoryId !== "all" || status !== "all" || lowOnly ? (
-          <Pressable onPress={() => { setCategoryId("all"); setStatus("all"); setLowOnly(false); setAllLow(false); }} accessibilityRole="button" style={styles.reset}>
+        {bundlesEnabled ? <Chip dropdown selected={!!type} label={type ? productTypeLabel[type] : "Semua jenis"}
+          onPress={() => setSheet("type")} /> : null}
+        {categoryId !== "all" || status !== "all" || type || lowOnly ? (
+          <Pressable onPress={() => { setCategoryId("all"); setStatus("all"); setType(undefined); setLowOnly(false); setAllLow(false); }} accessibilityRole="button" style={styles.reset}>
             <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Reset</AppText>
           </Pressable>
         ) : null}
@@ -141,6 +144,13 @@ export default function Products() {
       <BottomSheet visible={sheet === "status"} onClose={() => setSheet(null)} title="Status produk">
         {(Object.keys(STATUS_LABEL) as Status[]).map((key) => (
           <SheetOption key={key} label={STATUS_LABEL[key]} selected={key === status} onPress={() => { setStatus(key); setSheet(null); }} />
+        ))}
+      </BottomSheet>
+      <BottomSheet visible={sheet === "type"} onClose={() => setSheet(null)} title="Jenis produk">
+        <SheetOption label="Semua jenis" selected={!type} onPress={() => { setType(undefined); setSheet(null); }} />
+        {(["SINGLE", "BUNDLE"] as const).map((option) => (
+          <SheetOption key={option} label={productTypeLabel[option]} selected={type === option}
+            onPress={() => { setType(option); setLowOnly(false); setSheet(null); }} />
         ))}
       </BottomSheet>
 
@@ -190,7 +200,7 @@ export default function Products() {
             <View style={{ flex: 1, gap: 2 }}>
               <AppText variant="bodyStrong" numberOfLines={1} color={item.active ? colors.ink : colors.disabledText}>{item.name}</AppText>
               <AppText variant="caption" color={colors.muted} numberOfLines={1}>
-                {[categoryName(item.categoryId), rupiah(item.sellPrice), item.sku].filter(Boolean).join(" · ")}
+                {[item.productType === "BUNDLE" ? "Paket" : null, categoryName(item.categoryId), rupiah(item.sellPrice), item.sku].filter(Boolean).join(" · ")}
               </AppText>
             </View>
             <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={stockText(item).color}>{stockText(item).label}</AppText>
@@ -198,7 +208,7 @@ export default function Products() {
         )}
         ListEmptyComponent={
           outletId && !list.loading && !list.error ? (
-            <EmptyState icon="box" title={search || categoryId !== "all" || status !== "all" ? "Produk tidak ditemukan" : "Belum ada produk"}
+            <EmptyState icon="box" title={search || categoryId !== "all" || status !== "all" || type ? "Produk tidak ditemukan" : "Belum ada produk"}
               subtitle="Tambahkan produk agar bisa dipilih di mode Kasir." />
           ) : undefined
         }

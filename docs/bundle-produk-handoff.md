@@ -1,15 +1,8 @@
 # Handoff — Paket produk / bundle (PRD v2.5)
 
-> Status 22 Desember 2026: **backend selesai, mobile belum.** Backend M12 sudah diimplementasikan dan diuji di branch `be-wondr-merchant`
-> `feat/bundle-produk`, tetapi **belum di-merge ke `main` dan belum ada di staging**. Kontrak ada di `be-wondr-merchant/docs/openapi.yaml`.
-> [Ekspor Apidog](apidog/README.md) belum memuat perubahan ini sampai kontrak diimpor ulang dan halaman di-scrape ulang.
-> Dokumen ini melanjutkan [handoff stok per outlet](stock-per-outlet-handoff.md).
+> Implementasi mobile mencakup katalog, kasir, struk, salin katalog, dan laporan. Integrasi backend menyatukan branch `feat/bundle-produk` dengan `main` yang sudah memuat `outletIds` untuk produk satuan dan QRIS CPM.
 >
-> Prasyarat mobile sudah terpenuhi: katalog per outlet (PRD v2.4, PRD-11) termasuk salin katalog
-> (`src/components/pos/catalog-copy-sheet.tsx`) sudah ada di `main`.
->
-> Branch backend dibuat sebelum fitur **tambah produk ke beberapa outlet** (`outletIds`, backend PR #27), jadi masih perlu di-rebase.
-> Perilaku paket + `outletIds` baru diputuskan saat rebase. Untuk saat ini, buat paket dengan `outletId` tunggal.
+> Satu paket memakai `outletId` tunggal. Untuk mode real, terapkan migrasi M12 sebelum mengaktifkan `EXPO_PUBLIC_POS_BUNDLES_ENABLED`. Verifikasi dengan [panduan staging](eas-testing.md#uji-mode-real-di-staging).
 
 ## Ringkasan perubahan produk
 
@@ -34,7 +27,7 @@ baris dengan harga paket.
 | `Product` | `productType` (`SINGLE`/`BUNDLE`). `components[]` hanya untuk BUNDLE (null untuk SINGLE), urut nama, berisi `productId`, `name`, `sku`, `unit`, `quantity`, `sellPrice`, `costPrice`, `active`, `unlimitedStock`, `stockCurrent` (0 untuk komponen tanpa stok) | Untuk BUNDLE: `stockCurrent` = `stockTotal` = stok turunan; `outletStocks[0].low` selalu false; `unlimitedStock` = true hanya bila semua komponen tanpa stok; `costPrice` = Σ HPP komponen × qty (null bila ada yang kosong); `minStockThreshold` = null |
 | `GET /pos/products?productType=` | Filter `SINGLE` / `BUNDLE` | Pemilih komponen memakai `productType=SINGLE&active=true` di outlet paket |
 | `POST /pos/products` | `productType: "BUNDLE"` + `components: [{ productId, quantity }]` | Untuk paket: kirim `outletId` tunggal; **jangan** kirim `unlimitedStock`, `initialStock`, `minStockThreshold`, atau `costPrice` (→ 422 di field itu) |
-| `PATCH /pos/products/{id}` | `components` mengganti seluruh isi paket. `productType` tidak bisa dikirim (422) | **Perhatian:** form produk (`src/app/(main)/pos/products/form.tsx`) saat ini selalu mengirim `unlimitedStock`. Untuk paket, `unlimitedStock`, `costPrice`, dan `minStockThreshold` ditolak **422 NOT_ALLOWED**, jadi harus dihilangkan dari body PATCH paket |
+| `PATCH /pos/products/{id}` | `components` mengganti seluruh isi paket. `productType` tidak bisa dikirim (422) | **Perhatian:** form paket menghilangkan `unlimitedStock`, `costPrice`, dan `minStockThreshold` dari body PATCH |
 | `PATCH /pos/products/{id}/status` | Nonaktifkan komponen paket aktif → 409 `PRODUCT_USED_IN_BUNDLE`. Aktifkan paket berkomponen nonaktif → 409 `PRODUCT_INACTIVE` | Pesan server menyebut nama paket/komponen |
 | `DELETE /pos/products/{id}` | Komponen paket mana pun (aktif atau nonaktif) → 409 `PRODUCT_USED_IN_BUNDLE`, dicek paling awal. Paket yang belum pernah terjual bisa dihapus (204) dan isinya ikut terhapus. Paket yang pernah terjual → 409 `CONFLICT` | Lihat catatan `ever_sold` |
 | `POST /pos/products/{id}/stock` | Paket → 409 `CONFLICT` | Sembunyikan Stok masuk/koreksi untuk paket, termasuk di Stok masuk CASHIER |
@@ -43,7 +36,7 @@ baris dengan harga paket.
 | `POST /pos/cart/validate` | `lines[].productType`; `available` paket = stok turunan (999999999 bila tanpa stok); paket nonaktif atau berkomponen nonaktif → `reason: PRODUCT_INACTIVE` | Dihitung per baris; jumlah gabungan paket + satuan baru diperiksa saat checkout |
 | Checkout tunai/QRIS | Body tidak berubah (`items[].productId` boleh id paket) | 422 `INSUFFICIENT_STOCK`, mis. `Stok produk "Roti" tidak mencukupi (dipakai paket "Paket Hemat")`; 409 `PRODUCT_INACTIVE` bila komponen nonaktif; 409 `CONFLICT` bila isi paket berubah di tengah checkout |
 | `Order.items[]` (checkout, detail, `/receipt`) | Level atas hanya SINGLE dan BUNDLE (`productType`). BUNDLE: `costPrice` null, `components[]` urut nama (`productId`, `name`, `sellPrice` satuan, `costPrice`, `quantity` = qty paket × qty komponen, `unit`, `total` = alokasi). SINGLE: `components` null | Σ `components[].total` = `total` paket |
-| `POST /pos/catalog/copy` | `productsCopied` = produk **satuan**; `bundlesCopied`; `bundlesSkipped` | `catalog-copy-sheet.tsx` sekarang hanya menampilkan `productsCopied` dan `categoriesCopied` |
+| `POST /pos/catalog/copy` | `productsCopied` = produk **satuan**; `bundlesCopied`; `bundlesSkipped` | `catalog-copy-sheet.tsx` menampilkan jumlah paket yang disalin dan dilewati ketika tersedia |
 | `GET /pos/reports/sales` | `bundleSales[]` (`productId`, `name`, `outlet`, `quantity`, `total`), `productBreakdown[]` (`productId`, `name`, `outlet`, `quantity`, `singleQuantity`, `bundleQuantity`, `total`, `cost`), `topProducts[].bundleQuantity` | Paket tidak masuk `topProducts`/`productBreakdown`; Σ `productBreakdown.total` = `grossSales` (sebelum diskon); `grossProfit` memakai HPP komponen |
 | `GET /analytics/revenue/export` | Rekap PDF/CSV menambah bagian "Penjualan Paket" dan "Rincian Produk" per outlet bila ada datanya | Tanpa perubahan di `recap-sheet.tsx` |
 
@@ -51,7 +44,7 @@ baris dengan harga paket.
 checkout, termasuk order QRIS yang kemudian batal atau kedaluwarsa. Produk seperti itu tidak bisa dihapus, hanya dinonaktifkan. Ini juga
 berlaku untuk produk biasa.
 
-## Rencana layar mobile
+## Implementasi layar mobile
 
 | Area | File terkait | Perubahan |
 |---|---|---|

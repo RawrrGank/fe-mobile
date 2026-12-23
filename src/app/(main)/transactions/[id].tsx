@@ -24,6 +24,7 @@ const explanation: Partial<Record<Status, string>> = {
   EXPIRED: "QR kedaluwarsa. Pelanggan tidak bisa membayar QR ini lagi.",
   CANCELLED: "QR dibatalkan. Pelanggan tidak bisa membayar QR ini lagi.",
   NEEDS_REVIEW: "Pembayaran masuk setelah QR berakhir dan sedang diperiksa.",
+  FAILED: "Pembayaran gagal. Periksa hasil transaksi sebelum meminta pelanggan membayar ulang.",
 };
 
 /** Detail transaksi: header bergambar → linimasa → dana → kode referensi; transaksi POS punya aksi struk di bawah. */
@@ -37,6 +38,7 @@ export default function TransactionDetail() {
   };
 
   // Pembayaran yang masih menunggu punya layar sendiri (QR, Cek, Batalkan).
+  if (item?.qrMode === "CPM") return <Redirect href={{ pathname: "/qris-cpm/[id]", params: { id: item.id } }} />;
   if (item?.status === "PENDING") return <Redirect href={{ pathname: "/qr/[id]", params: { id: item.id } }} />;
 
   if (error) {

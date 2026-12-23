@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { AppText, Button, EmptyState } from "@/components/ui";
+import { ReceiptComponents } from "@/components/pos/receipt";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { dateTime, rupiah } from "@/lib/format";
 import { methodLabel, orders, orderStatusLabel } from "@/services/orders";
@@ -50,6 +51,7 @@ export function OrderPanel({ orderId, onOpen }: { orderId: string | null; onOpen
           <View key={item.productId} style={styles.line}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText style={{ fontFamily: fonts.semibold, fontSize: 14 }}>{`${item.quantity}× ${item.name}`}</AppText>
+              <ReceiptComponents item={item} />
               {item.note ? <AppText variant="caption" color={colors.muted}>Catatan: {item.note}</AppText> : null}
             </View>
             <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{rupiah(item.total)}</AppText>

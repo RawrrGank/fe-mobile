@@ -13,10 +13,21 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissAll: jest.fn(), dismissTo: jest.fn() },
   useFocusEffect: jest.fn(),
 }));
-jest.mock("@/services/note-templates", () => ({
-  noteTemplatesAvailable: true,
-  noteTemplates: { list: jest.fn() },
-}));
+jest.mock("@/services/note-templates", () => {
+  const list = jest.fn();
+  return {
+    noteTemplatesAvailable: true,
+    noteTemplates: { list },
+    watchNoteTemplates: (outlet: string, kind: string, onItems: (items: unknown) => void, onError: (error: unknown) => void) => {
+      let subscribed = true;
+      void Promise.resolve(list(outlet, kind)).then(
+        (items) => { if (subscribed) onItems(items); },
+        (error) => { if (subscribed) onError(error); },
+      );
+      return () => { subscribed = false; };
+    },
+  };
+});
 
 type P = { id: string };
 const page = (ids: string[], p: number, totalPages: number, total = ids.length): Page<P> =>

@@ -11,10 +11,21 @@ jest.mock("expo-router", () => {
     useFocusEffect: (callback: () => void) => useEffect(callback, [callback]),
   };
 });
-jest.mock("@/services/note-templates", () => ({
-  noteTemplatesAvailable: true,
-  noteTemplates: { list: jest.fn() },
-}));
+jest.mock("@/services/note-templates", () => {
+  const list = jest.fn();
+  return {
+    noteTemplatesAvailable: true,
+    noteTemplates: { list },
+    watchNoteTemplates: (outlet: string, kind: string, onItems: (items: unknown) => void, onError: (error: unknown) => void) => {
+      let subscribed = true;
+      void Promise.resolve(list(outlet, kind)).then(
+        (items) => { if (subscribed) onItems(items); },
+        (error) => { if (subscribed) onError(error); },
+      );
+      return () => { subscribed = false; };
+    },
+  };
+});
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const list = noteTemplates.list as jest.Mock;

@@ -3,11 +3,24 @@ import { StyleSheet, View } from "react-native";
 import { BarcodeIllustration, StoreIllustration, ZigzagEdge } from "@/components/detail-illustrations";
 import { AppText } from "@/components/ui";
 import { rupiah } from "@/lib/format";
-import { methodLabel, type Order } from "@/services/orders";
+import { methodLabel, type Order, type OrderItem } from "@/services/orders";
 import { colors, fonts } from "@/theme";
 
 const wib = (iso: string) =>
   new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) + " WIB";
+
+function componentLabels(item: OrderItem) {
+  return (item.components ?? []).map((component) => ({
+    key: component.productId,
+    label: `${component.quantity} × ${component.name}`,
+  }));
+}
+
+export function ReceiptComponents({ item }: { item: OrderItem }) {
+  return componentLabels(item).map(({ key, label }) => (
+    <AppText key={key} variant="caption" color={colors.muted} style={{ paddingLeft: 8 }}>{label}</AppText>
+  ));
+}
 
 /** Plain-text receipt for the device share sheet (POS-06). */
 export function receiptText(order: Order, merchantName?: string) {
@@ -19,7 +32,11 @@ export function receiptText(order: Order, merchantName?: string) {
     wib(order.completedAt ?? order.createdAt),
     order.cashierName ? `Kasir: ${order.cashierName}` : null,
     "------------------------------",
-    ...order.items.map((item) => `${item.name}\n  ${item.quantity} x ${rupiah(item.sellPrice)} = ${rupiah(item.total)}${item.note ? `\n  Catatan: ${item.note}` : ""}`),
+    ...order.items.flatMap((item) => [
+      `${item.name}\n  ${item.quantity} x ${rupiah(item.sellPrice)} = ${rupiah(item.total)}`,
+      ...componentLabels(item).map(({ label }) => `  ${label}`),
+      ...(item.note ? [`  Catatan: ${item.note}`] : []),
+    ]),
     "------------------------------",
     `Subtotal: ${rupiah(order.grossTotal)}`,
     order.discount ? `Diskon: -${rupiah(order.discount)}` : null,
@@ -41,8 +58,10 @@ const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 export function receiptHtml(order: Order, merchantName?: string) {
   const row = (left: string, right: string, bold = false) =>
     `<div class="r${bold ? " b" : ""}"><span>${esc(left)}</span><span>${esc(right)}</span></div>`;
-  const items = order.items.map((item) =>
-    `<div class="it"><div class="r b"><span>${esc(item.name)}</span><span>${esc(rupiah(item.total))}</span></div><div class="m">${item.quantity} × ${esc(rupiah(item.sellPrice))}</div>${item.note ? `<div class="m">Catatan: ${esc(item.note)}</div>` : ""}</div>`).join("");
+  const items = order.items.map((item) => {
+    const components = componentLabels(item).map(({ label }) => `<div class="m" style="padding-left:8px">${esc(label)}</div>`).join("");
+    return `<div class="it"><div class="r b"><span>${esc(item.name)}</span><span>${esc(rupiah(item.total))}</span></div><div class="m">${item.quantity} × ${esc(rupiah(item.sellPrice))}</div>${components}${item.note ? `<div class="m">Catatan: ${esc(item.note)}</div>` : ""}</div>`;
+  }).join("");
   const lines = [
     order.discount ? row("Subtotal", rupiah(order.grossTotal)) + row("Diskon", `−${rupiah(order.discount)}`) : "",
     row("Total", rupiah(order.netTotal), true),
@@ -93,6 +112,7 @@ export function Receipt({ order, merchantName }: { order: Order; merchantName?: 
               <AppText style={{ fontFamily: fonts.bold, fontSize: 13.5 }}>{rupiah(item.total)}</AppText>
             </View>
             <AppText variant="caption" color={colors.muted}>{item.quantity} × {rupiah(item.sellPrice)}</AppText>
+            <ReceiptComponents item={item} />
             {item.note ? <AppText variant="caption" color={colors.muted}>Catatan: {item.note}</AppText> : null}
           </View>
         ))}

@@ -5,4 +5,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-npx eas-cli@latest build -p android --profile preview
+profile=${1:-preview}
+case "$profile" in
+  preview|staging) npx eas-cli@latest build -p android --profile "$profile" ;;
+  *) printf 'Gunakan profile preview atau staging.\n' >&2; exit 2 ;;
+esac

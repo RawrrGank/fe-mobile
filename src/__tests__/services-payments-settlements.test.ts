@@ -5,7 +5,7 @@ import { ApiError, useMock } from "@/services/http";
 import { orders } from "@/services/orders";
 import { DEFAULT_QRIS_LIMITS, PAGE_SIZE, payments, sourceLabel, statusLabel } from "@/services/payments";
 import { pos } from "@/services/pos";
-import { settlements } from "@/services/settlements";
+import { settlements, settlementsForDay } from "@/services/settlements";
 
 const failure = async (promise: Promise<unknown>) => {
   try { await promise; } catch (error) { return error as ApiError | Error; }
@@ -29,8 +29,16 @@ describe("payments (mode mock)", () => {
     expect(PAGE_SIZE).toBe(20);
   });
 
-  it("limits sesuai batas QRIS Rp1 - Rp10.000.000", async () => {
-    await expect(payments.limits()).resolves.toEqual({ min: 1, max: 10_000_000 });
+  it("limits memuat batas umum dan batas CPM", async () => {
+    await expect(payments.limits()).resolves.toEqual({ min: 1, max: 10_000_000, cpmMax: 5_000_000 });
+  });
+
+  it("kasir CPM memakai outlet sesi dan mutasi menyimpan status gagal tanpa QR merchant", async () => {
+    setMockActor({ id: "kasir-cpm", name: "Kasir", role: "CASHIER", outletId: "o1" });
+    const failed = await payments.createCpm({ amount: 25_000, qrContent: "DEMO-CPM-FAILED", outletId: "o2" });
+    expect(failed).toMatchObject({ qrMode: "CPM", status: "FAILED", outlet: { id: "o1" } });
+    expect(failed.qrString).toBeUndefined();
+    expect((await payments.list({ page: 1, status: "FAILED" })).data).toContainEqual(failed);
   });
 
   it("QR statis memuat NMID, nama tampilan, dan outlet; outlet tidak dikenal -> 404", async () => {
@@ -166,6 +174,48 @@ describe("settlements (mode mock)", () => {
     const small = await settlements.list({ size: 1, page: 2, now });
     expect(small.data.length).toBeLessThanOrEqual(1);
     expect(small.meta).toMatchObject({ page: 2, perPage: 1 });
+  });
+
+  it("list: dateFrom/dateTo membatasi hari WIB (inklusif) dan menggabung dengan status", async () => {
+    const all = await settlements.list({ now, size: 100 });
+    expect(all.data.length).toBeGreaterThan(0);
+    const day = wibDay(new Date(all.data[0].createdAt));
+    const expected = all.data.filter((item) => wibDay(new Date(item.createdAt)) === day);
+    const one = await settlements.list({ now, size: 100, dateFrom: day, dateTo: day });
+    expect(one.data.map((item) => item.id)).toEqual(expected.map((item) => item.id));
+    expect(one.meta.total).toBe(expected.length);
+    // Batas bawah dan atas bekerja sendiri-sendiri.
+    expect((await settlements.list({ now, size: 100, dateFrom: "2999-01-01" })).data).toEqual([]);
+    expect((await settlements.list({ now, size: 100, dateTo: "2000-01-01" })).data).toEqual([]);
+    const failedOnDay = await settlements.list({ now, size: 100, dateFrom: day, dateTo: day, status: "FAILED" });
+    expect(failedOnDay.data.map((item) => item.id)).toEqual(expected.filter((item) => item.status === "FAILED").map((item) => item.id));
+  });
+
+  it("settlementsForDay mengambil seluruh halaman dengan filter hari dan outlet yang sama", async () => {
+    const page = (n: number) => ({
+      data: [{ id: `S${n}` }],
+      meta: { page: n, perPage: 100, total: 3, totalPages: 3 },
+    });
+    const spy = jest.spyOn(settlements, "list").mockImplementation(async ({ page: n = 1 }) => page(n) as never);
+    try {
+      const items = await settlementsForDay("o2", "2026-12-23", now);
+      expect(items.map((item) => item.id)).toEqual(["S1", "S2", "S3"]);
+      expect(spy.mock.calls.map(([query]) => query)).toEqual([1, 2, 3].map((n) => ({
+        outletId: "o2", dateFrom: "2026-12-23", dateTo: "2026-12-23", now, page: n, size: 100,
+      })));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("settlementsForDay cukup satu panggilan bila hanya satu halaman", async () => {
+    const spy = jest.spyOn(settlements, "list").mockResolvedValue({ data: [{ id: "S1" }], meta: { page: 1, perPage: 100, total: 1, totalPages: 1 } } as never);
+    try {
+      await expect(settlementsForDay(null, "2026-12-23", now)).resolves.toEqual([{ id: "S1" }]);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("detail menjumlahkan pembayaran sesuai nominal settlement; id tidak dikenal -> 404", async () => {

@@ -1,26 +1,30 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Template catatan kasir (per bill = ORDER, per produk = ITEM). Login anonim dari app; tidak ada data keuangan di sini.
-    match /noteTemplates/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['outletId', 'kind', 'text', 'createdAt', 'updatedAt'])
-        && request.resource.data.outletId is string
-        && request.resource.data.kind in ['ORDER', 'ITEM']
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 20;
-      allow update: if request.auth != null
-        && request.resource.data.outletId == resource.data.outletId
-        && request.resource.data.kind == resource.data.kind
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 20;
-      allow delete: if request.auth != null;
+    function canAccess(outletId) {
+      return request.auth != null
+        && request.auth.token.noteOutletId == outletId
+        && request.time.toMillis() < request.auth.token.noteAccessUntil;
     }
-    match /{document=**} {
-      allow read, write: if false;
+
+    function validTemplate(data) {
+      return data.keys().hasOnly(['outletId', 'kind', 'text', 'createdAt', 'updatedAt'])
+        && data.outletId is string
+        && data.kind in ['ORDER', 'ITEM']
+        && data.text is string
+        && data.text.size() > 0
+        && data.text.size() <= 20
+        && data.createdAt is int
+        && data.updatedAt is int;
+    }
+
+    match /noteTemplates/{id} {
+      allow read, delete: if canAccess(resource.data.outletId);
+      allow create: if canAccess(request.resource.data.outletId)
+        && validTemplate(request.resource.data);
+      allow update: if canAccess(resource.data.outletId)
+        && validTemplate(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'updatedAt']);
     }
   }
 }

@@ -26,16 +26,18 @@ export type SettlementUpcoming = SettlementTotals & {
   byOutlet: (SettlementTotals & { outlet: OutletRef; account: Destination | null })[];
 };
 export type SettlementService = {
-  list: (query: { outletId?: string | null; page?: number; size?: number; status?: Settlement["status"]; now?: Date }) => Promise<Page<Settlement>>;
+  list: (query: { outletId?: string | null; page?: number; size?: number; status?: Settlement["status"]; dateFrom?: string; dateTo?: string; now?: Date }) => Promise<Page<Settlement>>;
   upcoming: (outletId?: string | null, now?: Date) => Promise<SettlementUpcoming>;
   detail: (id: string) => Promise<SettlementDetail>;
 };
 
 const realSettlements: SettlementService = {
-  list: ({ outletId, page = 1, size = 20, status }) => {
+  list: ({ outletId, page = 1, size = 20, status, dateFrom, dateTo }) => {
     const query = new URLSearchParams({ page: String(page), size: String(size) });
     if (outletId && outletId !== "all") query.set("outletId", outletId);
     if (status) query.set("status", status);
+    if (dateFrom) query.set("dateFrom", dateFrom);
+    if (dateTo) query.set("dateTo", dateTo);
     return withSession((token) => http(`/settlements?${query}`, { token }));
   },
   upcoming: (outletId) => withSession((token) => data(`/settlements/upcoming${outletQuery(outletId)}`, { token })),
@@ -43,3 +45,13 @@ const realSettlements: SettlementService = {
 };
 
 export const settlements: SettlementService = useMock ? mockSettlements : realSettlements;
+
+export async function settlementsForDay(outletId: string | null, date: string, now: Date) {
+  const query = { outletId, dateFrom: date, dateTo: date, now };
+  const first = await settlements.list({ ...query, page: 1, size: 100 });
+  const items = [...first.data];
+  for (let page = 2; page <= first.meta.totalPages; page++) {
+    items.push(...(await settlements.list({ ...query, page, size: 100 })).data);
+  }
+  return items;
+}

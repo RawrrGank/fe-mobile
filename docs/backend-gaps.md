@@ -8,7 +8,7 @@ Status setelah integrasi frontend M10, 17 Desember 2026. Acuan kontrak ada di [e
 | --- | --- |
 | OCR dan deteksi foto buram (ONB-08) | Tetapkan sumber hasil OCR dan deteksi buram serta format hasil yang dapat dibaca verifikator. |
 | Notifikasi settlement OWNER | Mobile mengasumsikan tipe `SETTLEMENT_SUCCESS` dan `SETTLEMENT_FAILED` (gagal, akan dicoba ulang). Payload FCM `data` memuat `type`, `recipientUserId`, `notificationId`, dan `link` berformat `/settlements/{id}`. Konfirmasi nama tipe gagal dan bentuk `link` dengan backend. |
-| Push Android (NOTIF-02) | Tetapkan kontrak registrasi dan pencabutan token FCM serta payload yang cocok untuk pengiriman dan navigasi. Pengujian di perangkat memerlukan build dengan konfigurasi Firebase. |
+| Push Android (NOTIF-02) | Kontrak perangkat dan payload FCM sudah tersedia. Verifikasi registrasi, logout, rotasi token, dan navigasi pada APK staging dengan Firebase dan migrasi perangkat aktif. |
 | QRIS nominal CASHIER | Sediakan kontrak untuk membuat QRIS dari nominal saja dengan outlet dari sesi CASHIER. `POST /qris/dynamic` saat ini khusus OWNER dan `POST /pos/orders/checkout/qris` mewajibkan minimal satu produk. |
 | Ringkasan Kasir | Sediakan agregat `Hari ini` per outlet yang dapat diakses CASHIER. Untuk tampilan `Dibuat saya` pada OWNER, tetapkan atribut pembuat order dan QR dinamis yang dapat dipakai untuk filter. |
 | Akun kasir (AUTH-05/06) | Tetapkan cara mengirim sufiks username 3–15 karakter jika OWNER tetap wajib mengisinya. Konfirmasi apakah reset password juga membuka lockout. Jika tidak, tetapkan aksi buka kunci. |

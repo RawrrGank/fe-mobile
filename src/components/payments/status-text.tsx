@@ -11,6 +11,7 @@ export const statusColor: Record<Status, string> = {
   EXPIRED: colors.danger,
   CANCELLED: colors.muted,
   NEEDS_REVIEW: colors.warning,
+  FAILED: colors.danger,
 };
 
 /** Titik berwarna + teks status, tidak mengandalkan warna saja. */

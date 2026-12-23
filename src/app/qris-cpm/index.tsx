@@ -1,0 +1,119 @@
+import { randomUUID } from "expo-crypto";
+import { Redirect, router, useIsFocused, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+
+import { OutletSelect } from "@/components/outlets";
+import { CpmScan } from "@/components/payments/cpm-scan";
+import { AppText, Button, Notice, Screen, TextField } from "@/components/ui";
+import { useOutlets } from "@/hooks/use-outlets";
+import { usePaymentRequest } from "@/hooks/use-payment-request";
+import { errorMessage } from "@/lib/errors";
+import { onlyDigits, rupiah } from "@/lib/format";
+import { ApiError, useMock } from "@/services/http";
+import { cpmAttempt } from "@/services/cpm-attempt";
+import { payments } from "@/services/payments";
+import { useMerchantStatus } from "@/store/merchant-status-store";
+import { useOutletStore } from "@/store/outlet-store";
+import { isCashier, useSession } from "@/store/session-store";
+
+export default function ReceiveCpm() {
+  const { outletId: requestedOutlet, resume } = useLocalSearchParams<{ outletId?: string; resume?: string }>();
+  const user = useSession((state) => state.user);
+  const cashier = isCashier(user);
+  const userId = user?.id;
+  const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
+  const selectedOutlet = useOutletStore((state) => state.selectedOutletId);
+  const focused = useIsFocused();
+  const { value: outlets, error: outletError, retry } = useOutlets("ACTIVE", !!user && !cashier);
+  const { value: limits, error: limitsError, retry: retryLimits } = usePaymentRequest(payments.limits);
+  const loadAttempt = useCallback(() => !useMock && userId ? cpmAttempt.read(userId) : Promise.resolve(null), [userId]);
+  const { value: previous, error: attemptError, retry: reloadAttempt } = usePaymentRequest(loadAttempt);
+  const [outletId, setOutletId] = useState<string | null>(requestedOutlet ?? selectedOutlet);
+  const [amount, setAmount] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [qrContent, setQrContent] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const locked = useRef(false);
+
+  if (!user) return <Redirect href="/login" />;
+  if (user.merchantAccess === false) return <Redirect href="/onboarding/status" />;
+  if (cashier && user.mustChangePassword) return <Redirect href="/change-password" />;
+
+  if (previous && previous.id !== resume) return <Redirect href={{ pathname: "/qris-cpm/[id]", params: { id: previous.id } }} />;
+  const selected = previous?.outletId ?? outletId;
+  const outlet = cashier ? user.outlet : outlets?.find((item) => item.id === selected) ?? (!previous && outlets?.length === 1 ? outlets[0] : undefined);
+  const value = previous?.amount ?? Number(amount);
+  const max = limits?.cpmMax;
+  const valid = previous !== undefined && !!limits && max != null && !!outlet
+    && (!previous || previous.outletId === outlet.id) && Number.isSafeInteger(value) && value >= limits.min && value <= max && !suspended;
+  const confirm = async () => {
+    if (locked.current || !valid || !qrContent) return;
+    locked.current = true;
+    setBusy(true);
+    setFailure("");
+    let savedId: string | undefined;
+    try {
+      if (!useMock) {
+        if (!user.id) throw new Error("Masuk kembali sebelum memproses pembayaran.");
+        const attempt = { id: previous?.id ?? randomUUID(), amount: value, outletId: outlet.id };
+        await cpmAttempt.save(user.id, attempt);
+        savedId = attempt.id;
+      }
+      if (useSession.getState().user?.id !== userId) return;
+      const result = await payments.createCpm({ amount: value, qrContent, outletId: cashier ? undefined : outlet.id, requestId: savedId });
+      if (useSession.getState().user?.id === userId) router.replace({ pathname: "/qris-cpm/[id]", params: { id: result.id } });
+    } catch (error) {
+      if (useSession.getState().user?.id !== userId) return;
+      if (savedId && user.id && (!(error instanceof ApiError) || error.status >= 500 || previous)) {
+        router.replace({ pathname: "/qris-cpm/[id]", params: { id: savedId } });
+        return;
+      }
+      if (savedId && user.id) {
+        await cpmAttempt.clear(user.id, savedId).catch(() => undefined);
+        reloadAttempt();
+      }
+      setQrContent("");
+      setFailure(errorMessage(error));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen title="Pindai QR pelanggan" back={busy ? undefined : () => {
+      if (scanning) setScanning(false);
+      else if (router.canGoBack()) router.back();
+      else router.replace(cashier ? "/kasir" : "/home");
+    }}>
+      {cashier ? <AppText>{outlet?.name ?? "Outlet kasir belum tersedia"}</AppText> : (
+        <OutletSelect items={outlets} value={outlet?.id ?? null} onChange={setOutletId}
+          error={outletError} retry={retry} disabled={busy || scanning || !!qrContent || !!previous} />
+      )}
+      <TextField label="Nominal (Rp)" value={previous ? String(previous.amount) : amount}
+        onChangeText={(text) => setAmount(onlyDigits(text).slice(0, 10))}
+        hint={max ? `Maksimal ${rupiah(max)}` : undefined}
+        keyboardType="number-pad" disabled={busy || scanning || !!qrContent || !!previous} />
+      {attemptError || limitsError ? <Button title="Coba muat ulang" variant="outline" onPress={() => { reloadAttempt(); retryLimits(); }} /> : null}
+      {limits && max == null ? <Notice tone="warn">Pindai QR pelanggan belum tersedia di server ini.</Notice> : null}
+      {previous && !valid && limits ? <Notice tone="warn">Pembayaran ini harus dipulihkan dari outlet asal dengan batas nominal yang berlaku.</Notice> : null}
+      {suspended ? <Notice tone="warn">Merchant sedang dinonaktifkan sementara.</Notice> : null}
+      {failure ? <Notice tone="warn">{failure}</Notice> : null}
+      {scanning && focused ? (
+        <CpmScan onScan={(content) => { setQrContent(content); setScanning(false); }} />
+      ) : qrContent ? (
+        <>
+          <Notice tone="info">{`QR terbaca. Konfirmasi pembayaran ${rupiah(value)}.`}</Notice>
+          <Button title="Proses pembayaran" loading={busy} disabled={busy || !valid} onPress={() => void confirm()} />
+          <Button title="Pindai ulang" variant="outline" disabled={busy} onPress={() => { setQrContent(""); setScanning(true); }} />
+        </>
+      ) : !scanning ? (
+        <>
+          <Button title="Buka kamera" icon="qr" disabled={!valid} onPress={() => { setFailure(""); setScanning(true); }} />
+          {useMock ? <Button title="Pakai QR demo" variant="outline" disabled={!valid} onPress={() => setQrContent("DEMO-CPM-SUCCESS")} /> : null}
+        </>
+      ) : null}
+    </Screen>
+  );
+}

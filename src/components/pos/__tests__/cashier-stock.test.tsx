@@ -79,7 +79,7 @@ describe("CashierStock daftar", () => {
     await screen.findByText("Kopi Susu");
     await fireEvent.changeText(screen.getByLabelText("Cari produk"), " kopi ");
     expect(mocked.products).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(mocked.products).toHaveBeenLastCalledWith({ page: 1, search: "kopi" }));
+    await waitFor(() => expect(mocked.products).toHaveBeenLastCalledWith({ page: 1, search: "kopi", productType: "SINGLE" }));
   });
 
   it("tab Stok menipis memuat dan menampilkan Habis atau Sisa", async () => {

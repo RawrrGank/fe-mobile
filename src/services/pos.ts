@@ -10,6 +10,20 @@ export type Page<T> = { data: T[]; meta: { page: number; perPage: number; total:
 
 export type Category = { id: string; name: string; outletId?: string | null; productCount?: number; createdAt?: string };
 export type ProductImage = { id: string; url: string; position?: number };
+export type ProductType = "SINGLE" | "BUNDLE";
+export const productTypeLabel: Record<ProductType, string> = { SINGLE: "Satuan", BUNDLE: "Paket" };
+export const bundlesEnabled = useMock || process.env.EXPO_PUBLIC_POS_BUNDLES_ENABLED === "true";
+export type BundleComponentInput = { productId: string; quantity: number };
+export type BundleComponent = BundleComponentInput & {
+  name: string;
+  sku?: string | null;
+  unit?: string | null;
+  sellPrice: number;
+  costPrice: number | null;
+  active: boolean;
+  unlimitedStock: boolean;
+  stockCurrent: number;
+};
 export type ProductOutletStock = {
   outlet: OutletRef & { status?: OutletStatus };
   stockCurrent: number;
@@ -19,6 +33,8 @@ export type Product = {
   id: string;
   categoryId: string;
   name: string;
+  productType?: ProductType;
+  components?: BundleComponent[] | null;
   sku?: string | null;
   sellPrice: number;
   costPrice?: number | null;
@@ -48,10 +64,12 @@ export type ProductInput = {
   initialStock?: number;
   outletId?: string;
   outletIds?: string[];
+  productType?: ProductType;
+  components?: BundleComponentInput[];
   minStockThreshold?: number;
 };
-type ProductUpdate = Omit<ProductInput, "initialStock" | "outletId" | "outletIds">;
-export type CatalogCopyResult = { targetOutletId: string; categoriesCopied: number; productsCopied: number };
+type ProductUpdate = Omit<ProductInput, "initialStock" | "outletId" | "outletIds" | "productType">;
+export type CatalogCopyResult = { targetOutletId: string; categoriesCopied: number; productsCopied: number; bundlesCopied?: number; bundlesSkipped?: number };
 export type StockMoveType = "IN" | "SALE" | "ADJUSTMENT" | "RELEASE" | "REFUND";
 export type StockMove = {
   id: string;
@@ -66,7 +84,7 @@ export type StockMove = {
   createdAt: string;
 };
 export type LowStock = { productId: string; name: string; stockCurrent: number; minStockThreshold?: number; outlet?: OutletRef };
-export type ProductQuery = { search?: string; categoryId?: string; active?: boolean; outletId?: string; page: number; size?: number };
+export type ProductQuery = { search?: string; categoryId?: string; active?: boolean; outletId?: string; productType?: ProductType; page: number; size?: number };
 /** IN adds stock. ADJUSTMENT applies a signed correction and needs a note. */
 export type StockChange = { type: "IN" | "ADJUSTMENT"; quantity: number; note?: string };
 
@@ -127,11 +145,12 @@ const real: PosService = {
     withMerchantWrite((token) => http(`/pos/categories/${encodeURIComponent(id)}`, { method: "DELETE", token })),
   copyCatalog: (sourceOutletId, targetOutletId) => withMerchantWrite((token) =>
     data("/pos/catalog/copy", { method: "POST", body: { sourceOutletId, targetOutletId }, token })),
-  products: ({ search, categoryId, active, outletId, page, size = PRODUCT_PAGE_SIZE }) => {
+  products: ({ search, categoryId, active, outletId, productType, page, size = PRODUCT_PAGE_SIZE }) => {
     const query = new URLSearchParams({ page: String(page), size: String(size) });
     if (search?.trim()) query.set("search", search.trim());
     if (categoryId) query.set("categoryId", categoryId);
     if (active !== undefined) query.set("active", String(active));
+    if (productType) query.set("productType", productType);
     return withSession((token) => http(outletPath(`/pos/products?${query}`, outletId), { token }));
   },
   product: (id, outletId) => withSession((token) => data(outletPath(productPath(id), outletId), { token })),

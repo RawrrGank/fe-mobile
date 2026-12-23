@@ -32,7 +32,8 @@ function reply(status: number, body?: unknown, headers: Record<string, string> =
 }
 const ok = (payload: unknown = {}) => reply(200, { data: payload });
 
-function load() {
+function load(notesEnabled = false) {
+  process.env.EXPO_PUBLIC_POS_ITEM_NOTES_ENABLED = String(notesEnabled);
   process.env.EXPO_PUBLIC_USE_MOCK = "false";
   process.env.EXPO_PUBLIC_API_BASE_URL = BASE;
   let m!: {
@@ -215,15 +216,17 @@ describe("onboarding (real)", () => {
 });
 
 describe("orders (real)", () => {
-  it("validate dan checkout memakai endpoint tulis dengan payload lengkap", async () => {
+  it.each([false, true])("checkout mempertahankan catatan bill dan mengikuti dukungan catatan item %s", async (notesEnabled) => {
+    m = load(notesEnabled);
     await m.orders.validate([{ productId: "p1", quantity: 2 }], "o1");
     expectReq(0, "POST", "/pos/cart/validate", { items: [{ productId: "p1", quantity: 2 }], outletId: "o1" });
     const cash = { outletId: "o1", items: [{ productId: "p1", quantity: 2, note: "Tanpa gula" }], discount: { type: "PERCENT", value: 10 } as const, orderNote: "Dine in", cashReceived: 100_000 };
     await m.orders.checkoutCash(cash);
-    expectReq(1, "POST", "/pos/orders/checkout/cash", cash);
+    const items = notesEnabled ? cash.items : [{ productId: "p1", quantity: 2 }];
+    expectReq(1, "POST", "/pos/orders/checkout/cash", { ...cash, items });
     const { cashReceived: _unused, ...qris } = cash;
     await m.orders.checkoutQris(qris);
-    expectReq(2, "POST", "/pos/orders/checkout/qris", qris);
+    expectReq(2, "POST", "/pos/orders/checkout/qris", { ...qris, items });
   });
 
   it("list: page + size 20 selalu ada, filter kosong tidak dikirim", async () => {
@@ -441,6 +444,8 @@ describe("payments dan settlements (real)", () => {
     expectReq(4, "GET", "/settlements/upcoming");
     await m.settlements.detail("STL/1");
     expectReq(5, "GET", "/settlements/STL%2F1");
+    await m.settlements.list({ dateFrom: "2026-12-22", dateTo: "2026-12-23" });
+    expectReq(6, "GET", "/settlements?page=1&size=20&dateFrom=2026-12-22&dateTo=2026-12-23");
   });
 });
 

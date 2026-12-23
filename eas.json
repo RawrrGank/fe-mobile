@@ -25,6 +25,19 @@
         "EXPO_PUBLIC_USE_MOCK": "true"
       }
     },
+    "staging": {
+      "distribution": "internal",
+      "environment": "preview",
+      "channel": "staging",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_USE_MOCK": "false",
+        "EXPO_PUBLIC_POS_ITEM_NOTES_ENABLED": "true",
+        "EXPO_PUBLIC_POS_BUNDLES_ENABLED": "true"
+      }
+    },
     "production": {
       "channel": "production",
       "autoIncrement": true,

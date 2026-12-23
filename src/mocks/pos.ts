@@ -4,8 +4,8 @@ import { passwordRules } from "@/lib/validation";
 import type { Cashier, CashierService, LoginRecord } from "@/services/cashiers";
 import { ApiError, type FieldError } from "@/services/http";
 import type { CartLine, Discount, Order, OrderItem, OrderService } from "@/services/orders";
-import type { Category, Page, PosService, Product, ProductInput, StockMove } from "@/services/pos";
-import type { CashierSales, ReportService } from "@/services/reports";
+import type { BundleComponentInput, Category, Page, PosService, Product, ProductInput, StockMove } from "@/services/pos";
+import type { CashierSales, ProductSalesBreakdown, ProductSalesRow, ReportService } from "@/services/reports";
 import { MAX_PRODUCT_IMAGES, productImageMime } from "@/services/upload";
 import type { OutletRef } from "@/types";
 import { OUTLETS } from "./fixtures";
@@ -54,7 +54,7 @@ const categories: (Category & { outletId: string })[] = [
   { id: "cat-makanan", name: "Makanan", outletId: primaryOutletId, createdAt: ago(20) },
 ];
 
-type MockProduct = Product & { outletId: string; sold?: boolean; stocks: Map<string, number> };
+type MockProduct = Product & { outletId: string; sold?: boolean; stocks: Map<string, number>; bundleParts?: BundleComponentInput[] };
 const product = (
   id: string, categoryId: string, name: string, sellPrice: number, costPrice: number | null,
   stock: number | null, minStockThreshold: number | null = null, active = true,
@@ -80,6 +80,11 @@ const products: MockProduct[] = [
   product("p-7", "cat-makanan", "Roti Bakar Cokelat", 18_000, 7_000, 8, 3),
   product("p-8", "cat-kopi", "Tambahan Shot Espresso", 5_000, 2_000, null),
   product("p-9", "cat-kopi", "Es Kopi Pandan", 24_000, 9_500, 15, 5, false),
+  {
+    ...product("p-10", "cat-makanan", "Kopi Susu dan Roti Bakar", 35_000, null, 0),
+    productType: "BUNDLE",
+    bundleParts: [{ productId: "p-1", quantity: 1 }, { productId: "p-7", quantity: 1 }],
+  },
 ];
 
 const history = new Map<string, StockMove[]>();
@@ -153,8 +158,39 @@ function orderNumber(createdAt: string) {
 }
 
 function itemFor(p: MockProduct, quantity: number): OrderItem {
-  return { productId: p.id, name: p.name, sellPrice: p.sellPrice, costPrice: p.costPrice, quantity, unit: p.unit, total: p.sellPrice * quantity };
+  const line = { productId: p.id, name: p.name, sellPrice: p.sellPrice, costPrice: p.costPrice, quantity, unit: p.unit, total: p.sellPrice * quantity };
+  if (!p.bundleParts) return line;
+  const components = p.bundleParts.map((part) => itemFor(findProduct(part.productId), part.quantity * quantity));
+  const weights = components.map((component) => BigInt(component.total));
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0n);
+  const maxWeight = weights.reduce((largest, weight, index) => weight > weights[largest] ? index : largest, 0);
+  const allocated = weights.map((weight) => Number(BigInt(line.total) * weight / totalWeight));
+  allocated[maxWeight] += line.total - allocated.reduce((sum, portion) => sum + portion, 0);
+  const snapshot = components.map((component, index) => ({ ...component, total: allocated[index] }));
+  return { ...line, productType: "BUNDLE", costPrice: null, components: snapshot };
 }
+
+function stockLines(items: CartLine[]) {
+  const quantities = new Map<string, { quantity: number; bundles: Map<string, number> }>();
+  for (const item of items) {
+    const product = findProduct(item.productId);
+    const parts = product.bundleParts ?? [{ productId: item.productId, quantity: 1 }];
+    for (const part of parts) {
+      const line = quantities.get(part.productId) ?? { quantity: 0, bundles: new Map<string, number>() };
+      const quantity = part.quantity * item.quantity;
+      line.quantity += quantity;
+      if (product.bundleParts) line.bundles.set(product.name, (line.bundles.get(product.name) ?? 0) + quantity);
+      quantities.set(part.productId, line);
+    }
+  }
+  return Array.from(quantities, ([productId, { quantity, bundles }]) => ({
+    productId, quantity, note: bundles.size
+      ? `Termasuk via paket: ${Array.from(bundles, ([name, count]) => `${name} ×${count}`).join(", ")}`.slice(0, 500)
+      : undefined,
+  }));
+}
+
+const snapshotStock = (items: OrderItem[]) => items.flatMap((item) => item.components ?? [item]);
 
 function requirePos() {
   if (!posActive) throw forbidden("Modul POS belum aktif.");
@@ -189,7 +225,13 @@ const stockAt = (p: MockProduct, outletId: string) => p.stocks.get(outletId) ?? 
 const isLow = (p: MockProduct, stock: number) =>
   !p.unlimitedStock && p.minStockThreshold != null && stock <= p.minStockThreshold;
 
-function available(p: MockProduct, outletId: string) {
+function available(p: MockProduct, outletId: string): number {
+  if (p.bundleParts) {
+    return Math.min(...p.bundleParts.map((part) => {
+      const component = findProduct(part.productId);
+      return component.active ? Math.floor(available(component, outletId) / part.quantity) : 0;
+    }));
+  }
   if (p.unlimitedStock) return Number.POSITIVE_INFINITY;
   let reserved = 0;
   for (const reservation of reservations.values()) {
@@ -235,11 +277,9 @@ function sync(order: Order) {
     order.completedAt = nowIso();
     const reservation = reservations.get(order.id);
     reservations.delete(order.id);
-    for (const item of order.items) {
-      const p = findProduct(item.productId);
-      p.sold = true;
-      if (reservation?.lines.some((line) => line.productId === p.id)) {
-        moveStock(p, getMockOutlet(reservation.outletId), "SALE", -item.quantity, null, order.id);
+    if (reservation) {
+      for (const item of reservation.lines) {
+        moveStock(findProduct(item.productId), getMockOutlet(reservation.outletId), "SALE", -item.quantity, item.note, order.id);
       }
     }
   } else if (status === "EXPIRED" || status === "CANCELLED") {
@@ -270,10 +310,11 @@ function validateLines(items: CartLine[], outletId: string) {
     if (!p || p.outletId !== outletId) return { productId: line.productId, requested: line.quantity, available: 0, ok: false, reason: "Produk sudah dihapus.", code: "NOT_FOUND" };
     const left = available(p, outletId);
     const insufficient = left < (quantities.get(line.productId) ?? line.quantity);
-    const reason = !p.active ? "Produk sedang nonaktif." : insufficient ? (left > 0 ? `Stok tersisa ${left}.` : "Stok habis.") : null;
-    const code = !p.active ? "PRODUCT_INACTIVE" : insufficient ? "INSUFFICIENT_STOCK" : undefined;
+    const inactive = !p.active || p.bundleParts?.some((part) => !findProduct(part.productId).active);
+    const reason = !p.active ? "Produk sedang nonaktif." : inactive ? "Komponen paket sedang nonaktif." : insufficient ? (left > 0 ? `Stok tersisa ${left}.` : "Stok habis.") : null;
+    const code = inactive ? "PRODUCT_INACTIVE" : insufficient ? "INSUFFICIENT_STOCK" : undefined;
     return {
-      productId: p.id, name: p.name, sellPrice: p.sellPrice, requested: line.quantity,
+      productId: p.id, productType: p.productType, name: p.name, sellPrice: p.sellPrice, requested: line.quantity,
       available: Number.isFinite(left) ? Math.max(0, left) : undefined, ok: !reason, reason, code,
     };
   });
@@ -291,6 +332,11 @@ function prepareCheckout(items: CartLine[], discount?: Discount, outletId?: stri
   if (unavailable) {
     throw new ApiError(422, `${unavailable.name ?? "Produk"}: ${unavailable.reason}`, unavailable.code);
   }
+  const tracked = stockLines(items).filter((line) => !findProduct(line.productId).unlimitedStock);
+  for (const line of tracked) {
+    const component = findProduct(line.productId);
+    if (line.quantity > available(component, outlet.id)) throw new ApiError(422, `Stok produk "${component.name}" tidak mencukupi untuk pesanan ini.`, "INSUFFICIENT_STOCK");
+  }
   const lines = items.map((line) => ({ ...itemFor(findProduct(line.productId), line.quantity), note: line.note?.trim() || null }));
   const gross = lines.reduce((sum, line) => sum + line.total, 0);
   let cut = 0;
@@ -301,7 +347,7 @@ function prepareCheckout(items: CartLine[], discount?: Discount, outletId?: stri
   const actor = mockActor();
   const createdAt = nowIso();
   return {
-    lines,
+    tracked,
     base: {
       id: uid("ord"),
       orderNumber: orderNumber(createdAt),
@@ -385,7 +431,9 @@ export const mockPos: PosService = {
     syncAll();
     const sourceProducts = products.filter((item) => item.outletId === source.id && item.active);
     const sourceCategories = categories.filter((item) => item.outletId === source.id);
-    const referenced = new Set(orderList.flatMap((order) => order.items.map((line) => line.productId)));
+    const referenced = new Set(orderList.flatMap((order) => [...order.items, ...snapshotStock(order.items)].map((line) => line.productId)));
+    const retained = products.filter((item) => item.outletId === target.id && (item.sold || referenced.has(item.id)));
+    for (const item of retained) item.bundleParts?.forEach(({ productId }) => referenced.add(productId));
     const categoryIds = new Map<string, string>();
     let categoriesCopied = 0;
     for (const category of sourceCategories) {
@@ -408,24 +456,42 @@ export const mockPos: PosService = {
         history.delete(item.id);
       }
     }
-    for (const item of sourceProducts) {
+    const copied = new Map<string, string>();
+    const bundles = sourceProducts.filter((item) => item.bundleParts);
+    const copyProduct = (item: MockProduct, bundleParts?: BundleComponentInput[]) => {
       const categoryId = categoryIds.get(item.categoryId);
-      if (!categoryId) continue;
+      if (!categoryId) return;
+      const id = uid("p");
       products.push({
-        ...item, id: uid("p"), categoryId, outletId: target.id, images: [], stocks: new Map(),
+        ...item, id, categoryId, outletId: target.id, images: [], stocks: new Map(), bundleParts,
         sold: false, createdAt: nowIso(), updatedAt: nowIso(),
       });
+      copied.set(item.id, id);
+    };
+    for (const item of sourceProducts) if (!item.bundleParts) copyProduct(item);
+    const productsCopied = copied.size;
+    let bundlesCopied = 0;
+    for (const item of bundles) {
+      const parts = item.bundleParts!.flatMap(({ productId, quantity }) => {
+        const id = copied.get(productId);
+        return id ? [{ productId: id, quantity }] : [];
+      });
+      if (parts.length === item.bundleParts!.length) {
+        copyProduct(item, parts);
+        if (copied.has(item.id)) bundlesCopied += 1;
+      }
     }
-    return { targetOutletId: target.id, categoriesCopied, productsCopied: sourceProducts.length };
+    return { targetOutletId: target.id, categoriesCopied, productsCopied, bundlesCopied, bundlesSkipped: bundles.length - bundlesCopied };
   },
-  async products({ search, categoryId, active, outletId, page, size = 20 }) {
+  async products({ search, categoryId, active, outletId, productType, page, size = 20 }) {
     requirePos();
     syncAll();
     const outlet = stockOutlet(outletId);
     const term = search?.trim().toLowerCase();
     const list = products
       .filter((p) => p.outletId === outlet.id && (!term || p.name.toLowerCase().includes(term) || p.sku?.toLowerCase().includes(term))
-        && (!categoryId || p.categoryId === categoryId) && (active === undefined || p.active === active))
+        && (!categoryId || p.categoryId === categoryId) && (active === undefined || p.active === active)
+        && (!productType || (p.productType ?? "SINGLE") === productType))
       .sort((a, b) => a.name.localeCompare(b.name, "id"))
       .map((item) => publicProduct(item, outlet));
     return paginate(list, page, size);
@@ -449,6 +515,10 @@ export const mockPos: PosService = {
     }
     const sourceCategory = categories.find((category) => category.id === input.categoryId);
     if (!sourceCategory) throw notFound("Kategori");
+    const bundle = input.productType === "BUNDLE";
+    const parts = validateBundleParts(input, bundle, targets[0].id);
+    if (bundle && sourceCategory.outletId !== targets[0].id) throw notFound("Kategori");
+    if (bundle && input.outletIds) throw invalid([{ field: "outletIds", code: "NOT_ALLOWED", message: "Paket hanya dibuat di satu outlet." }]);
     const clean = checkProduct(input, sourceCategory.outletId, undefined, false);
     for (const outlet of targets) checkProductUniqueness(clean.name, clean.sku, outlet.id);
 
@@ -467,6 +537,8 @@ export const mockPos: PosService = {
         sku: clean.sku || `KS-${(products.length + 1).toString().padStart(3, "0")}`,
         images: [],
         active: true,
+        productType: input.productType,
+        bundleParts: parts,
         unlimitedStock: !!input.unlimitedStock,
         stocks: new Map(),
         createdAt: nowIso(),
@@ -483,6 +555,7 @@ export const mockPos: PosService = {
     requireOwner();
     syncAll();
     const item = findProduct(id);
+    const parts = validateBundleParts(input, !!item.bundleParts, item.outletId, item.bundleParts);
     const clean = checkProduct(input, item.outletId, id, item.active);
     const unlimitedStock = input.unlimitedStock ?? item.unlimitedStock;
     if (unlimitedStock && !item.unlimitedStock) {
@@ -491,13 +564,16 @@ export const mockPos: PosService = {
         reservation.lines = reservation.lines.filter((line) => line.productId !== id);
       }
     }
-    Object.assign(item, clean, { sku: clean.sku || item.sku, unlimitedStock, updatedAt: nowIso() });
+    Object.assign(item, clean, { bundleParts: parts, sku: clean.sku || item.sku, unlimitedStock, updatedAt: nowIso() });
     return publicProduct(item, getMockOutlet(item.outletId), true);
   },
   async deleteProduct(id) {
     requirePos();
     requireOwner();
     const item = findProduct(id);
+    if (products.some((product) => product.bundleParts?.some((part) => part.productId === id))) {
+      throw conflict("PRODUCT_USED_IN_BUNDLE", "Produk dipakai dalam paket.");
+    }
     if (item.sold || orderList.some((order) => order.status === "PENDING" && order.items.some((line) => line.productId === id))) throw conflict("PRODUCT_HAS_SALES", "Produk sudah pernah terjual. Nonaktifkan saja agar riwayat tetap ada.");
     products.splice(products.indexOf(item), 1);
   },
@@ -505,6 +581,12 @@ export const mockPos: PosService = {
     requirePos();
     requireOwner();
     const item = findProduct(id);
+    if (!active && products.some((product) => product.active && product.bundleParts?.some((part) => part.productId === id))) {
+      throw conflict("PRODUCT_USED_IN_BUNDLE", "Produk dipakai dalam paket aktif.");
+    }
+    if (active && item.bundleParts?.some((part) => !findProduct(part.productId).active)) {
+      throw conflict("PRODUCT_INACTIVE", "Aktifkan komponen sebelum mengaktifkan paket.");
+    }
     if (active) checkProductUniqueness(item.name, item.sku, item.outletId, id);
     item.active = active;
     item.updatedAt = nowIso();
@@ -534,6 +616,7 @@ export const mockPos: PosService = {
     syncAll();
     const item = findProduct(id);
     const outlet = getMockOutlet(item.outletId);
+    if (item.bundleParts) throw conflict("CONFLICT", "Stok paket mengikuti komponen.");
     if (item.unlimitedStock) throw conflict("UNLIMITED_STOCK", "Produk ini memakai opsi tanpa stok.");
     const details: FieldError[] = [];
     if (!Number.isInteger(quantity) || quantity === 0 || (type === "IN" && quantity < 0)) {
@@ -563,24 +646,62 @@ export const mockPos: PosService = {
       : mockOutletList().filter((outlet) => outlet.status === "ACTIVE");
     return scope.flatMap((outlet) => products.flatMap((p) => {
       const stockCurrent = stockAt(p, outlet.id);
-      return p.outletId === outlet.id && p.active && isLow(p, stockCurrent)
+      return p.outletId === outlet.id && p.active && !p.bundleParts && isLow(p, stockCurrent)
         ? [{ productId: p.id, name: p.name, stockCurrent, minStockThreshold: p.minStockThreshold ?? undefined, outlet: outletRef(outlet) }]
         : [];
     }));
   },
 };
 
+function validateBundleParts(input: ProductInput, bundle: boolean, outletId: string, existing?: BundleComponentInput[]) {
+  if (!bundle) {
+    if (input.components) throw invalid([{ field: "components", code: "NOT_ALLOWED", message: "Isi paket hanya untuk produk paket." }]);
+    return undefined;
+  }
+  const fields = (["unlimitedStock", "initialStock", "minStockThreshold", "costPrice"] as const).filter((field) => input[field] !== undefined);
+  if (fields.length) throw invalid(fields.map((field) => ({ field, code: "NOT_ALLOWED", message: "Stok dan harga modal mengikuti komponen." })));
+  if (!input.components && existing) return existing;
+  const parts = input.components ?? [];
+  if (parts.length < 2 || parts.length > 20) throw invalid([{ field: "components", code: "INVALID", message: "Pilih 2–20 produk satuan." }]);
+  const seen = new Set<string>();
+  parts.forEach((part, index) => {
+    const product = products.find((item) => item.id === part.productId);
+    if (!product?.active || product.outletId !== outletId || product.bundleParts || seen.has(part.productId)) {
+      throw invalid([{ field: `components.${index}.productId`, code: "INVALID", message: "Pilih produk satuan aktif yang berbeda dari outlet ini." }]);
+    }
+    if (!Number.isInteger(part.quantity) || part.quantity < 1 || part.quantity > 999) {
+      throw invalid([{ field: `components.${index}.quantity`, code: "INVALID", message: "Jumlah harus 1–999." }]);
+    }
+    seen.add(part.productId);
+  });
+  return parts.map((part) => ({ ...part }));
+}
+
 function publicProduct(p: MockProduct, outlet: OutletRef, detail = false): Product {
-  const { sold: _sold, stocks: _stocks, ...rest } = p;
+  const { sold: _sold, stocks: _stocks, bundleParts, ...rest } = p;
+  const components = bundleParts?.map((part) => {
+    const component = findProduct(part.productId);
+    const { name, sku, unit, sellPrice, costPrice, active, unlimitedStock } = component;
+    const stockCurrent = unlimitedStock ? 0 : Math.max(0, available(component, outlet.id));
+    return { ...part, name, sku, unit, sellPrice, costPrice: costPrice ?? null, active, unlimitedStock, stockCurrent };
+  }).sort((a, b) => a.name.localeCompare(b.name, "id"));
+  const unlimitedStock = components ? components.every((item) => item.unlimitedStock) : p.unlimitedStock;
+  const current = components
+    ? unlimitedStock ? 0 : Math.min(...components.filter((item) => !item.unlimitedStock)
+      .map((item) => Math.floor(item.stockCurrent / item.quantity)))
+    : stockAt(p, outlet.id);
   const result: Product = {
-    ...rest, images: [...(p.images ?? [])], stockCurrent: stockAt(p, outlet.id), stockOutletId: outlet.id,
+    ...rest, images: [...(p.images ?? [])], stockCurrent: current, stockOutletId: outlet.id, unlimitedStock,
+    ...(components ? {
+      components: detail ? components : null,
+      costPrice: components.some((item) => item.costPrice == null) ? null : components.reduce((sum, item) => sum + (item.costPrice ?? 0) * item.quantity, 0),
+    } : {}),
   };
   if (mockActor().role === "OWNER") {
-    result.stockTotal = stockAt(p, outlet.id);
+    result.stockTotal = current;
     if (detail) {
       const entry = getMockOutlet(outlet.id);
-      const stockCurrent = stockAt(p, outlet.id);
-      result.outletStocks = [{ outlet: { ...outletRef(entry), status: entry.status }, stockCurrent, low: isLow(p, stockCurrent) }];
+      result.outletStocks = [{ outlet: { ...outletRef(entry), status: entry.status }, stockCurrent: current, low: !components && isLow(p, current) }];
     }
   }
   return result;
@@ -767,7 +888,7 @@ export const mockOrders: OrderService = {
     return validateLines(items, checkoutOutlet(outletId).id);
   },
   async checkoutCash({ items, cashReceived, discount, orderNote, outletId }) {
-    const { base, lines } = prepareCheckout(items, discount, outletId);
+    const { base, tracked } = prepareCheckout(items, discount, outletId);
     if (!Number.isInteger(cashReceived) || cashReceived < base.netTotal) {
       throw invalid([{ field: "cashReceived", code: "TOO_SMALL", message: "Uang diterima kurang dari total." }]);
     }
@@ -776,15 +897,12 @@ export const mockOrders: OrderService = {
       note: orderNote?.trim() || null, completedAt: base.createdAt,
     };
     orderList.unshift(order);
-    for (const line of lines) {
-      const p = findProduct(line.productId);
-      p.sold = true;
-      moveStock(p, base.outlet, "SALE", -line.quantity, null, order.id);
-    }
+    for (const line of [...base.items, ...snapshotStock(base.items)]) findProduct(line.productId).sold = true;
+    for (const line of tracked) moveStock(findProduct(line.productId), base.outlet, "SALE", -line.quantity, line.note, order.id);
     return copy(order);
   },
   async checkoutQris({ items, discount, orderNote, outletId }) {
-    const { base } = prepareCheckout(items, discount, outletId);
+    const { base, tracked } = prepareCheckout(items, discount, outletId);
     if (base.netTotal < 1) throw conflict("QRIS_MIN_AMOUNT", "Total Rp0 hanya bisa dibayar tunai.");
     if (base.netTotal > MAX_QRIS) throw conflict("QRIS_MAX_AMOUNT", "Maksimal Rp10.000.000 per transaksi QRIS.");
     const payment = registerMockPosPayment(base.id, base.netTotal, base.outlet);
@@ -793,7 +911,7 @@ export const mockOrders: OrderService = {
       payment: { ...payment, status: "PENDING" },
     };
     orderList.unshift(order);
-    const tracked = items.filter((line) => !findProduct(line.productId).unlimitedStock).map((line) => ({ ...line }));
+    for (const line of [...base.items, ...snapshotStock(base.items)]) findProduct(line.productId).sold = true;
     reservations.set(order.id, { outletId: base.outlet.id, lines: tracked });
     return copy(order);
   },
@@ -847,7 +965,7 @@ export const mockOrders: OrderService = {
     order.refundedAt = nowIso();
     if (order.payment?.paymentId) recordMockPaymentRefund(order.payment.paymentId, order.refundedAt);
     order.refundReason = reason.trim();
-    for (const item of order.items) {
+    for (const item of snapshotStock(order.items)) {
       const p = products.find((entry) => entry.id === item.productId);
       if (p) moveStock(p, getMockOutlet(order.outlet?.id), "REFUND", item.quantity, reason.trim(), order.id);
     }
@@ -874,17 +992,43 @@ export const mockReports: ReportService = {
     const grossSales = sum(sold, (o) => o.grossTotal);
     const discount = sum(sold, (o) => o.discount ?? 0);
     const refundTotal = sum(refunded, (o) => o.netTotal);
-    const top = new Map<string, { productId: string; name: string; quantity: number; total: number }>();
+    const top = new Map<string, { productId: string; name: string; quantity: number; total: number; bundleQuantity: number }>();
+    const productBreakdown = new Map<string, ProductSalesBreakdown>();
+    const bundleSales = new Map<string, ProductSalesRow>();
     let profit = 0;
     let hasCost = false;
-    for (const item of sold.flatMap((o) => o.items)) {
-      const entry = top.get(item.productId) ?? { productId: item.productId, name: item.name, quantity: 0, total: 0 };
-      entry.quantity += item.quantity;
-      entry.total += item.total;
-      top.set(item.productId, entry);
-      if (item.costPrice != null) {
-        hasCost = true;
-        profit += (item.sellPrice - item.costPrice) * item.quantity;
+    for (const order of sold) {
+      for (const item of order.items) {
+        const rowKey = `${order.outlet?.id}:${item.productId}`;
+        if (item.components) {
+          const entry = bundleSales.get(rowKey) ?? { productId: item.productId, name: item.name, outlet: order.outlet, quantity: 0, total: 0 };
+          entry.quantity += item.quantity;
+          entry.total += item.total;
+          bundleSales.set(rowKey, entry);
+        }
+        for (const product of item.components ?? [item]) {
+          const { productId, name, quantity, total } = product;
+          const entry = top.get(productId) ?? { productId, name, quantity: 0, total: 0, bundleQuantity: 0 };
+          const key = `${order.outlet?.id}:${productId}`;
+          const row = productBreakdown.get(key) ?? { productId, name, outlet: order.outlet, quantity: 0, total: 0, singleQuantity: 0, bundleQuantity: 0, cost: 0 };
+          entry.quantity += quantity;
+          entry.total += total;
+          row.quantity += quantity;
+          row.total += total;
+          if (item.components) {
+            entry.bundleQuantity += quantity;
+            row.bundleQuantity += quantity;
+          } else row.singleQuantity += quantity;
+          top.set(productId, entry);
+          productBreakdown.set(key, row);
+          if (product.costPrice == null) row.cost = null;
+          else {
+            const cost = product.costPrice * quantity;
+            if (row.cost != null) row.cost += cost;
+            hasCost = true;
+            profit += total - cost;
+          }
+        }
       }
     }
     const external = mockSuccessPayments().filter((p) => p.source !== "POS" && (!outletId || p.outlet?.id === outletId) && inRange(p.completedAt ?? p.createdAt, dateFrom, dateTo));
@@ -902,6 +1046,8 @@ export const mockReports: ReportService = {
       qrisTotal: sum(sold.filter((o) => o.method === "QRIS"), (o) => o.netTotal) - sum(refunded.filter((o) => o.method === "QRIS"), (o) => o.netTotal),
       externalQrisTotal: external.reduce((total, p) => total + p.amount, 0),
       topProducts: [...top.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 5),
+      bundleSales: [...bundleSales.values()],
+      productBreakdown: [...productBreakdown.values()],
       // TODO(BE): konfirmasi apakah laba kotor dikurangi diskon dan refund.
       grossProfit: hasCost ? profit : null,
     };

@@ -2,13 +2,15 @@ import type { OutletRef } from "@/types";
 import { mockOrders } from "@/mocks/pos";
 import { withMerchantWrite, withSession } from "@/store/session-store";
 import { data, http, useMock } from "./http";
-import type { Page } from "./pos";
+import type { Status } from "./payments";
+import type { Page, ProductType } from "./pos";
 
 export type OrderStatus = "PENDING" | "PAID" | "EXPIRED" | "CANCELLED" | "REFUNDED";
 export type OrderMethod = "CASH" | "QRIS";
+export const itemNotesEnabled = useMock || process.env.EXPO_PUBLIC_POS_ITEM_NOTES_ENABLED === "true";
 export type CartLine = { productId: string; quantity: number; note?: string };
 export type Discount = { type: "NOMINAL" | "PERCENT"; value: number };
-export type OrderItem = {
+export type OrderItemComponent = {
   productId: string;
   name: string;
   sellPrice: number;
@@ -16,8 +18,11 @@ export type OrderItem = {
   quantity: number;
   unit?: string;
   total: number;
-  // TODO(BE): konfirmasi respons order mengembalikan `items[].note` (catatan produk dari checkout).
+};
+export type OrderItem = OrderItemComponent & {
   note?: string | null;
+  productType?: ProductType;
+  components?: OrderItemComponent[] | null;
 };
 export type Order = {
   id: string;
@@ -39,7 +44,7 @@ export type Order = {
   payment?: {
     referenceNo?: string | null;
     paymentId?: string | null;
-    status?: "PENDING" | "SUCCESS" | "EXPIRED" | "CANCELLED" | "NEEDS_REVIEW";
+    status?: Status;
     qrString?: string | null;
     validityPeriod?: string | null;
   };
@@ -53,6 +58,7 @@ export type CartValidation = {
   valid: boolean;
   lines: {
     productId?: string;
+    productType?: ProductType;
     name?: string;
     sellPrice?: number;
     requested?: number;
@@ -96,11 +102,15 @@ export type OrderService = {
 };
 
 const path = (id: string) => `/pos/orders/${encodeURIComponent(id)}`;
+const checkoutBody = <T extends Checkout>(body: T) => itemNotesEnabled ? body : {
+  ...body,
+  items: body.items.map(({ productId, quantity }) => ({ productId, quantity })),
+};
 
 const real: OrderService = {
   validate: (items, outletId) => withMerchantWrite((token) => data("/pos/cart/validate", { method: "POST", body: { items, outletId }, token })),
-  checkoutCash: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/cash", { method: "POST", body, token })),
-  checkoutQris: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/qris", { method: "POST", body, token })),
+  checkoutCash: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/cash", { method: "POST", body: checkoutBody(body), token })),
+  checkoutQris: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/qris", { method: "POST", body: checkoutBody(body), token })),
   list: ({ page, ...filters }) => {
     const query = new URLSearchParams({ page: String(page), size: String(ORDER_PAGE_SIZE) });
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);

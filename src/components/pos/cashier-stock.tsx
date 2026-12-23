@@ -5,7 +5,7 @@ import { FlatList, View } from "react-native";
 import { AppText, Button, EmptyState, ErrorView, FlatRow, LoadingView, PagedFooter, Screen, Segmented, TextField } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
-import { pos, type Product } from "@/services/pos";
+import { bundlesEnabled, pos, type Product } from "@/services/pos";
 import { colors } from "@/theme";
 import type { OutletRef } from "@/types";
 
@@ -44,7 +44,7 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
 
   // Stok kasir selalu diambil dari outlet sesi.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const load = useCallback((page: number) => pos.products({ page, search }), [search, version]);
+  const load = useCallback((page: number) => pos.products({ page, search, ...(bundlesEnabled ? { productType: "SINGLE" } : {}) }), [search, version]);
   const products = usePagedList(load, (item: Product) => item.id);
   const loadLow = useCallback(() => focused && tab === "low" ? pos.lowStock() : Promise.resolve(undefined), [focused, tab]);
   const low = usePaymentRequest(loadLow);
@@ -58,7 +58,7 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
       {tab === "products" ? (
         <>
           <TextField label="Cari produk" value={term} onChangeText={setTerm} placeholder="Nama atau SKU" autoCorrect={false} />
-          <FlatList data={products.items} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
+          <FlatList data={products.items.filter((item) => item.productType !== "BUNDLE")} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
             refreshing={false} onRefresh={products.refresh}
             renderItem={({ item }) => (
               <FlatRow title={item.name} subtitle={[
@@ -96,7 +96,9 @@ function CashierStockProduct({ id, outlet, onBack }: { id: string; outlet: Outle
 
   return (
     <Screen title="Stok produk" back={onBack}>
-      {error ? <ErrorView message={error} onRetry={retry} /> : !product ? <LoadingView /> : (
+      {error ? <ErrorView message={error} onRetry={retry} /> : !product ? <LoadingView /> : product.productType === "BUNDLE" ? (
+        <EmptyState title="Stok paket mengikuti komponen" subtitle="Pilih produk satuan untuk mencatat stok masuk." />
+      ) : (
         <>
           <View style={{ gap: 4 }}>
             <AppText variant="caption" color={colors.muted}>{outlet.name}</AppText>

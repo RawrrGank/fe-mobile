@@ -54,7 +54,7 @@ Status 15 Des 2026 (PRD v2.2): multi-outlet masuk cakupan. Backend mengerjakanny
 
 Status 21 Des 2026 (PRD v2.3): stok per outlet masuk cakupan. Backend mengerjakannya sebagai M10 backend (selesai di branch `feat/stock-per-outlet`, belum dirilis), dan implementasi mobile M11 sudah tersedia. Verifikasi end-to-end menunggu staging backend M10. Rincian layar dan kontrak ada di [handoff stok per outlet](stock-per-outlet-handoff.md).
 
-Status 22 Des 2026 (PRD v2.5): paket produk masuk cakupan. Backend mengerjakannya sebagai M12 backend (selesai dan teruji di branch `feat/bundle-produk`, belum di-merge maupun dirilis ke staging), dan mobile merencanakannya di M12. Rincian layar dan kontrak ada di [handoff paket produk](bundle-produk-handoff.md).
+Status integrasi M12: mobile sudah mendukung paket produk dan kontrak backend telah disatukan dengan perubahan multi-outlet dan CPM. Uji perangkat real memerlukan backend staging dengan migrasi M12. [Handoff paket produk](bundle-produk-handoff.md)
 
 ### M0 — Fondasi integrasi mobile `[Bersama]`
 
@@ -144,7 +144,7 @@ Status 22 Des 2026 (PRD v2.5): paket produk masuk cakupan. Backend mengerjakanny
 
 - **Tujuan** OWNER membuat dan mengelola paket produk, kasir menjualnya seperti produk biasa, dan laporan menampilkan penjualan paket tanpa titik buta (PRD v2.5).
 - **Komponen** Label dan filter jenis di daftar produk; form paket (jenis dipilih hanya saat tambah, pemilih komponen satuan aktif dari outlet yang sama dengan jumlahnya, minimal 2, HPP otomatis); detail paket dengan daftar komponen dan stok turunan tanpa aksi stok; kartu paket di grid mode Kasir; struk dan detail order berkelompok; bagian Penjualan Paket dan Rincian Produk di laporan; penanganan galat `PRODUCT_USED_IN_BUNDLE`, `PRODUCT_INACTIVE`, dan `CONFLICT` (PRD-02–04, PRD-06, PRD-12, POS-01, POS-02, POS-06, POS-08, BC-54–56). Rincian ada di [handoff paket produk](bundle-produk-handoff.md).
-- **Dependensi** Backend M12 (branch `feat/bundle-produk`, belum di-merge; perlu rebase ke backend `main` yang sudah memuat `outletIds`), katalog per outlet PRD v2.4 (sudah ada di mobile), M11 (stok per outlet), M5–M7 (katalog, checkout, laporan).
+- **Dependensi** Rilis backend dengan migrasi M12 sebelum mengaktifkan paket di mode real. Katalog per outlet, stok, checkout, dan laporan memakai integrasi M5–M11.
 - **Definisi selesai** Uji stok paket mengikuti stok komponen; jual paket memotong stok komponen di outlet order dan batal/refund mengembalikannya; paket + satuan yang melebihi stok ditolak dengan nama komponen; paket tidak bisa diberi stok masuk/koreksi; nonaktif/hapus komponen paket ditolak; struk menampilkan paket dengan rinciannya; order lama tidak berubah saat paket diubah. Mode mock memuat paket contoh dengan perilaku yang sama.
 
 ## 6. Pembagian tim dan pekerjaan paralel
@@ -153,4 +153,4 @@ Usulan pembagian domain menempatkan identitas dan onboarding pada track A, pemba
 
 ## 7. Urutan eksekusi
 
-Mulai dengan regresi M0. Lanjutkan M1, M2, dan M4 dengan fixture yang sesuai. Hubungkan M3 setelah tujuan navigasi M2 tersedia. Untuk POS, kerjakan M4 → M5 → M6 → M7. Kerjakan M8 setelah M3 dan saat dependensi backend serta keputusan PM tersedia. Kerjakan M9 setelah layar settlement M8 serta M1 (pendaftaran dan onboarding). Kerjakan M10 setelah M9 dan setelah kontrak multi-outlet backend tersedia; login kasir dengan kode outlet dirilis bersamaan dengan backend. Kerjakan M11 setelah M10 dan rilis bersamaan dengan backend M10, karena arti `stockCurrent` berubah. Kerjakan M12 setelah backend M12 di-merge dan tersedia di staging; kontraknya aditif sehingga build lama tetap jalan. Uji integrasi setiap milestone di staging saat dependensinya tersedia dan rekam gap di [catatan fase 2](phase-2-mobile-api.md).
+Mulai dengan regresi M0. Lanjutkan M1, M2, dan M4 dengan fixture yang sesuai. Hubungkan M3 setelah tujuan navigasi M2 tersedia. Untuk POS, kerjakan M4 → M5 → M6 → M7. Kerjakan M8 setelah M3 dan saat dependensi backend serta keputusan PM tersedia. Kerjakan M9 setelah layar settlement M8 serta M1 (pendaftaran dan onboarding). Kerjakan M10 setelah M9 dan setelah kontrak multi-outlet backend tersedia; login kasir dengan kode outlet dirilis bersamaan dengan backend. Kerjakan M11 setelah M10 dan rilis bersamaan dengan backend M10, karena arti `stockCurrent` berubah. Uji M12 di staging setelah backend dan migrasinya tersedia. Uji integrasi setiap milestone di staging saat dependensinya tersedia dan rekam gap di [catatan fase 2](phase-2-mobile-api.md).

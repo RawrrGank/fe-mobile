@@ -6,7 +6,8 @@ import { binary, data, http, useMock } from "./http";
 
 export const DEFAULT_QRIS_LIMITS = { min: 1, max: 10_000_000 };
 
-export type Status = "PENDING" | "SUCCESS" | "EXPIRED" | "CANCELLED" | "NEEDS_REVIEW";
+export type Status = "PENDING" | "SUCCESS" | "EXPIRED" | "CANCELLED" | "NEEDS_REVIEW" | "FAILED";
+export type QrMode = "MPM" | "CPM";
 export type Source = "STATIC_QRIS" | "TERIMA_PEMBAYARAN" | "POS";
 export const sourceLabel: Record<Source, string> = {
   STATIC_QRIS: "QRIS Statis",
@@ -19,6 +20,7 @@ export const statusLabel: Record<Status, string> = {
   EXPIRED: "Kedaluwarsa",
   CANCELLED: "Dibatalkan",
   NEEDS_REVIEW: "Dalam pemeriksaan",
+  FAILED: "Gagal",
 };
 
 export type PaymentDetail = {
@@ -28,6 +30,7 @@ export type PaymentDetail = {
   method: "QRIS" | "CASH";
   amount: number;
   status: Status;
+  qrMode?: QrMode;
   createdAt: string;
   completedAt?: string | null;
   settlementId?: string | null;
@@ -45,6 +48,7 @@ export type PaymentDetail = {
 };
 
 type StaticQr = { qrString: string; merchantName?: string; displayNameQris: string; nmid: string; outlet: OutletRef };
+export type CpmPaymentInput = { amount: number; qrContent: string; outletId?: string; requestId?: string };
 export type DynamicQr = {
   paymentId: string;
   outlet: OutletRef;
@@ -59,9 +63,10 @@ export const PAGE_SIZE = 20;
 type Page = { data: PaymentDetail[]; meta: { totalPages: number } };
 
 export type PaymentService = {
-  limits: () => Promise<{ min: number; max: number }>;
+  limits: () => Promise<{ min: number; max: number; cpmMax?: number }>;
   staticQr: (outletId?: string | null) => Promise<StaticQr>;
   create: (amount: number, note?: string, outletId?: string | null) => Promise<DynamicQr>;
+  createCpm: (input: CpmPaymentInput) => Promise<PaymentDetail>;
   cancel: (id: string) => Promise<PaymentDetail>;
   detail: (id: string) => Promise<PaymentDetail>;
   inquiry: (id: string) => Promise<{ status: Status }>;
@@ -74,6 +79,7 @@ const real: PaymentService = {
   limits: () => withSession((token) => data("/reference/nominal-limits", { token })),
   staticQr: (outletId) => withSession((token) => data(`/qris/static${outletQuery(outletId)}`, { token })),
   create: (amount, note, outletId) => withMerchantWrite((token) => data("/qris/dynamic", { method: "POST", body: { amount, note, outletId: outletId ?? undefined }, token })),
+  createCpm: (body) => withMerchantWrite((token) => data("/qris/cpm", { method: "POST", body, token })),
   cancel: (id) => withMerchantWrite((token) => data(`${paymentPath(id)}/cancel`, { method: "POST", token })),
   detail: (id) => withSession((token) => data(paymentPath(id), { token })),
   inquiry: (id) => withSession((token) => data(`${paymentPath(id)}/inquiry`, { method: "POST", token })),

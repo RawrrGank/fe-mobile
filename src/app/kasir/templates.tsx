@@ -5,6 +5,7 @@ import { Alert, Pressable, View } from "react-native";
 import { AppText, Button, Card, ErrorView, LoadingView, Notice, Screen, Segmented, TextField } from "@/components/ui";
 import { useNoteTemplates } from "@/hooks/use-note-templates";
 import { errorMessage } from "@/lib/errors";
+import { itemNotesEnabled } from "@/services/orders";
 import {
   NOTE_TEMPLATE_LIMIT,
   NOTE_TEMPLATE_MAX_LENGTH,
@@ -25,7 +26,7 @@ const hints: Record<NoteKind, { text: string; example: string }> = {
 /** Kelola template catatan kasir untuk satu outlet: tambah, lihat, ubah, hapus. */
 export default function NoteTemplates() {
   const params = useLocalSearchParams<{ outletId?: string; kind?: string }>();
-  const [kind, setKind] = useState<NoteKind>(params.kind === "ITEM" ? "ITEM" : "ORDER");
+  const [kind, setKind] = useState<NoteKind>(itemNotesEnabled && params.kind === "ITEM" ? "ITEM" : "ORDER");
 
   return (
     <Screen title="Template catatan" back>
@@ -35,11 +36,11 @@ export default function NoteTemplates() {
         <Notice tone="info">Pilih outlet di checkout terlebih dahulu.</Notice>
       ) : (
         <>
-          <Segmented
+          {itemNotesEnabled ? <Segmented
             value={kind}
             onChange={setKind}
             options={[{ value: "ORDER", label: noteKindLabel.ORDER }, { value: "ITEM", label: noteKindLabel.ITEM }]}
-          />
+          /> : null}
           <TemplateEditor key={kind} outletId={params.outletId} kind={kind} />
         </>
       )}
@@ -65,7 +66,7 @@ function TemplateEditor({ outletId, kind }: { outletId: string; kind: NoteKind }
         throw new Error("Template ini sudah ada.");
       }
       if (editing) {
-        const saved = await noteTemplates.update(editing.id, value);
+        const saved = await noteTemplates.update(editing.id, value, outletId);
         setItems((list) => list.map((item) => (item.id === saved.id ? saved : item)));
       } else {
         const created = await noteTemplates.create(outletId, kind, value);
@@ -87,7 +88,7 @@ function TemplateEditor({ outletId, kind }: { outletId: string; kind: NoteKind }
         style: "destructive",
         onPress: async () => {
           try {
-            await noteTemplates.remove(item.id);
+            await noteTemplates.remove(item.id, outletId);
             setItems((list) => list.filter((entry) => entry.id !== item.id));
             if (editing?.id === item.id) reset();
           } catch (failure) {

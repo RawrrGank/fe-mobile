@@ -80,7 +80,7 @@ describe("pos (mode mock)", () => {
       expect(result.targetOutletId).toBe("o2");
       expect(result.productsCopied).toBeGreaterThan(0);
       const copied = await pos.products({ page: 1, outletId: "o2", size: 100 });
-      expect(copied.data.length).toBe(result.productsCopied);
+      expect(copied.data.length).toBe(result.productsCopied + (result.bundlesCopied ?? 0));
       expect(copied.data.every((item) => item.active && item.stockCurrent === 0)).toBe(true);
     });
   });
@@ -143,7 +143,7 @@ describe("pos (mode mock)", () => {
     });
 
     it("produk yang sudah terjual tidak bisa dihapus (409 PRODUCT_HAS_SALES); produk baru bisa", async () => {
-      expect(await failure(pos.deleteProduct("p-1"))).toMatchObject({ status: 409, code: "PRODUCT_HAS_SALES" });
+      expect(await failure(pos.deleteProduct("p-2"))).toMatchObject({ status: 409, code: "PRODUCT_HAS_SALES" });
       const fresh = await newProduct();
       await pos.deleteProduct(fresh.id);
       expect(await failure(pos.product(fresh.id))).toMatchObject({ status: 404 });

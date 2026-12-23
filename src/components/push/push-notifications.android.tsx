@@ -13,10 +13,10 @@ import { isCashier, useSession, withSession } from "@/store/session-store";
 const CHANNEL = "merchant";
 const config = Constants.expoConfig?.extra;
 const path = config?.pushRegistrationPath;
-const registrationPath = typeof path === "string" && /^\/(?:[\w-]+\/)*[\w-]+$/.test(path) ? path : undefined;
+const registrationPath = typeof path === "string" && /^\/(?:[\w-]+\/)*[\w-]+$/.test(path) ? path : "/notifications/devices";
 
 export function PushNotifications() {
-  if (useMock || !config?.firebaseConfigured || !registrationPath
+  if (useMock || !config?.firebaseConfigured
     || Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return null;
   return <AndroidPush registrationPath={registrationPath} />;
 }
@@ -33,8 +33,10 @@ function AndroidPush({ registrationPath }: { registrationPath: string }) {
     Notifications.setNotificationHandler({
       handleNotification: async (notification) => {
         const { user: active } = useSession.getState();
+        const data = notification.request.content.data;
+        // Saat aplikasi terbuka, feed pembayaran mengikuti pengaturan banner dan suara pengguna.
         const show = !!active?.id && !isCashier(active)
-          && active.id === notification.request.content.data?.recipientUserId;
+          && active.id === data?.recipientUserId && data?.type !== "PAYMENT_RECEIVED";
         return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
       },
     });
@@ -49,6 +51,7 @@ function AndroidPush({ registrationPath }: { registrationPath: string }) {
     let requested: string | undefined;
     let registered: string | undefined;
     let mayAsk = true;
+    let cleared = false;
 
     async function sync() {
       if (running || cancelled) return;
@@ -66,7 +69,16 @@ function AndroidPush({ registrationPath }: { registrationPath: string }) {
           mayAsk = false;
           permission = await Notifications.requestPermissionsAsync();
         }
-        if (!permission.granted || cancelled) return;
+        if (cancelled) return;
+        if (!permission.granted) {
+          if (!cleared) {
+            await withSession((bearer) => http(registrationPath, { method: "DELETE", token: bearer }));
+            registered = undefined;
+            cleared = true;
+          }
+          return;
+        }
+        cleared = false;
         const token = pendingToken ?? (await Notifications.getDevicePushTokenAsync()).data;
         if (typeof token !== "string" || !token || token === registered || cancelled) return;
 

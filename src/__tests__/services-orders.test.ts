@@ -37,6 +37,32 @@ afterEach(() => {
   toOwner();
 });
 
+it("menjumlahkan stok komponen paket dan produk satuan serta memulihkan stok saat batal dan refund", async () => {
+  const coffee = await product(5);
+  const bread = await product(5, 15_000);
+  const bundle = await pos.createProduct({
+    categoryId: "cat-kopi", name: "Paket kopi dan roti uji", sellPrice: 30_000, unit: "paket",
+    productType: "BUNDLE", components: [line(coffee.id), line(bread.id, 2)],
+  });
+  expect(await stockOf(bundle.id)).toBe(2);
+  await expect(orders.checkoutCash({ items: [line(bundle.id, 2), line(bread.id, 2)], cashReceived: 100_000 }))
+    .rejects.toMatchObject({ code: "INSUFFICIENT_STOCK", message: expect.stringContaining(bread.name) });
+  const pending = await orders.checkoutQris({ items: [line(bundle.id, 1, "Di bungkus")] });
+  expect(await stockOf(bundle.id)).toBe(1);
+  expect((await orders.validate([line(bundle.id, 2)])).valid).toBe(false);
+  await orders.cancel(pending.id);
+  expect((await orders.validate([line(bundle.id, 2)])).valid).toBe(true);
+  const paid = await orders.checkoutCash({ items: [line(bundle.id, 1, "Di bungkus")], cashReceived: 30_000 });
+  const snapshot = paid.items[0];
+  expect(snapshot.note).toBe("Di bungkus");
+  expect(snapshot.components?.map(({ productId, quantity }) => [productId, quantity])).toEqual([[coffee.id, 1], [bread.id, 2]]);
+  expect(snapshot.components?.reduce((sum, part) => sum + part.total, 0)).toBe(30_000);
+  expect(await stockOf(bread.id)).toBe(3);
+  expect((await moves(bread.id))[0].note).toContain(bundle.name);
+  await orders.refund(paid.id, "Pesanan batal");
+  expect(await stockOf(bread.id)).toBe(5);
+});
+
 describe("konstanta dan label", () => {
   it("ukuran halaman, jendela refund, dan label status/metode", () => {
     expect(ORDER_PAGE_SIZE).toBe(20);

@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Icon, Stepper, TextField } from "@/components/ui";
 import { rupiah } from "@/lib/format";
-import { NOTE_MAX_LENGTH, noteTemplatesAvailable } from "@/services/note-templates";
+import { NOTE_MAX_LENGTH } from "@/services/note-templates";
+import { itemNotesEnabled } from "@/services/orders";
 import { useCart } from "@/store/cart-store";
 import { colors, fonts } from "@/theme";
 
@@ -19,7 +20,7 @@ export function CartLines({ noteOutletId }: { noteOutletId?: string }) {
   const remove = useCart((s) => s.remove);
   const setItemNote = useCart((s) => s.setItemNote);
   const [open, setOpen] = useState<string | null>(null);
-  const editable = !!noteOutletId && noteTemplatesAvailable;
+  const editable = !!noteOutletId && itemNotesEnabled;
 
   if (!items.length) {
     return <AppText variant="small" color={colors.muted} style={{ paddingVertical: 12 }}>Keranjang kosong. Pilih produk dari katalog.</AppText>;

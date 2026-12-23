@@ -43,15 +43,24 @@ Agar workflow jalan:
 
 `runtimeVersion` memakai policy `appVersion`, jadi update OTA hanya diterima APK dengan `version` yang sama. Kalau `version` dinaikkan, penguji harus install APK baru.
 
-Runtime `0.1.9` menyelaraskan dependensi Expo SDK 58, termasuk React Native dan Worklets. Buat APK preview dengan `bash scripts/eas-build.sh` dan minta penguji memasang APK baru untuk menerima OTA runtime `0.1.9`.
+Runtime `0.1.10` menambahkan Expo Camera untuk QRIS CPM dan Expo Crypto untuk ID percobaan. Buat APK baru dengan `bash scripts/eas-build.sh` untuk demo atau `bash scripts/eas-build.sh staging` untuk API real. Penguji perlu memasang APK runtime `0.1.10` agar kamera dan OTA runtime ini tersedia.
 
 ## Catatan
 
 - Update tidak otomatis saat `git push` kecuali GitHub Actions di atas aktif; tanpa itu jalankan `eas update` manual.
 - Update diunduh saat app dibuka dan biasanya aktif di pembukaan berikutnya.
-- `.env` ada di `.gitignore`. Nilai env untuk build disetel di `eas.json` (profile `preview`) dan di workflow. Saat backend siap, ubah `EXPO_PUBLIC_USE_MOCK` dan tambahkan `EXPO_PUBLIC_API_BASE_URL`.
+- `.env` diabaikan Git dan dipakai untuk pengujian lokal. Profile EAS `preview` memakai mock, sedangkan `staging` memakai API real di channel terpisah.
 - iOS butuh Apple Developer account/TestFlight; panduan ini hanya untuk Android.
 - Alternatif cepat tanpa build: `npx expo start --tunnel` (laptop harus tetap menyala) atau EAS Update dibuka lewat Expo Go (hanya jika tanpa native module custom).
+
+## Uji mode real di staging
+
+1. Pada backend staging, terapkan migrasi paket produk, catatan item checkout, dan perangkat push. Jalankan backend dengan penyedia QRIS CPM sandbox untuk transaksi sintetis.
+2. Untuk template dan push, aktifkan Firestore dan Firebase Authentication. Konfigurasikan Firebase Admin di backend dengan `FIREBASE_ADMIN_ENABLED=true` dan Application Default Credentials. Publikasikan aturan dari `firestore.rules` lewat `firebase deploy --only firestore:rules --project <project-staging>`. Gunakan project Firebase yang sama untuk Web SDK, Firebase Admin, dan konfigurasi native Android.
+3. Set `EXPO_PUBLIC_API_BASE_URL` dengan URL HTTPS yang berakhiran `/api/v1` di environment EAS `preview` untuk profile staging. Tambahkan `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, dan `EXPO_PUBLIC_FIREBASE_APP_ID` untuk template. Untuk push, set file `GOOGLE_SERVICES_JSON`. Profile `staging` mengaktifkan fitur paket dan catatan produk.
+4. Buat dan pasang APK dengan `bash scripts/eas-build.sh staging`. Uji login dan pull-to-refresh Beranda, buka mutasi dan laporan, pilih lokasi dengan izin GPS diberikan dan ditolak, lalu logout dan verifikasi tombol Back kembali ke layar publik.
+5. Dengan akun sintetis, uji tunai/QRIS dengan catatan produk, pembuatan dan refund paket, settlement Hari ini/Kemarin, dan CPM SUCCESS/FAILED/PENDING termasuk membuka ulang setelah koneksi putus.
+6. Uji CRUD template dari dua perangkat di outlet yang sama dan pastikan outlet lain tidak dapat membacanya. Untuk push, uji ketuk dari foreground, background, dan cold start, lalu verifikasi logout serta pergantian akun.
 
 ## M8 dan push Android
 
@@ -59,7 +68,7 @@ APK dengan runtime `0.1.2` menambahkan Expo Notifications dan Expo Speech. Jalan
 
 Push Android memerlukan Firebase dengan package name yang sama seperti `android.package` di `app.json`. Pasang `google-services.json` sebagai file environment EAS bernama `GOOGLE_SERVICES_JSON` pada build preview. Untuk build lokal, variabel tersebut berisi path ke file. Simpan file Firebase dan kredensial pengirim di luar repo. Untuk OTA yang menargetkan APK yang sudah memuat konfigurasi Firebase, set `EXPO_PUBLIC_ANDROID_PUSH_ENABLED=true` pada environment OTA preview. Gunakan mode real dan URL staging untuk pengujian push. Profile build preview saat ini membundel mode demo secara default.
 
-Kontrak registrasi perangkat belum ada di OpenAPI. Setelah disepakati, isi `EXPO_PUBLIC_PUSH_REGISTRATION_PATH` dengan path relatif terhadap URL API. Implementasi saat ini mengusulkan POST terautentikasi dengan body JSON `{ "token": "<FCM device token>", "platform": "ANDROID" }`. Backend perlu mengaitkan token secara idempoten dengan akun penerima dan berhenti mengirim ke token akun yang sudah keluar, berganti akun, atau dicabut. Konfirmasi perilaku tersebut sebelum mengaktifkan push di lingkungan bersama.
+Backend memakai `POST /notifications/devices` untuk registrasi dan rotasi token dengan body JSON `{ "token": "<FCM device token>", "platform": "ANDROID" }`. `DELETE /notifications/devices` menghapus registrasi sesi aktif. Pengiriman memilih sesi yang masih aktif. Isi `EXPO_PUBLIC_PUSH_REGISTRATION_PATH` jika gateway memakai path lain.
 
 Untuk menerima dan mengetuk push, pengirim mengirim notifikasi FCM dengan channel Android `merchant` dan data berikut sesuai tipe notifikasi:
 
@@ -70,7 +79,7 @@ Untuk menerima dan mengetuk push, pengirim mengirim notifikasi FCM dengan channe
 | `notificationId` | ID notifikasi backend untuk penandaan dibaca, opsional |
 | `link` | Misalnya `/payments/{id}` atau `/pos/products/{id}`, opsional |
 
-Uji izin di perangkat Android dengan APK preview. Ketuk push saat aplikasi terbuka, di latar belakang, dan tertutup. Saat mulai dari kondisi tertutup, tujuan terbuka setelah sesi OWNER penerima pulih atau setelah OWNER penerima masuk lagi. Ulangi dengan akun lain dan pastikan tujuan tidak terbuka. Periksa juga pengiriman saat logout, rotasi token, izin ditolak, dan pemulihan koneksi. Pratinjau suara memakai mode mock, termasuk filter outlet dan pembacaan nominal saat pembayaran disimulasikan.
+Uji izin di perangkat Android dengan APK staging. Ketuk push saat aplikasi terbuka, di latar belakang, dan tertutup. Saat mulai dari kondisi tertutup, tujuan terbuka setelah sesi OWNER penerima pulih atau setelah OWNER penerima masuk lagi. Ulangi dengan akun lain dan pastikan tujuan tidak terbuka. Periksa juga pengiriman saat logout, rotasi token, izin ditolak, dan pemulihan koneksi. Pratinjau suara memakai mode mock, termasuk filter outlet dan pembacaan nominal saat pembayaran disimulasikan.
 
 Runtime `0.1.3` menambahkan Expo DocumentPicker untuk memilih PDF KYC dan KYB. Buat APK preview dengan `bash scripts/eas-build.sh` dan instal APK tersebut di perangkat penguji untuk menerima OTA runtime ini.
 
@@ -80,7 +89,7 @@ Runtime `0.1.5` menambahkan `react-native-webview` untuk memilih titik lokasi us
 
 ## Runtime 0.1.8 dan pemulihan sesi
 
-Runtime `0.1.8` menambahkan Expo SecureStore. Buat APK preview dengan `bash scripts/eas-build.sh` dan minta penguji memasang APK baru. Pengujian pemulihan sesi memerlukan mode real. Ubah `EXPO_PUBLIC_USE_MOCK` menjadi `false` di profile `preview` dan set `EXPO_PUBLIC_API_BASE_URL` ke backend pengujian di environment EAS `preview`. Gunakan konfigurasi mode real dan backend yang sama saat menerbitkan OTA untuk pengujian ini.
+Runtime `0.1.8` menambahkan Expo SecureStore. Buat APK preview dengan `bash scripts/eas-build.sh` dan minta penguji memasang APK baru. Pengujian pemulihan sesi memerlukan mode real. Gunakan profile `staging` dan set `EXPO_PUBLIC_API_BASE_URL` ke backend pengujian di environment EAS `preview`.
 
 - Masuk sebagai OWNER atau CASHIER, paksa hentikan aplikasi dari pengaturan Android, lalu buka lagi. Selama backend menerima refresh token, akun kembali ke layar sesuai perannya.
 - Coba buka saat offline, aktifkan koneksi, lalu ketuk **Coba lagi**. Uji juga ketuk **Keluar**, pencabutan sesi dari backend, dan login CASHIER di perangkat kedua. Sesi yang dicabut harus kembali ke layar masuk.

@@ -75,10 +75,10 @@ describe("note-templates (mode real, Firestore)", () => {
   it("update mengubah text + updatedAt; remove menghapus dokumen", async () => {
     const { noteTemplates } = load(false);
     jest.spyOn(Date, "now").mockReturnValue(99);
-    await expect(noteTemplates.update("t1", "Baru")).resolves.toEqual({ id: "t1", text: "Baru" });
+    await expect(noteTemplates.update("t1", "Baru", "o1")).resolves.toEqual({ id: "t1", text: "Baru" });
     expect(mockFs.doc).toHaveBeenCalledWith(db, "noteTemplates", "t1");
     expect(mockFs.updateDoc).toHaveBeenCalledWith(expect.anything(), { text: "Baru", updatedAt: 99 });
-    await expect(noteTemplates.remove("t1")).resolves.toBeUndefined();
+    await expect(noteTemplates.remove("t1", "o1")).resolves.toBeUndefined();
     expect(mockFs.deleteDoc).toHaveBeenCalledTimes(1);
     jest.restoreAllMocks();
   });

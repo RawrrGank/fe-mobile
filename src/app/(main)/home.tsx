@@ -192,6 +192,8 @@ export default function Home() {
                     subtitle={suspended ? "Tidak tersedia saat akun ditangguhkan" : "Ketik nominal · QR berlaku 15 menit"}
                     chevron disabled={suspended}
                     onPress={() => router.push({ pathname: "/qris", params: { mode: "amount" } })} testID="row-terima-pembayaran" />
+                  <FlatRow icon="qr" title="Pindai QR pelanggan" chevron disabled={suspended}
+                    onPress={() => router.push("/qris-cpm")} />
                   <PendingQrRow outletId={outletId} />
                   <FlatRow icon="clock" title={upcoming ? `Settlement berikutnya · ${nextLabel}` : "Settlement berikutnya"}
                     subtitle={upcoming ? (upcoming.pendingNet > 0 ? (hide ? "Rp••••••" : `± ${rupiah(upcoming.pendingNet)}`) : "Tidak ada dana yang menunggu") : upcomingError ? "Belum bisa dimuat" : "Memuat jadwal…"}

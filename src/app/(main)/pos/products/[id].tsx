@@ -55,7 +55,7 @@ export default function ProductDetail() {
   }, [reload]));
 
   useEffect(() => {
-    if (stockAction !== "in" || autoOpened.current || !product || product.unlimitedStock || loadedOutlet !== outletId) return;
+    if (stockAction !== "in" || autoOpened.current || !product || product.unlimitedStock || product.productType === "BUNDLE" || loadedOutlet !== outletId) return;
     const timer = setTimeout(() => {
       autoOpened.current = true;
       setSheet("IN");
@@ -87,6 +87,7 @@ export default function ProductDetail() {
   const ownerOutletId = product.outletId ?? product.stockOutletId ?? outletId;
   const outletName = outlets?.find((item) => item.id === ownerOutletId)?.name;
   const stock = product.stockCurrent ?? 0;
+  const bundle = product.productType === "BUNDLE";
   const images = product.images ?? [];
 
   const toggleActive = () =>
@@ -138,6 +139,7 @@ export default function ProductDetail() {
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
           <Badge label={product.active ? "Aktif" : "Nonaktif"} tone={product.active ? "ok" : "mut"} />
+          {bundle ? <Badge label="Paket" tone="mut" /> : null}
           <StockBadge product={product} />
         </View>
         <AppText variant="h1">{product.name}</AppText>
@@ -150,20 +152,20 @@ export default function ProductDetail() {
         <InfoRow label="Kategori" value={category?.name ?? "—"} />
         <InfoRow label="SKU" value={product.sku ?? "—"} />
         <InfoRow label="Satuan" value={product.unit ?? "—"} />
-        <InfoRow label="Harga modal" value={product.costPrice == null ? "—" : rupiah(product.costPrice)} />
-        <InfoRow label="Batas stok menipis" value={product.minStockThreshold == null ? "—" : String(product.minStockThreshold)} last />
+        <InfoRow label="Harga modal" value={product.costPrice == null ? "—" : rupiah(product.costPrice)} last={bundle} />
+        {!bundle ? <InfoRow label="Batas stok menipis" value={product.minStockThreshold == null ? "—" : String(product.minStockThreshold)} last /> : null}
       </Card>
 
       <ProductPhotos images={images} disabled={busy} onAdd={() => void addPhoto()} onRemove={(imageId) => void removePhoto(imageId)} />
 
       <View style={styles.stockCard}>
         <View style={{ flex: 1 }}>
-          <AppText variant="caption" color={colors.muted}>Stok saat ini</AppText>
+          <AppText variant="caption" color={colors.muted}>{bundle ? "Stok dari komponen" : "Stok saat ini"}</AppText>
           <AppText style={{ fontFamily: fonts.extrabold, fontSize: 24 }}>
             {product.unlimitedStock ? "Tanpa stok" : `${stock} ${product.unit ?? ""}`}
           </AppText>
         </View>
-        {!product.unlimitedStock ? (
+        {!product.unlimitedStock && !bundle ? (
           <View style={{ gap: 6 }}>
             <Button title="Stok masuk" size="sm" icon="plus" disabled={busy} onPress={() => setSheet("IN")} testID="btn-stock-in" />
             <Button title="Koreksi" size="sm" variant="outline" icon="edit" disabled={busy} onPress={() => setSheet("ADJUSTMENT")} testID="btn-stock-adjust" />
@@ -171,18 +173,27 @@ export default function ProductDetail() {
         ) : null}
       </View>
 
-      <View style={{ gap: 8 }}>
+      {bundle ? (
+        <Card>
+          <AppText variant="h2">Isi paket</AppText>
+          {product.components?.map((item, index) => (
+            <InfoRow key={item.productId} label={`${item.quantity} × ${item.name}`}
+              value={`${rupiah(item.sellPrice)} · ${item.unlimitedStock ? "Tanpa stok" : `Stok ${item.stockCurrent}`}${item.active ? "" : " · Nonaktif"}`}
+              last={index + 1 === product.components?.length} />
+          ))}
+        </Card>
+      ) : <View style={{ gap: 8 }}>
         <AppText variant="h2">Riwayat stok</AppText>
         <StockHistory productId={id} version={historyVersion}
           onOpenOrder={(orderId) => router.push({ pathname: "/kasir/order/[id]", params: { id: orderId } })} />
-      </View>
+      </View>}
 
       <Button title={product.active ? "Nonaktifkan produk" : "Aktifkan produk"} variant="outline" loading={busy} onPress={() => void toggleActive()}
         testID="btn-product-toggle" />
       <AppText variant="caption" color={colors.muted} center>Produk nonaktif tidak muncul di mode Kasir, tetapi tetap ada di riwayat transaksi.</AppText>
       <Button title="Hapus produk" variant="danger" disabled={busy} onPress={remove} />
 
-      {sheet ? (
+      {sheet && !bundle ? (
         <StockChangeSheet product={product} outletName={outletName} type={sheet}
           onClose={() => setSheet(null)}
           onSaved={(saved) => {

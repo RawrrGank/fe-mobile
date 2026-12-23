@@ -12,8 +12,8 @@ export type NoteTemplate = { id: string; text: string };
 export type NoteTemplateService = {
   list: (outletId: string, kind: NoteKind) => Promise<NoteTemplate[]>;
   create: (outletId: string, kind: NoteKind, text: string) => Promise<NoteTemplate>;
-  update: (id: string, text: string) => Promise<NoteTemplate>;
-  remove: (id: string) => Promise<void>;
+  update: (id: string, text: string, outletId?: string) => Promise<NoteTemplate>;
+  remove: (id: string, outletId?: string) => Promise<void>;
 };
 
 /** Batas catatan di checkout (bill dan produk). Template dibatasi separuhnya agar bisa digabung. */
@@ -35,33 +35,68 @@ export function cleanNoteTemplate(text: string) {
   return value;
 }
 
-const firestore = () => Promise.all([getDb(), import("firebase/firestore")]);
+const firestore = (outletId?: string) => {
+  if (!outletId) throw new Error("Pilih outlet untuk mengelola template.");
+  return Promise.all([getDb(outletId), import("firebase/firestore")]);
+};
+const templatesQuery = (db: import("firebase/firestore").Firestore, fs: typeof import("firebase/firestore"), outletId: string, kind: NoteKind) =>
+  fs.query(fs.collection(db, COLLECTION), fs.where("outletId", "==", outletId), fs.where("kind", "==", kind));
+
+function mapTemplates(snapshot: import("firebase/firestore").QuerySnapshot) {
+  return snapshot.docs
+    .map((entry) => ({ id: entry.id, text: String(entry.data().text ?? ""), createdAt: Number(entry.data().createdAt ?? 0) }))
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map(({ id, text }) => ({ id, text }));
+}
+
+export function watchNoteTemplates(outletId: string, kind: NoteKind, onItems: (items: NoteTemplate[]) => void, onError: (error: unknown) => void) {
+  let disposed = false;
+  let unsubscribe: (() => void) | undefined;
+  let renew: ReturnType<typeof setTimeout> | undefined;
+  const subscribe = async () => {
+    try {
+      if (useMock) {
+        const items = await mockNoteTemplates.list(outletId, kind);
+        if (!disposed) onItems(items);
+        return;
+      }
+      const [db, fs] = await firestore(outletId);
+      if (disposed) return;
+      unsubscribe?.();
+      unsubscribe = fs.onSnapshot(templatesQuery(db, fs, outletId, kind), (snapshot) => {
+        if (!disposed) onItems(mapTemplates(snapshot));
+      }, (error) => { if (!disposed) onError(error); });
+      renew = setTimeout(() => void subscribe(), 4 * 60_000);
+    } catch (error) {
+      if (!disposed) onError(error);
+    }
+  };
+  void subscribe();
+  return () => {
+    disposed = true;
+    clearTimeout(renew);
+    unsubscribe?.();
+  };
+}
 
 const real: NoteTemplateService = {
   list: async (outletId, kind) => {
-    const [db, fs] = await firestore();
-    const snapshot = await fs.getDocs(
-      fs.query(fs.collection(db, COLLECTION), fs.where("outletId", "==", outletId), fs.where("kind", "==", kind)),
-    );
-    // Diurutkan di klien agar tidak butuh indeks komposit.
-    return snapshot.docs
-      .map((entry) => ({ id: entry.id, text: String(entry.data().text ?? ""), createdAt: Number(entry.data().createdAt ?? 0) }))
-      .sort((a, b) => a.createdAt - b.createdAt)
-      .map(({ id, text }) => ({ id, text }));
+    const [db, fs] = await firestore(outletId);
+    return mapTemplates(await fs.getDocs(templatesQuery(db, fs, outletId, kind)));
   },
   create: async (outletId, kind, text) => {
-    const [db, fs] = await firestore();
+    const [db, fs] = await firestore(outletId);
     const now = Date.now();
     const ref = await fs.addDoc(fs.collection(db, COLLECTION), { outletId, kind, text, createdAt: now, updatedAt: now });
     return { id: ref.id, text };
   },
-  update: async (id, text) => {
-    const [db, fs] = await firestore();
+  update: async (id, text, outletId) => {
+    const [db, fs] = await firestore(outletId);
     await fs.updateDoc(fs.doc(db, COLLECTION, id), { text, updatedAt: Date.now() });
     return { id, text };
   },
-  remove: async (id) => {
-    const [db, fs] = await firestore();
+  remove: async (id, outletId) => {
+    const [db, fs] = await firestore(outletId);
     await fs.deleteDoc(fs.doc(db, COLLECTION, id));
   },
 };

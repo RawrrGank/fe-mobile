@@ -159,11 +159,31 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
           <AppText style={{ fontFamily: fonts.extrabold, width: 18, fontSize: 14 }} color={colors.muted}>{index + 1}</AppText>
           <AppText style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14 }} numberOfLines={1}>
             {item.name}
-            <AppText style={{ fontFamily: fonts.medium, fontSize: 14 }} color={colors.muted}>{` · ${item.quantity ?? 0} terjual`}</AppText>
+            <AppText style={{ fontFamily: fonts.medium, fontSize: 14 }} color={colors.muted}>
+              {` · ${item.quantity ?? 0} terjual${item.bundleQuantity ? ` · ${item.bundleQuantity} via paket` : ""}`}
+            </AppText>
           </AppText>
           <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(item.total)}</AppText>
         </View>
       )) : <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Belum ada produk terjual.</AppText>}
+      {sales.bundleSales?.length ? (
+        <View style={{ marginTop: 16 }}>
+          <AppText style={styles.sectionTitle}>Penjualan paket</AppText>
+          {sales.bundleSales.map((row) => (
+            <ReportRow key={`${row.productId}:${row.outlet?.id}`} title={row.name} value={money(row.total)}
+              meta={[row.outlet?.name, `${row.quantity} paket`].filter(Boolean).join(" · ")} />
+          ))}
+        </View>
+      ) : null}
+      {sales.productBreakdown?.length ? (
+        <View style={{ marginTop: 16 }}>
+          <AppText style={styles.sectionTitle}>Rincian produk</AppText>
+          {sales.productBreakdown.map((row) => (
+            <ReportRow key={`${row.productId}:${row.outlet?.id}`} title={row.name} value={money(row.total)}
+              meta={[row.outlet?.name, `${row.singleQuantity} satuan · ${row.bundleQuantity} via paket`].filter(Boolean).join(" · ")} />
+          ))}
+        </View>
+      ) : null}
     </>
   );
 
@@ -205,6 +225,18 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
     <View style={[styles.line, strong && styles.lineStrong]}>
       <AppText style={{ fontSize: strong ? 15 : 14, fontFamily: strong ? fonts.extrabold : fonts.regular }}>{label}</AppText>
       <AppText style={{ fontSize: strong ? 15 : 14, fontFamily: strong ? fonts.extrabold : fonts.semibold }}>{value}</AppText>
+    </View>
+  );
+}
+
+function ReportRow({ title, value, meta }: { title: string; value: string; meta: string }) {
+  return (
+    <View style={styles.topRow}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText variant="bodyStrong">{title}</AppText>
+        <AppText variant="caption" color={colors.muted}>{meta}</AppText>
+      </View>
+      <AppText variant="bodyStrong">{value}</AppText>
     </View>
   );
 }

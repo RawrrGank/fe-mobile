@@ -4,13 +4,14 @@ import { Alert, View } from "react-native";
 
 import { OutletSelect } from "@/components/outlets";
 import { pickProductPhoto, ProductOutletSheet, ProductPhotos } from "@/components/pos";
+import { BundleComponentsForm } from "@/components/pos/bundle-components-form";
 import { AppText, Button, Checkbox, ErrorView, LoadingView, Notice, Screen, SelectField, TextField } from "@/components/ui";
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { useOutlets } from "@/hooks/use-outlets";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
-import { pos, type Product, type ProductImage, type ProductInput } from "@/services/pos";
+import { bundlesEnabled, pos, type BundleComponent, type BundleComponentInput, type Product, type ProductImage, type ProductInput, type ProductType } from "@/services/pos";
 import { MAX_PRODUCT_IMAGES } from "@/services/upload";
 import { useOutletStore } from "@/store/outlet-store";
 import { colors } from "@/theme";
@@ -27,11 +28,13 @@ type Form = {
   unlimitedStock: boolean;
   initialStock: string;
   minStockThreshold: string;
+  productType: ProductType;
+  components: BundleComponentInput[];
 };
 
 const empty: Form = {
   name: "", categoryId: "", sku: "", sellPrice: "", costPrice: "", unit: "pcs", description: "",
-  unlimitedStock: false, initialStock: "", minStockThreshold: "",
+  unlimitedStock: false, initialStock: "", minStockThreshold: "", productType: "SINGLE", components: [],
 };
 
 const fromProduct = (p: Product): Form => ({
@@ -45,6 +48,8 @@ const fromProduct = (p: Product): Form => ({
   unlimitedStock: p.unlimitedStock,
   initialStock: "",
   minStockThreshold: p.minStockThreshold == null ? "" : String(p.minStockThreshold),
+  productType: p.productType ?? "SINGLE",
+  components: p.components?.map(({ productId, quantity }) => ({ productId, quantity })) ?? [],
 });
 
 const optionalNumber = (value: string) => (value === "" ? undefined : Number(value));
@@ -55,6 +60,8 @@ export default function ProductForm() {
   const selectedOutlet = useOutletStore((state) => state.selectedOutletId);
   const editing = !!id;
   const [form, setForm] = useState<Form>(empty);
+  const [initialComponents, setInitialComponents] = useState<BundleComponent[]>([]);
+  const bundle = form.productType === "BUNDLE";
   const [loadError, setLoadError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -96,6 +103,7 @@ export default function ProductForm() {
       const loaded = fromProduct(product);
       setLoadError("");
       setForm(loaded);
+      setInitialComponents(product.components ?? []);
       setBaseline(JSON.stringify(loaded));
       setSavedImages(product.images ?? []);
       setProductOutlet(product.outletId ?? product.stockOutletId ?? preferred);
@@ -147,6 +155,9 @@ export default function ProductForm() {
     if (!photoOnly && !categories?.some((item) => item.id === categoryId)) e.categoryId = "Pilih kategori";
     if (!(Number(form.sellPrice) >= 1)) e.sellPrice = "Harga jual minimal Rp1";
     if (!form.unit.trim()) e.unit = "Isi satuan, mis. pcs atau gelas";
+    if (bundle && (form.components.length < 2 || form.components.some(({ quantity }) => quantity < 1))) {
+      e.components = "Pilih minimal 2 produk dengan jumlah per paket antara 1 dan 999.";
+    }
     setErrors(e);
     if (Object.values(e).some(Boolean)) return;
 
@@ -156,11 +167,13 @@ export default function ProductForm() {
       categoryId,
       sku: form.sku.trim() || undefined,
       sellPrice: Number(form.sellPrice),
-      costPrice: optionalNumber(form.costPrice),
       unit: form.unit.trim(),
       description: form.description.trim() || undefined,
-      unlimitedStock: form.unlimitedStock,
-      minStockThreshold: form.unlimitedStock ? undefined : optionalNumber(form.minStockThreshold),
+      ...(bundle ? { components: form.components } : {
+        costPrice: optionalNumber(form.costPrice),
+        unlimitedStock: form.unlimitedStock,
+        minStockThreshold: form.unlimitedStock ? undefined : optionalNumber(form.minStockThreshold),
+      }),
     };
     locked.current = true;
     setBusy(true);
@@ -168,10 +181,10 @@ export default function ProductForm() {
     try {
       const saved = photoOnly ? createdProduct : productId ? await pos.updateProduct(productId, input) : await pos.createProduct({
         ...input,
-        ...(additionalOutletIds.length
+        ...(bundle ? { productType: "BUNDLE", outletId: catalogueOutletId } : additionalOutletIds.length
           ? { outletIds: [catalogueOutletId, ...additionalOutletIds] }
           : { outletId: catalogueOutletId }),
-        initialStock: form.unlimitedStock ? undefined : optionalNumber(form.initialStock) ?? 0,
+        ...(bundle || form.unlimitedStock ? {} : { initialStock: optionalNumber(form.initialStock) ?? 0 }),
       });
       const savedOutlet = saved.outletId ?? saved.stockOutletId ?? catalogueOutletId;
       if (!productId) {
@@ -255,9 +268,18 @@ export default function ProductForm() {
           setInitialOutlet(value);
           setAdditionalOutletIds((ids) => ids.filter((id) => id !== value));
           set("categoryId", "");
+          set("components", []);
         }} label="Outlet katalog" error={outletError} retry={retryOutlets} disabled={busy || pickingPhoto} />
       ) : null}
-      {needsOutlet && newOutlet && additionalOutlets.length ? (
+      {needsOutlet && bundlesEnabled ? (
+        <SelectField label="Jenis produk" value={form.productType}
+          options={[{ value: "SINGLE", label: "Satuan" }, { value: "BUNDLE", label: "Paket" }]}
+          disabled={busy} onChange={(type) => {
+            set("productType", type === "BUNDLE" ? "BUNDLE" : "SINGLE");
+            setAdditionalOutletIds([]);
+          }} />
+      ) : null}
+      {needsOutlet && !bundle && newOutlet && additionalOutlets.length ? (
         <>
           <Button title={additionalOutletIds.length ? `Outlet tambahan (${additionalOutletIds.length})` : "Tambah outlet tujuan"}
             variant="outline" disabled={busy || pickingPhoto} onPress={() => setChoosingOutlets(true)} />
@@ -283,9 +305,16 @@ export default function ProductForm() {
       <TextField label="Harga jual" value={form.sellPrice} disabled={photoOnly || busy} onChangeText={(v) => set("sellPrice", onlyDigits(v).slice(0, 9))}
         error={errors.sellPrice || undefined} keyboardType="number-pad" prefix={<AppText color={colors.muted}>Rp</AppText>}
         hint={form.sellPrice ? rupiah(Number(form.sellPrice)) : undefined} />
-      <TextField label="Harga modal (opsional)" value={form.costPrice} disabled={photoOnly || busy} onChangeText={(v) => set("costPrice", onlyDigits(v).slice(0, 9))}
+      {!bundle ? <TextField label="Harga modal (opsional)" value={form.costPrice} disabled={photoOnly || busy} onChangeText={(v) => set("costPrice", onlyDigits(v).slice(0, 9))}
         error={errors.costPrice || undefined} keyboardType="number-pad" prefix={<AppText color={colors.muted}>Rp</AppText>}
-        hint="Dipakai untuk estimasi laba kotor." />
+        hint="Dipakai untuk estimasi laba kotor." /> : null}
+      {bundle && catalogueOutletId ? (
+        <BundleComponentsForm key={catalogueOutletId} outletId={catalogueOutletId} initial={initialComponents}
+          value={form.components} errors={errors} disabled={busy} onChange={(value) => {
+            set("components", value);
+            setErrors((previous) => Object.fromEntries(Object.entries(previous).filter(([field]) => !field.startsWith("components."))));
+          }} />
+      ) : null}
       <View style={{ flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}>
           <TextField label="Satuan" value={form.unit} disabled={photoOnly || busy} onChangeText={(v) => set("unit", v)} error={errors.unit || undefined} maxLength={20} />
@@ -304,10 +333,12 @@ export default function ProductForm() {
       <ProductPhotos images={visiblePhotos} disabled={busy || pickingPhoto} onAdd={() => void addPhoto()} onRemove={removePhoto} />
       {photoError ? <Notice tone="err">{photoError}</Notice> : null}
 
-      <AppText variant="h2">Stok</AppText>
-      <Checkbox checked={form.unlimitedStock} disabled={photoOnly || busy} onChange={(v) => set("unlimitedStock", v)}
-        label="Tanpa stok (produk jasa atau tak terbatas)" />
-      {!form.unlimitedStock ? (
+      {!bundle ? <>
+        <AppText variant="h2">Stok</AppText>
+        <Checkbox checked={form.unlimitedStock} disabled={photoOnly || busy} onChange={(v) => set("unlimitedStock", v)}
+          label="Tanpa stok (produk jasa atau tak terbatas)" />
+      </> : null}
+      {!bundle && !form.unlimitedStock ? (
         <>
           {needsOutlet ? (
             <TextField label="Stok awal" value={form.initialStock} onChangeText={(v) => set("initialStock", onlyDigits(v).slice(0, 6))}

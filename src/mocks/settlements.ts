@@ -85,9 +85,12 @@ function snapshot(outletId: string | null | undefined, date: Date) {
 }
 
 export const mockSettlements: SettlementService = {
-  async list({ outletId, page = 1, size = 20, status, now = new Date() }) {
+  async list({ outletId, page = 1, size = 20, status, dateFrom, dateTo, now = new Date() }) {
     const { items } = snapshot(outletId, now);
-    const filtered = items.filter((item) => !status || item.status === status);
+    const filtered = items.filter((item) => {
+      const date = wibDay(new Date(item.createdAt));
+      return (!status || item.status === status) && (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo);
+    });
     return {
       data: filtered.slice((page - 1) * size, page * size),
       meta: { page, perPage: size, total: filtered.length, totalPages: Math.ceil(filtered.length / size) },

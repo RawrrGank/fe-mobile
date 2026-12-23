@@ -8,14 +8,12 @@ import { AppText, Button, EmptyState, Notice, Screen, Segmented } from "@/compon
 import { usePaymentRequest } from "@/hooks/use-payment-request";
 import { rupiah, timeWib, wibDay } from "@/lib/format";
 import { useMock } from "@/services/http";
-import { settlements } from "@/services/settlements";
+import { settlements, settlementsForDay } from "@/services/settlements";
 import { useOutletStore } from "@/store/outlet-store";
 import { colors, fonts } from "@/theme";
 
 type Day = "today" | "yesterday";
 const DAY_MS = 86_400_000;
-// The list endpoint has no date filter yet; one large page covers two days of 5 slots × up to 10 outlets.
-const PAGE = 100;
 
 /** Settlement — Part 3 Arah C: ringkasan cair/berikutnya, gagal di atas, lalu linimasa 5 jadwal per hari. */
 export default function SettlementList() {
@@ -34,19 +32,16 @@ export default function SettlementList() {
   const load = useCallback(async () => {
     if (!focused || scope === "all") return;
     const now = new Date();
-    const [page, upcoming] = await Promise.all([
-      settlements.list({ outletId, page: 1, size: PAGE, now }),
-      settlements.upcoming(outletId, now),
+    const date = wibDay(new Date(day === "today" ? now.getTime() : now.getTime() - DAY_MS));
+    const [items, upcoming] = await Promise.all([
+      settlementsForDay(outletId, date, now),
+      day === "today" ? settlements.upcoming(outletId, now) : undefined,
     ]);
-    return { items: page.data, upcoming, loadedAt: now.getTime() };
-  }, [focused, outletId, scope]);
+    return { items, upcoming };
+  }, [day, focused, outletId, scope]);
   const { value, error, retry } = usePaymentRequest(load);
-  const { items, upcoming, loadedAt } = value ?? {};
-
-  // Days are relative to when the data was loaded, so render stays pure.
-  const base = loadedAt ?? 0;
-  const target = wibDay(new Date(day === "today" ? base : base - DAY_MS));
-  const dayItems = (items ?? []).filter((item) => wibDay(new Date(item.periodEnd)) === target);
+  const { items, upcoming } = value ?? {};
+  const dayItems = items ?? [];
   const paid = dayItems.filter((item) => item.status === "SUCCESS");
   const failed = dayItems.filter((item) => item.status === "FAILED");
   const schedule = upcoming?.scheduleWib?.length ? upcoming.scheduleWib : DEFAULT_SCHEDULE;

@@ -99,9 +99,11 @@ export default function Kasir() {
         <AppText variant="caption" color={colors.muted} numberOfLines={1}>{subtitle}</AppText>
       </Pressable>
 
-      {cashier && outlet && view === "catalog" ? (
-        <View style={{ paddingHorizontal: 16, alignItems: "flex-start" }}>
-          <Button title="Stok masuk" size="sm" variant="outline" icon="plus" onPress={() => router.push("/kasir/stock")} />
+      {outlet && !suspended && view === "catalog" ? (
+        <View style={{ paddingHorizontal: 16, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {cashier ? <Button title="Stok masuk" size="sm" variant="outline" icon="plus" onPress={() => router.push("/kasir/stock")} /> : null}
+          <Button title="Pindai QR pelanggan" size="sm" variant="outline" icon="qr"
+            onPress={() => router.push({ pathname: "/qris-cpm", params: { outletId: outlet.id } })} />
         </View>
       ) : null}
       <Segmented<View_> style={styles.segment} value={view} onChange={setView} options={options} label="Tampilan Mode Kasir" />
@@ -217,7 +219,9 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
                   </AppText>
                   <ProductCover images={item.images} dimmed={out} />
                 </View>
-                <AppText variant="bodyStrong" numberOfLines={2} color={out ? colors.disabledText : colors.ink} style={{ minHeight: 40 }}>{item.name}</AppText>
+                <AppText variant="bodyStrong" numberOfLines={2} color={out ? colors.disabledText : colors.ink} style={{ minHeight: 40 }}>
+                  {item.productType === "BUNDLE" ? `Paket · ${item.name}` : item.name}
+                </AppText>
                 <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={out ? colors.disabledText : colors.ink}>{rupiah(item.sellPrice)}</AppText>
                 <AppText variant="caption" color={out ? colors.danger : colors.muted}>
                   {out ? "Habis" : stock === undefined ? "Tanpa stok" : `Stok ${stock}`}

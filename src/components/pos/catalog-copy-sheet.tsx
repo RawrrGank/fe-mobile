@@ -30,7 +30,8 @@ export function CatalogCopySheet({ target, outlets, onCopied, onClose }: Props) 
     try {
       const result = await pos.copyCatalog(source.id, target.id);
       onCopied();
-      Alert.alert("Katalog disalin", `${result.productsCopied} produk dan ${result.categoriesCopied} kategori baru di ${target.name}.`);
+      const bundles = result.bundlesCopied == null ? "" : ` ${result.bundlesCopied} paket disalin dan ${result.bundlesSkipped ?? 0} dilewati.`;
+      Alert.alert("Katalog disalin", `${result.productsCopied} produk dan ${result.categoriesCopied} kategori baru di ${target.name}.${bundles}`);
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {

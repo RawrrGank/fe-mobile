@@ -1,9 +1,10 @@
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { AppText, Button, EmptyState } from "@/components/ui";
 import { ReceiptComponents } from "@/components/pos/receipt";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { dateTime, rupiah } from "@/lib/format";
+import { dateTime } from "@/lib/format";
 import { methodLabel, orders, orderStatusLabel } from "@/services/orders";
 import { colors, fonts } from "@/theme";
 
@@ -14,6 +15,7 @@ import { ORDER_STATUS_COLOR } from "../order-row";
  * detail penuh lewat "Buka detail".
  */
 export function OrderPanel({ orderId, onOpen }: { orderId: string | null; onOpen: (id: string) => void }) {
+  const money = useMoney();
   const { value: order, error, retry } = useApiQuery(["orders", "detail", orderId], () => (orderId ? orders.detail(orderId) : Promise.resolve(null)));
 
   if (!orderId) {
@@ -40,7 +42,7 @@ export function OrderPanel({ orderId, onOpen }: { orderId: string | null; onOpen
           {`${orderStatusLabel[order.status]} · ${methodLabel[order.method]}`}
         </AppText>
       </View>
-      <AppText style={styles.total}>{rupiah(order.netTotal)}</AppText>
+      <AppText style={styles.total}>{money(order.netTotal)}</AppText>
       <AppText variant="small" color={colors.muted}>{meta}</AppText>
       <AppText variant="caption" color={colors.muted} style={{ marginTop: 2 }}>{order.orderNumber}</AppText>
 
@@ -52,15 +54,15 @@ export function OrderPanel({ orderId, onOpen }: { orderId: string | null; onOpen
               <ReceiptComponents item={item} />
               {item.note ? <AppText variant="caption" color={colors.muted}>Catatan: {item.note}</AppText> : null}
             </View>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{rupiah(item.total)}</AppText>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(item.total)}</AppText>
           </View>
         ))}
-        {order.discount ? <Row label="Diskon" value={`−${rupiah(order.discount)}`} /> : null}
-        <Row label="Total" value={rupiah(order.netTotal)} strong />
+        {order.discount ? <Row label="Diskon" value={`−${money(order.discount)}`} /> : null}
+        <Row label="Total" value={money(order.netTotal)} strong />
         {order.method === "CASH" && order.cashReceived != null && paid ? (
           <>
-            <Row label="Uang diterima" value={rupiah(order.cashReceived)} />
-            <Row label="Kembalian" value={rupiah(order.change ?? 0)} />
+            <Row label="Uang diterima" value={money(order.cashReceived)} />
+            <Row label="Kembalian" value={money(order.change ?? 0)} />
           </>
         ) : null}
       </View>

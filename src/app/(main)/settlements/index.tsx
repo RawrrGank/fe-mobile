@@ -2,12 +2,13 @@ import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletChip, SectionBand } from "@/components/pos/sales/controls";
 import { DEFAULT_SCHEDULE, dot, SettlementTimeline } from "@/components/settlements";
-import { AppText, Button, EmptyState, Notice, Screen, Segmented } from "@/components/ui";
+import { BalanceToggle, AppText, Button, EmptyState, Notice, Screen, Segmented } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { rupiah, timeWib, wibDay } from "@/lib/format";
+import { timeWib, wibDay } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { settlements, settlementsForDay } from "@/services/settlements";
 import { useOutletStore } from "@/store/outlet-store";
@@ -18,6 +19,7 @@ const DAY_MS = 86_400_000;
 
 /** Settlement — Part 3 Arah C: ringkasan cair/berikutnya, gagal di atas, lalu linimasa 5 jadwal per hari. */
 export default function SettlementList() {
+  const money = useMoney();
   const { scope } = useLocalSearchParams<{ scope?: string }>();
   const outletId = useOutletStore((state) => state.selectedOutletId);
   const [day, setDay] = useState<Day>("today");
@@ -49,7 +51,7 @@ export default function SettlementList() {
   const isToday = day === "today";
 
   return (
-    <Screen {...pull} title="Settlement" back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 12 }}>
+    <Screen {...pull} title="Settlement" headerRight={<BalanceToggle />} back={() => (router.canGoBack() ? router.back() : router.replace("/home"))} contentStyle={{ gap: 12 }}>
       <View style={{ flexDirection: "row" }}><OutletChip /></View>
       <Segmented<Day> value={day} onChange={setDay} label="Hari"
         options={[{ value: "today", label: "Hari ini" }, { value: "yesterday", label: "Kemarin" }]} />
@@ -62,13 +64,13 @@ export default function SettlementList() {
             <View style={styles.summary}>
               <View style={{ flex: 1 }}>
                 <AppText variant="small" color={colors.muted}>{isToday ? "Sudah cair hari ini" : "Cair kemarin"}</AppText>
-                <AppText style={styles.big}>{rupiah(paid.reduce((sum, item) => sum + item.netAmount, 0))}</AppText>
+                <AppText style={styles.big}>{money(paid.reduce((sum, item) => sum + item.netAmount, 0))}</AppText>
                 <AppText variant="caption" color={colors.muted}>{`${paid.length} settlement berhasil`}</AppText>
               </View>
               {isToday && upcoming ? (
                 <View style={[styles.next, { flex: 1 }]}>
                   <AppText variant="small" color={colors.muted}>{`Berikutnya ${dot(timeWib(upcoming.nextSettlementAt))} WIB`}</AppText>
-                  <AppText style={styles.big}>{rupiah(upcoming.pendingNet)}</AppText>
+                  <AppText style={styles.big}>{money(upcoming.pendingNet)}</AppText>
                   <AppText variant="caption" color={colors.muted}>{`${upcoming.pendingCount} transaksi menunggu`}</AppText>
                 </View>
               ) : null}
@@ -83,7 +85,7 @@ export default function SettlementList() {
                     {`Gagal cair · ${item.outlet?.name ?? "Outlet"} ${dot(timeWib(item.periodEnd))}`}
                   </AppText>
                   <AppText variant="caption" color={colors.danger}>
-                    {`${rupiah(item.netAmount)} · ${isToday ? "ikut jadwal berikutnya setelah rekening diperbaiki" : "cek rekening outlet"}`}
+                    {`${money(item.netAmount)} · ${isToday ? "ikut jadwal berikutnya setelah rekening diperbaiki" : "cek rekening outlet"}`}
                   </AppText>
                 </View>
                 <AppText variant="small" style={{ fontFamily: fonts.bold }} color={colors.tealDeep}>Lihat</AppText>

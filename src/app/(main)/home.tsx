@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useUiStore } from "@/store/ui-store";
+import { useMoney } from "@/hooks/use-money";
 import { PendingQrRow } from "@/components/payments/pending-qr-row";
 import { PaymentRow, RevenueChart, SettlementList, SettlementUpcomingCard } from "@/components/home";
-import { AppText, BottomSheet, Button, EmptyState, FlatRow, Icon, Logo, Notice, QrisFab, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
+import { BalanceToggle, AppText, BottomSheet, Button, EmptyState, FlatRow, Icon, Logo, Notice, QrisFab, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, firstName, greeting, rupiah, timeWib, wibDay } from "@/lib/format";
@@ -35,7 +37,8 @@ export default function Home() {
   const onlyOutlet = outletList?.length === 1 ? outletList[0] : undefined;
   const hasMultipleOutlets = (outletList?.length ?? 0) > 1;
   const displayedOutletName = onlyOutlet?.name ?? (hasMultipleOutlets || outletId ? outletName : "Outlet");
-  const [hide, setHide] = useState(false);
+  const hide = useUiStore((s) => !s.balanceVisible);
+  const money = useMoney();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [today, setToday] = useState(() => new Date());
@@ -108,11 +111,7 @@ export default function Home() {
     setSheet(null);
   }
 
-  const eye = (
-    <Pressable onPress={() => setHide((h) => !h)} hitSlop={10} style={styles.eye} accessibilityRole="button" accessibilityLabel={hide ? "Tampilkan nominal" : "Sembunyikan nominal"}>
-      <Icon name={hide ? "eyeoff" : "eye"} size={18} />
-    </Pressable>
-  );
+  const eye = <BalanceToggle />;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -170,7 +169,7 @@ export default function Home() {
                   </View> : null}
                   <AppText variant="caption">Transaksi hari ini</AppText>
                   <View style={styles.amtRow}>
-                    <AppText style={styles.amt}>{hide ? "Rp••••••" : todayTotal === undefined ? "—" : rupiah(todayTotal)}</AppText>
+                    <AppText style={styles.amt}>{todayTotal === undefined ? "—" : money(todayTotal)}</AppText>
                     {eye}
                   </View>
                   <AppText variant="caption">
@@ -264,7 +263,7 @@ export default function Home() {
                   {useMock ? <AppText variant="caption" weight="bold">Demo settlement</AppText> : null}
                   <AppText variant="caption">Total settlement terakhir</AppText>
                   <View style={styles.amtRow}>
-                    <AppText style={styles.amt}>{last ? (hide ? "Rp••••••" : rupiah(last.netAmount)) : history ? "Rp0" : "—"}</AppText>
+                    <AppText style={styles.amt}>{last ? money(last.netAmount) : history ? "Rp0" : "—"}</AppText>
                     {eye}
                   </View>
                 </>
@@ -363,7 +362,7 @@ export default function Home() {
         <SettlementUpcomingCard upcoming={upcoming} fetchedAt={today} allOutlets={!outletId} />
         <ScheduleStepper times={upcoming.scheduleWib} nextTime={nextTime} />
         <View style={styles.kvs}>
-          <KV k="Estimasi MDR" v={rupiah(upcoming.pendingMdr)} last />
+          <KV k="Estimasi MDR" v={money(upcoming.pendingMdr)} last />
         </View>
         <Button title="Mengerti" onPress={() => setSheet(null)} />
       </BottomSheet> : null}
@@ -428,7 +427,6 @@ const styles = StyleSheet.create({
   amtRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34 },
   amt: { fontFamily: fonts.extrabold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
   amtSub: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26 },
-  eye: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   outletLine: { flexDirection: "row", alignItems: "center", gap: 6, paddingBottom: 6 },
   hcRows: { paddingHorizontal: 16 },
   posRow: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.divider, paddingHorizontal: 0 },

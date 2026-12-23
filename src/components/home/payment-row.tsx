@@ -1,8 +1,9 @@
 import { StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import type { Payment, PaymentSource, PaymentStatus } from "@/types";
 import { AppText, Icon } from "@/components/ui";
-import { rupiah, timeWib } from "@/lib/format";
+import { timeWib } from "@/lib/format";
 import { colors } from "@/theme";
 
 const SOURCE_LABEL: Record<PaymentSource, string> = {
@@ -19,6 +20,7 @@ const STATUS: Record<PaymentStatus, { text: string; color: string }> = {
 
 /** One line in "Transaksi terakhir" (prototype trxRowM). */
 export function PaymentRow({ payment, fallbackTitle }: { payment: Payment; fallbackTitle?: string }) {
+  const money = useMoney();
   const ok = payment.status === "SUCCESS";
   const st = STATUS[payment.status];
   // prototype trxRowM: issuer when paid, otherwise the source label
@@ -26,7 +28,7 @@ export function PaymentRow({ payment, fallbackTitle }: { payment: Payment; fallb
   const sub = [timeWib(payment.paidAt ?? payment.createdAt), payment.outlet?.name ?? "—", SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
 
   return (
-    <View style={styles.row} accessible accessibilityLabel={`${title}, ${rupiah(payment.amount)}, ${st.text}`}>
+    <View style={styles.row} accessible accessibilityLabel={`${title}, ${money(payment.amount)}, ${st.text}`}>
       <View style={styles.av}>
         <Icon name={payment.source === "POS" ? "grid" : "qr"} size={18} color={colors.tealDark} />
       </View>
@@ -45,7 +47,7 @@ export function PaymentRow({ payment, fallbackTitle }: { payment: Payment; fallb
           color={ok ? colors.ink : colors.disabledText}
           style={!ok && { textDecorationLine: "line-through" }}
         >
-          {rupiah(payment.amount)}
+          {money(payment.amount)}
         </AppText>
         <AppText variant="caption" weight="semibold" color={st.color}>
           {st.text}

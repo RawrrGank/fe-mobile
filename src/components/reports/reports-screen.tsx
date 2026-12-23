@@ -7,7 +7,7 @@ import { ActiveChips, ControlRow, FilterButton, OutletChip, OutlineChip } from "
 import { FilterSheet } from "@/components/pos/sales/filter-sheet";
 import { SalesOrders, type OrderFilter } from "@/components/pos/sales/sales-orders";
 import { SalesSummary } from "@/components/pos/sales/sales-summary";
-import { AppText, Icon, Screen, Segmented } from "@/components/ui";
+import { BalanceToggle, AppText, Icon, Screen, Segmented } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { methodLabel, orderStatusLabel } from "@/services/orders";
 import { queryClient } from "@/lib/query-client";
@@ -66,10 +66,13 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
       scroll={false}
       back={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
       headerRight={
+        <View style={styles.headerActions}>
+        <BalanceToggle />
         <Pressable onPress={() => setSheet("recap")} accessibilityRole="button" style={styles.download} testID="btn-open-recap">
           <Icon name="download" size={18} color={colors.tealDeep} />
           <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{wide ? "Rekap bulanan" : "Rekap"}</AppText>
         </Pressable>
+        </View>
       }
       contentStyle={{ paddingBottom: 0, gap: 8 }}
     >
@@ -126,6 +129,7 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: "row", alignItems: "center" },
   controls: { gap: 8 },
   controlsWide: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16, marginTop: 4 },
   download: { minHeight: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6 },

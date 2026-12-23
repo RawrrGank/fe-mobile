@@ -70,7 +70,8 @@ function TemplateEditor({ outletId, kind }: { outletId: string; kind: NoteKind }
         setItems((list) => list.map((item) => (item.id === saved.id ? saved : item)));
       } else {
         const created = await noteTemplates.create(outletId, kind, value);
-        setItems((list) => [...list, created]);
+        // Listener Firestore bisa lebih dulu memasukkan template ini; mode demo tidak punya listener.
+        setItems((list) => (list.some((item) => item.id === created.id) ? list : [...list, created]));
       }
       reset();
     } catch (failure) {

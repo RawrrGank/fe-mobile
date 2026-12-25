@@ -14,9 +14,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { AppText, Button, Logo } from "@/components/ui";
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts } from "@/theme";
 
-import { AnalyticsScene, OutletScene, QrisScene, RATIO, StockScene } from "./scenes";
+import { AnalyticsScene, OutletScene, QrisScene, QRIS_RATIO, RATIO, StockScene } from "./scenes";
 
 /** Copy follows PRD v2.2; see docs/ux-redesign/part-9-perkenalan-aplikasi.md. */
 const SLIDES = [
@@ -96,6 +96,8 @@ export function WelcomeSlides({ onRegister, onLogin }: Props) {
   const cardWidth = width - PAD * 2;
   // Short phones and large text shrink the scene so the title, copy, and buttons stay visible.
   const sceneWidth = Math.min(cardWidth - 32, 300, Math.max(160, (height - 470) / RATIO));
+  // The artwork draws its own card. Its height follows the scene height plus 20 above and below.
+  const artWidth = Math.min(cardWidth, (sceneWidth * RATIO + 40) / QRIS_RATIO);
   const slide = SLIDES[index];
 
   return (
@@ -142,9 +144,7 @@ export function WelcomeSlides({ onRegister, onLogin }: Props) {
             <AppText accessibilityRole="header" style={styles.title}>{title}</AppText>
             <AppText style={styles.body} color={colors.muted}>{body}</AppText>
             <View style={styles.sceneArea}>
-              <View style={[styles.sceneCard, { width: cardWidth }]}>
-                <Scene width={sceneWidth} />
-              </View>
+              <Scene width={artWidth} />
             </View>
           </View>
         ))}
@@ -176,7 +176,6 @@ const styles = StyleSheet.create({
   title: { marginTop: 22, fontFamily: fonts.extrabold, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
   body: { marginTop: 8, fontSize: 15, lineHeight: 22 },
   sceneArea: { flex: 1, justifyContent: "center", alignItems: "center", paddingVertical: 16 },
-  sceneCard: { flexShrink: 1, maxHeight: 300, borderRadius: radius.xl + 2, backgroundColor: colors.teal, alignItems: "center", justifyContent: "center", paddingVertical: 20, overflow: "hidden" },
   stepRow: { flexDirection: "row", justifyContent: "space-between" },
   srOnly: { position: "absolute", width: 1, height: 1, opacity: 0 },
 });

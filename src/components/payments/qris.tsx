@@ -10,19 +10,16 @@ import { useOutlets } from "@/hooks/use-outlets";
 import { isCashier, useSession } from "@/store/session-store";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
-import { exportQr, exportQrPdf } from "@/components/payments/export-qr";
-import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
+import { StaticQrPanel } from "@/components/payments/static-qr";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { rupiah } from "@/lib/format";
-import { simulateMockStaticPayment } from "@/mocks/payments";
 import { ApiError, useMock } from "@/services/http";
-import { DEFAULT_QRIS_LIMITS, downloadStaticQrPdf, payments, type DynamicQr } from "@/services/payments";
+import { DEFAULT_QRIS_LIMITS, payments, type DynamicQr } from "@/services/payments";
 import { useActiveQr } from "@/store/active-qr-store";
 import { colors } from "@/theme";
 
-import { iPadQrColumn, useIPadQrFrame } from "./ipad-qr-layout";
+import { iPadQrColumn } from "./ipad-qr-layout";
 
-const STATIC_DEMO_AMOUNT = 22_000;
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
 
 export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmount }: { kasir?: boolean; initialOutletId?: string; startDynamic?: boolean; initialAmount?: string }) {
@@ -37,28 +34,6 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   const staticId = cashier ? user?.outlet?.id : outlets?.find((outlet) => outlet.id === selected)?.id ?? outlets?.find((outlet) => outlet.isPrimary)?.id;
   const activeId = active?.find((outlet) => outlet.id === selected)?.id ?? (active?.length === 1 ? active[0].id : null);
   const [mode, setMode] = useState<"static" | "amount">(startDynamic ? "amount" : "static");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const locked = useRef(false);
-  const staticQr = useApiQuery(["payments", "static-qr", staticId], () => payments.staticQr(staticId!), { enabled: !!staticId });
-  const graphic = useQrGraphic(staticQr.value?.qrString);
-  const qrFrame = useIPadQrFrame(280, 74);
-
-  async function run(action: () => Promise<void>) {
-    if (locked.current) return;
-    locked.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-    } catch (failure) {
-      if (!(failure instanceof Error && failure.name === "AbortError")) setError(errorMessage(failure));
-    } finally {
-      locked.current = false;
-      setBusy(false);
-    }
-  }
-
   // T-8: satu aturan Back. Header dan Back sistem sama-sama kembali ke layar asal.
   const leave = () => {
     if (router.canGoBack()) router.back();
@@ -68,41 +43,13 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   if (mode === "amount" && !suspended) return <ManualQris onBack={leave} initialOutletId={activeId} initialAmount={initialAmount} />;
 
   return (
-    <Screen title="QRIS" back={() => {
-      if (locked.current) return;
-      leave();
-    }}
+    <Screen title="QRIS" back={leave}
       contentStyle={iPadQrColumn}
-      footer={!kasir && !suspended ? <Button title="Terima Pembayaran" style={iPadQrColumn} disabled={busy || !active?.length} onPress={() => setMode("amount")} /> : undefined}>
+      footer={!kasir && !suspended ? <Button title="Terima Pembayaran" style={iPadQrColumn} disabled={!active?.length} onPress={() => setMode("amount")} /> : undefined}>
       {useMock && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
-      {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} disabled={busy} /> : null}
+      {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} /> : null}
       <AppText variant="h2">QRIS Statis</AppText>
-      {staticQr.error ? <>
-        <AppText>{staticQr.error}</AppText>
-        <Button title="Coba Lagi" variant="outline" onPress={staticQr.retry} />
-      </> : !graphic ? staticId ? <ActivityIndicator color={colors.tealDark} /> : null : (
-        <>
-          <View style={styles.card}>
-            <AppText variant="h2">{staticQr.value?.displayNameQris}</AppText>
-            <AppText>{staticQr.value?.outlet?.name}</AppText>
-            <AppText color={colors.muted}>NMID {staticQr.value?.nmid}</AppText>
-            <View style={[styles.code, qrFrame]}><QrCode graphic={graphic} /></View>
-            <AppText color={colors.muted}>Pelanggan memasukkan nominal setelah memindai QR.</AppText>
-          </View>
-          <View style={styles.actions}>
-            <View style={styles.action}><Button title="Unduh" variant="outline" disabled={busy} onPress={() => void run(() => exportQr(graphic, true))} /></View>
-            <View style={styles.action}><Button title="Bagikan" variant="outline" disabled={busy} onPress={() => void run(() => exportQr(graphic, false))} /></View>
-          </View>
-          {useMock && !cashier && staticId ? (
-            <Button title={`Simulasikan pembayaran ${rupiah(STATIC_DEMO_AMOUNT)}`} variant="outline"
-              onPress={() => simulateMockStaticPayment(staticId, STATIC_DEMO_AMOUNT)} />
-          ) : null}
-          {!useMock && !cashier && staticId ? <Button title="PDF siap cetak" variant="outline" disabled={busy}
-            onPress={() => void run(async () => exportQrPdf(await downloadStaticQrPdf(staticId)))} /> : null}
-        </>
-      )}
-      {busy && <ActivityIndicator color={colors.tealDark} />}
-      {error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText> : null}
+      <StaticQrPanel key={staticId} outletId={staticId} cashier={cashier} />
     </Screen>
   );
 }
@@ -256,7 +203,11 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
         {keypad}
         {errorText}
       </ScrollView>
-      <View style={styles.footer}>{footer}</View>
+      <View style={styles.footer}>
+        {footer}
+        <Button title="Pindai QR" icon="scan" variant="outline" disabled={!outletId || busy} testID="btn-scan-qr"
+          onPress={() => router.push({ pathname: "/qris-cpm", params: { outletId: outletId ?? "", ...(value ? { amount } : {}) } })} />
+      </View>
     </KeyboardAvoidingView>
   ) : (
     <Screen title="Terima Pembayaran" scroll={false} back={() => { if (!locked.current) onBack?.(); }} footer={footer}>
@@ -279,10 +230,6 @@ const styles = StyleSheet.create({
   bigAmount: { fontSize: 40, lineHeight: 50, flexShrink: 1, textAlign: "center" },
   middle: { flex: 1, justifyContent: "center" },
   form: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 12, gap: 16 },
-  footer: { paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.divider },
-  card: { backgroundColor: colors.surface, borderColor: colors.borderSoft, borderWidth: 1, borderRadius: 20, padding: 20, alignItems: "center", gap: 8 },
-  code: { width: "100%", maxWidth: 280, aspectRatio: 1, marginVertical: 8 },
-  actions: { flexDirection: "row", gap: 12 },
-  action: { flex: 1 },
+  footer: { gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.divider },
   keypad: { marginHorizontal: -16 },
 });

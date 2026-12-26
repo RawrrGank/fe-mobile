@@ -175,7 +175,7 @@ function Line({ label, value, hint, danger, action, onAction, last }: {
 function ActionLink({ label, onPress }: { label: string; onPress?: () => void }): ReactNode {
   return (
     <Pressable accessibilityRole="button" hitSlop={8} onPress={onPress} style={{ minHeight: 44, justifyContent: "center", paddingLeft: 8 }}>
-      <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.tealDeep}>{label}</AppText>
+      <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.link}>{label}</AppText>
     </Pressable>
   );
 }

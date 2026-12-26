@@ -57,7 +57,7 @@ export function CartLines({ noteOutletId }: { noteOutletId?: string }) {
             {editable ? (
               <Pressable onPress={() => setOpen(expanded ? null : item.productId)} hitSlop={6} accessibilityRole="button"
                 accessibilityLabel={`Catatan untuk ${item.name}`} testID={`btn-item-note-${item.productId}`}>
-                <AppText variant="caption" color={colors.tealDark} weight="bold">
+                <AppText variant="caption" color={colors.link} weight="bold">
                   {item.note ? `Catatan: ${item.note}` : "+ Catatan produk"}
                 </AppText>
               </Pressable>

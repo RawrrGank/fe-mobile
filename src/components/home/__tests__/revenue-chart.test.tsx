@@ -7,7 +7,8 @@ const today = wibDay(new Date());
 describe("RevenueChart", () => {
   it("menampilkan total 7 hari dan tombol batang per hari", async () => {
     await render(<RevenueChart daily={[{ date: today, total: 150000, count: 3 }]} />);
-    expect(screen.getByText("Uang masuk 7 hari")).toBeTruthy();
+    expect(screen.getByText("QRIS 7 hari")).toBeTruthy();
+    expect(screen.getByText("Hari ini")).toBeTruthy();
     expect(screen.getAllByText("Rp150.000").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button")).toHaveLength(7);
     expect(screen.getByLabelText(/, hari ini: Rp150\.000/)).toBeTruthy();

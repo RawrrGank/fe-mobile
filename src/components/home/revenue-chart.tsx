@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { AppText, Button, Icon } from "@/components/ui";
 import { rupiah, wibDay } from "@/lib/format";
 import type { DailyRevenue } from "@/services/account";
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts } from "@/theme";
 
 const DAY = 24 * 60 * 60 * 1000;
 const short = (n: number) =>
@@ -19,7 +19,7 @@ function lastSevenDays(daily: DailyRevenue[] | undefined, now = new Date()) {
   });
 }
 
-/** Grafik uang masuk 7 hari (ANL-05). Hanya pembayaran QRIS SUCCESS. */
+/** Grafik uang masuk 7 hari (ANL-05), bagian dari kartu "Transaksi hari ini". Hanya pembayaran QRIS SUCCESS. */
 export function RevenueChart({ daily, hide, error, picked, onPick, onRetry, onOpenReports }: {
   daily?: DailyRevenue[];
   hide?: boolean;
@@ -38,10 +38,6 @@ export function RevenueChart({ daily, hide, error, picked, onPick, onRetry, onOp
 
   return (
     <View style={styles.card} accessibilityLabel={`Uang masuk 7 hari terakhir ${hide ? "disembunyikan" : rupiah(total)}`}>
-      <View style={styles.head}>
-        <AppText variant="h2">Uang masuk 7 hari</AppText>
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.tealDeep}>{error || !daily ? "—" : hide ? "Rp••••••" : rupiah(total)}</AppText>
-      </View>
       {error ? (
         <View style={{ gap: 6 }}>
           <AppText variant="caption" color={colors.muted}>Grafik belum tersedia: {error}</AppText>
@@ -62,22 +58,25 @@ export function RevenueChart({ daily, hide, error, picked, onPick, onRetry, onOp
                     style={[
                       styles.bar,
                       { height: `${Math.max(daily ? 4 : 0, (day.total / max) * 100)}%` },
-                      day.date === today && { backgroundColor: colors.tealDark },
+                      day.date === today && { backgroundColor: colors.ink },
                       picked === index && { borderWidth: 2, borderColor: colors.ink },
                     ]}
                   />
                 </View>
-                <AppText style={[styles.day, day.date === today && { fontFamily: fonts.bold, color: colors.ink }]}>{label}</AppText>
+                <AppText style={[styles.day, day.date === today && { fontFamily: fonts.bold, color: colors.ink }]}>{day.date === today ? "Hari ini" : label}</AppText>
               </Pressable>
             );
           })}
         </View>
       )}
-      <AppText variant="caption" color={colors.muted}>Hanya pembayaran QRIS berhasil · hari WIB</AppText>
+      <View style={styles.foot}>
+        <AppText variant="caption" color={colors.muted}>QRIS 7 hari</AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }}>{error || !daily ? "—" : hide ? "Rp••••••" : rupiah(total)}</AppText>
+      </View>
       {onOpenReports ? (
         <Pressable onPress={onOpenReports} hitSlop={8} style={styles.more} accessibilityRole="button" testID="link-reports">
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Lihat laporan</AppText>
-          <Icon name="chev" size={16} color={colors.tealDeep} />
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>Lihat laporan</AppText>
+          <Icon name="chev" size={16} color={colors.link} />
         </Pressable>
       ) : null}
     </View>
@@ -85,8 +84,8 @@ export function RevenueChart({ daily, hide, error, picked, onPick, onRetry, onOp
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, padding: 14, gap: 10 },
-  head: { gap: 2 },
+  card: { gap: 8 },
+  foot: { flexDirection: "row", alignItems: "center", gap: 6, borderTopWidth: 1, borderTopColor: colors.borderSoft, paddingTop: 10 },
   bars: { flexDirection: "row", gap: 6, height: 132, alignItems: "flex-end" },
   col: { flex: 1, alignItems: "center", gap: 4, height: "100%" },
   val: { fontSize: 11, lineHeight: 14, fontFamily: fonts.bold },

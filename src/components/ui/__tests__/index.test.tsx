@@ -7,7 +7,7 @@ const expected = [
   "LoadingView", "Notice", "OptionCard", "PasswordRules", "SelectField", "PhonePrefix", "TextField", "Segmented",
   "FlatRow", "ScheduleStepper", "SummaryCard", "Keypad", "QrisFab", "Card", "Chip", "ChipRow", "InfoRow",
   "ListItem", "PagedFooter", "Stat", "Stepper", "SwipeToDelete", "BottomSheet", "SheetOption", "RangeCalendar", "InAppBannerHost",
-  "Screen", "ScreenTitle",
+  "Screen", "ScreenTitle", "FilterDropdown", "DialogHost", "confirmDialog",
 ];
 
 describe("barrel components/ui", () => {

@@ -1,11 +1,10 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Modal, Pressable, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Alert, Pressable, View } from "react-native";
 
 import { CartLines } from "@/components/pos/cart-lines";
 import { NoteTemplateChips } from "@/components/pos/note-template-chips";
-import { AppText, Button, Card, Chip, Icon, InfoRow, Keypad, Notice, Screen, TextField, type KeypadKey } from "@/components/ui";
+import { AppText, BottomSheet, Button, Card, Chip, confirmDialog, Icon, InfoRow, Keypad, Notice, Screen, TextField, type KeypadKey } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useMerchantStatus } from "@/store/merchant-status-store";
@@ -62,7 +61,6 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const writes = useOrderWrites();
-  const insets = useSafeAreaInsets();
 
   const { gross, count } = cartTotals(items);
   const cut = discountAmount(gross, discount);
@@ -136,6 +134,28 @@ export default function Checkout() {
   const { min, max } = limits ?? DEFAULT_QRIS_LIMITS;
   const qrisDisabled = total < min || total > max;
   const cashValue = Number(cash);
+  const scanDisabled = suspended || !outlet || !count || busy || tooBig || total < min || (limits?.cpmMax != null && total > limits.cpmMax);
+
+  // Server belum bisa mengaitkan hasil pindai QR pelanggan ke pesanan, jadi kasir diberi tahu sebelum menagih.
+  const scanQr = async () => {
+    if (locked.current || scanDisabled || !outlet) return;
+    locked.current = true;
+    setBusy(true);
+    setChanged("");
+    try {
+      if (!(await revalidate())) return;
+      confirmDialog("Tagih lewat Pindai QR?",
+        `${rupiah(total)} dicatat sebagai pembayaran QRIS biasa, bukan pesanan. Stok tidak berkurang, keranjang tidak dikosongkan, dan tidak masuk Riwayat Kasir.`, [
+          { text: "Batal", style: "cancel" },
+          { text: "Lanjut pindai", onPress: () => router.push({ pathname: "/qris-cpm", params: { outletId: outlet.id, amount: String(total) } }) },
+        ]);
+    } catch (error) {
+      Alert.alert("Pindai QR belum bisa dibuka", errorMessage(error));
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  };
 
   return (
     <Screen
@@ -143,19 +163,23 @@ export default function Checkout() {
       headerRight={cashier ? <Pressable accessibilityRole="button" accessibilityLabel="Keluar"
         disabled={busy} onPress={() => void logout()} hitSlop={12}><Icon name="out" size={22} /></Pressable> : undefined}
       back={() => (router.canGoBack() ? router.back() : router.replace("/kasir"))}
+      footerBorder
       footer={
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Button title="Tunai" icon="cash" variant="outline" disabled={suspended || !outlet || !count || busy || tooBig}
-              onPress={() => { setCash(""); setCashOpen(true); }} testID="btn-pay-cash" />
+        <>
+          <Button title="Buat QR" icon="qr" loading={busy} disabled={suspended || !outlet || !count || qrisDisabled || tooBig} onPress={() => void pay("QRIS")} testID="btn-pay-qris" />
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Pindai QR" icon="scan" variant="outline" disabled={scanDisabled} onPress={() => void scanQr()} testID="btn-scan-qr-checkout" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="Tunai" icon="cash" variant="outline" disabled={suspended || !outlet || !count || busy || tooBig}
+                onPress={() => { setCash(""); setCashOpen(true); }} testID="btn-pay-cash" />
+            </View>
           </View>
-          <View style={{ flex: 1 }}>
-            <Button title="QRIS" icon="qr" loading={busy} disabled={suspended || !outlet || !count || qrisDisabled || tooBig} onPress={() => void pay("QRIS")} testID="btn-pay-qris" />
-          </View>
-        </View>
+        </>
       }
     >
-      {outlet ? <Notice tone="info">{`${outlet.name} · ${outlet.code}`}</Notice> : <Notice tone="info">{outletError ?? "Pilih outlet aktif di mode Kasir."}</Notice>}
+      {outlet ? <Notice tone="info" icon="info">{`${outlet.name} · ${outlet.code}`}</Notice> : <Notice tone="info" icon="info">{outletError ?? "Pilih outlet aktif di mode Kasir."}</Notice>}
       {changed ? <Notice tone="warn" title="Keranjang diperbarui">{changed}</Notice> : null}
       <CartLines noteOutletId={outlet?.id} />
       <Button title="Tambah produk lain" variant="link" icon="plus" onPress={() => router.back()} />
@@ -191,54 +215,42 @@ export default function Checkout() {
       {total > max ? <AppText variant="caption" color={colors.danger}>QRIS maksimal {rupiah(max)} per transaksi.</AppText> : null}
 
       {/* T-5: layar keypad tunai. Mulai kosong supaya angka baru tidak menyambung ke total. */}
-      <Modal visible={cashOpen} animationType="slide" onRequestClose={() => setCashOpen(false)} statusBarTranslucent>
-        <View style={{ flex: 1, backgroundColor: colors.white, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 12) }}>
-          <View style={{ height: 52, flexDirection: "row", alignItems: "center", paddingLeft: 6, paddingRight: 12 }}>
-            <Pressable onPress={() => setCashOpen(false)} accessibilityRole="button" accessibilityLabel="Tutup" hitSlop={6}
-              style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="x" size={22} />
-            </Pressable>
-            <AppText variant="title" style={{ flex: 1, textAlign: "center" }}>Bayar tunai</AppText>
-            <View style={{ width: 44 }} />
+      <BottomSheet visible={cashOpen} onClose={() => setCashOpen(false)} title="Bayar tunai">
+        <View style={{ alignItems: "center", gap: 6 }}>
+          <AppText color={colors.muted}>Total {rupiah(total)}</AppText>
+          <AppText style={{ fontFamily: fonts.extrabold, fontSize: 40, lineHeight: 48 }} color={cash ? colors.ink : colors.placeholder} adjustsFontSizeToFit numberOfLines={1}
+            accessibilityLiveRegion="polite" testID="cash-amount">
+            {rupiah(cashValue)}
+          </AppText>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 16 }}>
+            {cashOptions(total).map((amount, index) => (
+              <Pressable key={amount} onPress={() => setCash(String(amount))} accessibilityRole="button" hitSlop={4} style={{ minHeight: 44, justifyContent: "center" }}
+                testID={index === 0 ? "cash-exact" : `cash-option-${amount}`}>
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.link}>{index === 0 ? `Uang pas · ${rupiah(amount)}` : rupiah(amount)}</AppText>
+              </Pressable>
+            ))}
           </View>
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 16 }}>
-            <AppText color={colors.muted}>Total {rupiah(total)}</AppText>
-            <AppText style={{ fontFamily: fonts.extrabold, fontSize: 40, lineHeight: 48 }} color={cash ? colors.ink : colors.placeholder} adjustsFontSizeToFit numberOfLines={1}
-              accessibilityLiveRegion="polite" testID="cash-amount">
-              {rupiah(cashValue)}
-            </AppText>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 16 }}>
-              {cashOptions(total).map((amount, index) => (
-                <Pressable key={amount} onPress={() => setCash(String(amount))} accessibilityRole="button" hitSlop={4} style={{ minHeight: 44, justifyContent: "center" }}
-                  testID={index === 0 ? "cash-exact" : `cash-option-${amount}`}>
-                  <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.tealDeep}>{index === 0 ? `Uang pas · ${rupiah(amount)}` : rupiah(amount)}</AppText>
-                </Pressable>
-              ))}
-            </View>
-            <View style={{ minHeight: 24 }} accessibilityLiveRegion="polite">
-              {!cash ? (
-                <AppText variant="small" color={colors.muted}>Masukkan uang yang diterima</AppText>
-              ) : cashValue < total ? (
-                <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }} color={colors.danger}>Kurang {rupiah(total - cashValue)}</AppText>
-              ) : (
-                <>
-                  <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }} color={colors.tealDeep}>Kembalian {rupiah(cashValue - total)}</AppText>
-                  {suspiciousCash(cashValue, total) ? <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.warning}>Periksa lagi · lebih dari 10× total</AppText> : null}
-                </>
-              )}
-            </View>
-          </View>
-          <Keypad disabled={busy} onKey={(key: KeypadKey) => setCash((current) => {
-            if (key === "del") return current.slice(0, -1);
-            const next = (current + key).replace(/^0+/, "");
-            return next.length <= 9 ? next : current;
-          })} />
-          <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-            <Button title={cash && cashValue >= total ? `Bayar · kembalian ${rupiah(cashValue - total)}` : "Bayar"} loading={busy}
-              disabled={!count || !cash || cashValue < total} onPress={() => void pay("CASH")} testID="btn-cash-confirm" />
+          <View style={{ minHeight: 24, alignItems: "center" }} accessibilityLiveRegion="polite">
+            {!cash ? (
+              <AppText variant="small" color={colors.muted}>Masukkan uang yang diterima</AppText>
+            ) : cashValue < total ? (
+              <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.danger}>Kurang {rupiah(total - cashValue)}</AppText>
+            ) : (
+              <>
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>Kembalian {rupiah(cashValue - total)}</AppText>
+                {suspiciousCash(cashValue, total) ? <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.warning}>Periksa lagi · lebih dari 10× total</AppText> : null}
+              </>
+            )}
           </View>
         </View>
-      </Modal>
+        <Keypad compact disabled={busy} onKey={(key: KeypadKey) => setCash((current) => {
+          if (key === "del") return current.slice(0, -1);
+          const next = (current + key).replace(/^0+/, "");
+          return next.length <= 9 ? next : current;
+        })} />
+        <Button title={cash && cashValue >= total ? `Bayar · kembalian ${rupiah(cashValue - total)}` : "Bayar"} loading={busy}
+          disabled={!count || !cash || cashValue < total} onPress={() => void pay("CASH")} testID="btn-cash-confirm" />
+      </BottomSheet>
     </Screen>
   );
 }

@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { AppText, BottomSheet, Button, Chip, EmptyState, Icon, SheetOption, type IconName } from "@/components/ui";
+import { AppText, Button, EmptyState, FilterDropdown, Icon, type IconName } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { colors, fonts, radius } from "@/theme";
 
@@ -11,28 +11,21 @@ import { colors, fonts, radius } from "@/theme";
  */
 export function OutletChip({ outline, prefix }: { outline?: boolean; prefix?: boolean } = {}) {
   const { outletId, selectOutlet, outlets, outletName, error, retry } = useOutletFilter();
-  const [open, setOpen] = useState(false);
-  const choose = (id: string | null) => {
-    selectOutlet(id);
-    setOpen(false);
-  };
   return (
-    <>
-      {outline ? (
-        <OutlineChip icon="store" prefix={prefix ? "Outlet:" : undefined} value={outletName} onPress={() => setOpen(true)} testID="chip-outlet" />
-      ) : (
-        <Chip dropdown selected label={outletName} onPress={() => setOpen(true)} testID="chip-outlet" />
-      )}
-      <BottomSheet visible={open} onClose={() => setOpen(false)} title="Outlet">
-        <SheetOption label="Semua outlet" selected={!outletId} onPress={() => choose(null)} />
-        {error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} />
-          : !outlets ? <ActivityIndicator accessibilityLabel="Memuat outlet" /> : null}
-        {outlets?.map((outlet) => (
-          <SheetOption key={outlet.id} label={`${outlet.name}${outlet.status === "INACTIVE" ? " (Nonaktif)" : ""}`}
-            selected={outlet.id === outletId} onPress={() => choose(outlet.id)} />
-        ))}
-      </BottomSheet>
-    </>
+    <FilterDropdown
+      icon={outline ? "store" : undefined}
+      label={prefix ? `Outlet: ${outletName}` : outletName}
+      accessibilityLabel={outline ? `${prefix ? "Outlet: " : ""}${outletName}, ubah` : undefined}
+      testID="chip-outlet"
+      menuLabel="Outlet"
+      value={outletId ?? "all"}
+      options={[{ value: "all", label: "Semua outlet" }, ...(outlets ?? []).map((outlet) => (
+        { value: outlet.id, label: `${outlet.name}${outlet.status === "INACTIVE" ? " (Nonaktif)" : ""}` }
+      ))]}
+      onChange={(id) => selectOutlet(id === "all" ? null : id)}
+      footer={error ? <EmptyState title={error} action={<Button title="Coba lagi" onPress={retry} />} />
+        : !outlets ? <ActivityIndicator accessibilityLabel="Memuat outlet" /> : null}
+    />
   );
 }
 
@@ -87,7 +80,7 @@ export function ActiveChips({ chips, onReset }: { chips: { key: string; label: s
         </Pressable>
       ))}
       <Pressable onPress={onReset} style={styles.reset} accessibilityRole="button" testID="btn-filter-reset">
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 12 }} color={colors.tealDeep}>Reset</AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 12 }} color={colors.link}>Reset</AppText>
       </Pressable>
     </ScrollView>
   );

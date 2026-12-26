@@ -47,7 +47,7 @@ export function SelectField({
           </AppText>
           <AppText
             numberOfLines={1}
-            style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 }}
+            style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 22 }}
             color={disabled ? colors.disabledText : current ? colors.text : colors.text}
           >
             {current?.label ?? placeholder ?? `Pilih ${label.toLowerCase()}`}
@@ -95,6 +95,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   bad: { borderColor: colors.dangerBorder },
-  dis: { backgroundColor: "#F3F6F6" },
+  dis: { backgroundColor: colors.surface },
   label: { fontSize: 11, lineHeight: 14, fontFamily: fonts.regular },
 });

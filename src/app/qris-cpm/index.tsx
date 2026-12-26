@@ -18,7 +18,7 @@ import { useOutletStore } from "@/store/outlet-store";
 import { isCashier, useSession } from "@/store/session-store";
 
 export default function ReceiveCpm() {
-  const { outletId: requestedOutlet, resume } = useLocalSearchParams<{ outletId?: string; resume?: string }>();
+  const { outletId: requestedOutlet, resume, amount: requestedAmount } = useLocalSearchParams<{ outletId?: string; resume?: string; amount?: string }>();
   const user = useSession((state) => state.user);
   const cashier = isCashier(user);
   const userId = user?.id;
@@ -30,7 +30,7 @@ export default function ReceiveCpm() {
   const { value: previous, error: attemptError, retry: reloadAttempt } = useApiQuery(["cpm-attempt", userId],
     () => !useMock && userId ? cpmAttempt.read(userId) : Promise.resolve(null));
   const [outletId, setOutletId] = useState<string | null>(requestedOutlet ?? selectedOutlet);
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(() => onlyDigits(requestedAmount ?? "").slice(0, 10));
   const [scanning, setScanning] = useState(false);
   const [qrContent, setQrContent] = useState("");
   const [busy, setBusy] = useState(false);

@@ -7,7 +7,7 @@ import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { StockBadge } from "@/components/pos/stock-badge";
 import { pickProductPhoto, ProductPhotos, StockChangeSheet, StockHistory } from "@/components/pos";
 import {
-  AppText, Badge, Button, Card, ErrorView, Icon, InfoRow, LoadingView, Screen,
+  AppText, Badge, Button, Card, ErrorView, Icon, InfoRow, LoadingView, Screen, confirmDialog,
 } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { useCatalogWrites } from "@/hooks/use-mutations";
@@ -95,7 +95,7 @@ export default function ProductDetail() {
     }, "Gagal mengubah status");
 
   const remove = () =>
-    Alert.alert(`Hapus ${product.name}?`, "Produk yang pernah terjual tidak bisa dihapus, hanya dinonaktifkan.", [
+    confirmDialog(`Hapus ${product.name}?`, "Produk yang pernah terjual tidak bisa dihapus, hanya dinonaktifkan.", [
       { text: "Batal", style: "cancel" },
       {
         text: "Hapus",

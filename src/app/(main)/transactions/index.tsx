@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { StatusText } from "@/components/payments/status-text";
-import { AppText, BottomSheet, Button, Chip, EmptyState, FlatRow, Icon, Screen, SheetOption } from "@/components/ui";
+import { AppText, Button, EmptyState, FilterDropdown, FlatRow, Icon, Screen } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useApiQuery } from "@/hooks/use-api-query";
@@ -12,7 +12,6 @@ import { dateLong, rupiah, timeWib, wibDay } from "@/lib/format";
 import { payments, sourceLabel, statusLabel, type PaymentDetail, type Source, type Status } from "@/services/payments";
 import { colors, fonts } from "@/theme";
 
-type SheetKey = null | "outlet" | "status" | "period" | "source";
 type Row = { kind: "head"; key: string; label: string } | { kind: "item"; key: string; item: PaymentDetail };
 
 const SOURCES: Source[] = ["STATIC_QRIS", "TERIMA_PEMBAYARAN", "POS"];
@@ -26,7 +25,6 @@ export default function Transactions() {
   const [source, setSource] = useState<Source>();
   const [status, setStatus] = useState<Status>(initialStatus === "PENDING" ? "PENDING" : "SUCCESS");
   const [period, setPeriod] = useState<RangeKey | "all">("all");
-  const [sheet, setSheet] = useState<SheetKey>(null);
   const [reload, setReload] = useState(0);
   const { outletId, selectOutlet, outlets, outletName, error: outletError, retry: retryOutlets } = useOutletFilter();
   const [today, setToday] = useState(() => wibDay(new Date()));
@@ -51,7 +49,6 @@ export default function Transactions() {
   const filters = Number(status !== "SUCCESS") + Number(period !== "all") + Number(!!source);
   const periodLabel = period === "all" ? "Semua tanggal" : RANGE_OPTIONS.find((option) => option.value === period)?.label ?? "";
   const reset = () => { setStatus("SUCCESS"); setPeriod("all"); setSource(undefined); };
-  const pick = (action: () => void) => () => { action(); setSheet(null); };
 
   return (
     <Screen title="Riwayat Transaksi" scroll={false} back={() => {
@@ -59,50 +56,34 @@ export default function Transactions() {
       else router.replace("/home");
     }}>
       <View style={styles.chips}>
-        <Chip dropdown selected label={outletName} onPress={() => setSheet("outlet")} testID="chip-outlet" />
-        <Chip dropdown selected label={statusLabel[status]} onPress={() => setSheet("status")} testID="chip-status" />
-        <Chip dropdown selected label={periodLabel} onPress={() => setSheet("period")} testID="chip-period" />
-        <Chip dropdown selected label={source ? sourceLabel[source] : "Semua sumber"} onPress={() => setSheet("source")} testID="chip-source" />
+        <FilterDropdown label={outletName} testID="chip-outlet" menuLabel="Outlet" value={outletId ?? "all"}
+          options={[{ value: "all", label: "Semua outlet" }, ...(outlets ?? []).map((outlet) => (
+            { value: outlet.id, label: `${outlet.name}${outlet.status === "INACTIVE" ? " (Nonaktif)" : ""}` }
+          ))]}
+          onChange={(id) => selectOutlet(id === "all" ? null : id)}
+          footer={outletError ? <EmptyState title={outletError} action={<Button title="Coba lagi" onPress={retryOutlets} />} />
+            : !outlets ? <ActivityIndicator accessibilityLabel="Memuat outlet" /> : null} />
+        <FilterDropdown label={statusLabel[status]} testID="chip-status" menuLabel="Status" value={status}
+          options={(Object.keys(statusLabel) as Status[]).map((value) => ({ value, label: statusLabel[value] }))}
+          onChange={(value) => setStatus(value as Status)} />
+        <FilterDropdown label={periodLabel} testID="chip-period" menuLabel="Periode (WIB)" value={period}
+          options={[{ value: "all", label: "Semua tanggal" }, ...RANGE_OPTIONS]}
+          onChange={(value) => { setToday(wibDay(new Date())); setPeriod(value as RangeKey | "all"); }} />
+        <FilterDropdown label={source ? sourceLabel[source] : "Semua sumber"} testID="chip-source" menuLabel="Sumber" value={source ?? "all"}
+          options={[{ value: "all", label: "Semua sumber" }, ...SOURCES.map((value) => ({ value, label: sourceLabel[value] }))]}
+          onChange={(value) => setSource(value === "all" ? undefined : value as Source)} />
       </View>
       {filters > 0 ? (
         <View style={styles.summary}>
           <AppText variant="caption" color={colors.muted}>{filters} filter aktif</AppText>
           <Pressable onPress={reset} accessibilityRole="button" hitSlop={8} testID="btn-reset-filter">
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Reset</AppText>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>Reset</AppText>
           </Pressable>
         </View>
       ) : null}
       <TransactionList key={`${outletId}:${source}:${status}:${dateFrom}:${dateTo}:${reload}`}
         outletId={outletId} source={source} status={status} dateFrom={dateFrom} dateTo={dateTo} today={today}
         header={status !== "PENDING" ? <PendingSection outletId={outletId} source={source} onAll={() => setStatus("PENDING")} /> : null} />
-
-      <BottomSheet visible={sheet === "outlet"} onClose={() => setSheet(null)} title="Outlet">
-        <SheetOption label="Semua outlet" selected={!outletId} onPress={pick(() => selectOutlet(null))} />
-        {outletError ? <EmptyState title={outletError} action={<Button title="Coba lagi" onPress={retryOutlets} />} />
-          : !outlets ? <ActivityIndicator accessibilityLabel="Memuat outlet" /> : null}
-        {outlets?.map((outlet) => (
-          <SheetOption key={outlet.id} label={`${outlet.name}${outlet.status === "INACTIVE" ? " (Nonaktif)" : ""}`}
-            selected={outlet.id === outletId} onPress={pick(() => selectOutlet(outlet.id))} />
-        ))}
-      </BottomSheet>
-      <BottomSheet visible={sheet === "status"} onClose={() => setSheet(null)} title="Status">
-        {(Object.keys(statusLabel) as Status[]).map((value) => (
-          <SheetOption key={value} label={statusLabel[value]} selected={value === status} onPress={pick(() => setStatus(value))} />
-        ))}
-      </BottomSheet>
-      <BottomSheet visible={sheet === "period"} onClose={() => setSheet(null)} title="Periode (WIB)">
-        <SheetOption label="Semua tanggal" selected={period === "all"} onPress={pick(() => { setToday(wibDay(new Date())); setPeriod("all"); })} />
-        {RANGE_OPTIONS.map((option) => (
-          <SheetOption key={option.value} label={option.label} selected={period === option.value}
-            onPress={pick(() => { setToday(wibDay(new Date())); setPeriod(option.value); })} />
-        ))}
-      </BottomSheet>
-      <BottomSheet visible={sheet === "source"} onClose={() => setSheet(null)} title="Sumber">
-        <SheetOption label="Semua sumber" selected={!source} onPress={pick(() => setSource(undefined))} />
-        {SOURCES.map((value) => (
-          <SheetOption key={value} label={sourceLabel[value]} selected={source === value} onPress={pick(() => setSource(value))} />
-        ))}
-      </BottomSheet>
     </Screen>
   );
 }

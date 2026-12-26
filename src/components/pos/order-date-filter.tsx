@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { BottomSheet, Button, Card, Chip, SelectField, SheetOption, TextField } from "@/components/ui";
+import { BottomSheet, Button, Card, FilterDropdown, SelectField, TextField } from "@/components/ui";
 import { RANGE_OPTIONS, rangeLabel, type RangeKey } from "@/lib/date-range";
 import { ddmmyyyyToIso, isoToDdmmyyyy, maskDate, wibDay } from "@/lib/format";
 
@@ -32,7 +32,7 @@ function sixMonthsFrom(iso: string) {
 export function OrderDateFilter({ value, onChange, chip }: {
   value: OrderDateFilterValue;
   onChange: (value: OrderDateFilterValue) => void;
-  /** gaya chip lime dengan panah ("Hari ini ▾") yang membuka sheet pilihan (template-ui) */
+  /** gaya pill putih dengan panah ("Hari ini ▾") yang membuka dropdown pilihan */
   chip?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -79,21 +79,20 @@ export function OrderDateFilter({ value, onChange, chip }: {
   }
 
   if (chip) {
+    const close = () => { setOpen(false); setEditing(false); };
     const label = custom ? rangeLabel(custom) : options.find((option) => option.value === choice)?.label ?? "Hari ini";
     return <>
-      <Chip dropdown selected label={label} onPress={() => setOpen(true)} testID="chip-date-filter" />
-      <BottomSheet visible={open} onClose={() => { setOpen(false); setEditing(false); }} title="Tanggal transaksi">
-        {editing ? <>
-          <TextField label="Tanggal awal (DD/MM/YYYY)" value={from} keyboardType="number-pad" error={errors.from}
-            onChangeText={(text) => { setFrom(maskDate(text)); setErrors({}); }} />
-          <TextField label="Tanggal akhir (DD/MM/YYYY)" value={to} keyboardType="number-pad" error={errors.to}
-            onChangeText={(text) => { setTo(maskDate(text)); setErrors({}); }} />
-          <Button title="Terapkan tanggal" onPress={apply} />
-          <Button title="Batal" variant="outline" onPress={() => setEditing(false)} />
-        </> : options.map((option) => (
-          <SheetOption key={option.value} label={option.value === "custom" && custom ? rangeLabel(custom) : option.label}
-            selected={option.value === choice} onPress={() => choose(option.value)} />
-        ))}
+      <FilterDropdown label={label} testID="chip-date-filter" menuLabel="Tanggal transaksi" value={choice}
+        options={options.map((option) => option.value === "custom" && custom ? { ...option, label: rangeLabel(custom) } : option)}
+        open={open && !editing} onOpenChange={(next) => { if (next) setEditing(false); setOpen(next); }}
+        onChange={(next) => { if (next === "custom") setOpen(true); choose(next); }} />
+      <BottomSheet visible={open && editing} onClose={close} title="Rentang tanggal">
+        <TextField label="Tanggal awal (DD/MM/YYYY)" value={from} keyboardType="number-pad" error={errors.from}
+          onChangeText={(text) => { setFrom(maskDate(text)); setErrors({}); }} />
+        <TextField label="Tanggal akhir (DD/MM/YYYY)" value={to} keyboardType="number-pad" error={errors.to}
+          onChangeText={(text) => { setTo(maskDate(text)); setErrors({}); }} />
+        <Button title="Terapkan tanggal" onPress={apply} />
+        <Button title="Batal" variant="outline" onPress={() => setEditing(false)} />
       </BottomSheet>
     </>;
   }

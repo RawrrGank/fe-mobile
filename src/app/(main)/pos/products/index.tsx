@@ -4,7 +4,7 @@ import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { OutletSelect } from "@/components/outlets";
 import { CatalogCopySheet, ProductCover } from "@/components/pos";
-import { AppText, BottomSheet, Button, Chip, EmptyState, Icon, LoadingView, PagedFooter, Screen, SheetOption } from "@/components/ui";
+import { AppText, Button, EmptyState, FilterDropdown, Icon, LoadingView, PagedFooter, Screen } from "@/components/ui";
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { usePagedList } from "@/hooks/use-paged-list";
@@ -31,7 +31,6 @@ export default function Products() {
   const { outlets, outlet, outletId, choose, recover, error: outletError, retry: retryOutlets } = useStockOutlet();
   const [allLow, setAllLow] = useState(params.lowScope === "all");
   const [lowOnly, setLowOnly] = useState(params.filter === "low");
-  const [sheet, setSheet] = useState<"category" | "status" | "type" | null>(null);
   const [type, setType] = useState<ProductType>();
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState("");
@@ -118,14 +117,22 @@ export default function Products() {
           style={styles.input} accessibilityLabel="Cari produk" autoCorrect={false} returnKeyType="search" />
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <Chip dropdown selected={categoryId !== "all"} label={categoryId === "all" ? "Semua kategori" : categoryName(categoryId) || "Kategori"}
-          onPress={() => setSheet("category")} testID="chip-category" />
-        <Chip dropdown selected={status !== "all"} label={STATUS_LABEL[status]} onPress={() => setSheet("status")} testID="chip-status" />
-        {bundlesEnabled ? <Chip dropdown selected={!!type} label={type ? productTypeLabel[type] : "Semua jenis"}
-          onPress={() => setSheet("type")} /> : null}
+        <FilterDropdown label={categoryId === "all" ? "Semua kategori" : categoryName(categoryId) || "Kategori"} testID="chip-category" menuLabel="Kategori"
+          value={categoryId} options={[{ value: "all", label: "Semua kategori" }, ...categories.map((item) => ({ value: item.id, label: item.name }))]}
+          onChange={setCategoryId} />
+        <FilterDropdown label={STATUS_LABEL[status]} testID="chip-status" menuLabel="Status produk" value={status}
+          options={(Object.keys(STATUS_LABEL) as Status[]).map((key) => ({ value: key, label: STATUS_LABEL[key] }))}
+          onChange={(value) => setStatus(value as Status)} />
+        {bundlesEnabled ? <FilterDropdown label={type ? productTypeLabel[type] : "Semua jenis"} menuLabel="Jenis produk" value={type ?? "all"}
+          options={[{ value: "all", label: "Semua jenis" }, ...(["SINGLE", "BUNDLE"] as const).map((key) => ({ value: key, label: productTypeLabel[key] }))]}
+          onChange={(value) => {
+            if (value === "all") return setType(undefined);
+            setType(value as ProductType);
+            setLowOnly(false);
+          }} /> : null}
         {categoryId !== "all" || status !== "all" || type || lowOnly ? (
           <Pressable onPress={() => { setCategoryId("all"); setStatus("all"); setType(undefined); setLowOnly(false); setAllLow(false); }} accessibilityRole="button" style={styles.reset}>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Reset</AppText>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>Reset</AppText>
           </Pressable>
         ) : null}
       </View>
@@ -134,26 +141,9 @@ export default function Products() {
           style={({ pressed }) => [styles.lowRow, pressed && { backgroundColor: colors.surface }]} testID="row-low-stock">
           <View style={styles.lowDot} />
           <AppText style={{ flex: 1, fontFamily: fonts.bold, fontSize: 14 }}>{`${low.length} stok menipis atau habis · ${allLow ? "Semua outlet aktif" : outlet?.name ?? "Outlet utama"}`}</AppText>
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{lowOnly ? "Semua produk" : "Lihat"}</AppText>
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.ink}>{lowOnly ? "Semua produk" : "Lihat"}</AppText>
         </Pressable>
       ) : null}
-      <BottomSheet visible={sheet === "category"} onClose={() => setSheet(null)} title="Kategori">
-        {[{ id: "all", name: "Semua kategori" }, ...categories].map((item) => (
-          <SheetOption key={item.id} label={item.name} selected={item.id === categoryId} onPress={() => { setCategoryId(item.id); setSheet(null); }} />
-        ))}
-      </BottomSheet>
-      <BottomSheet visible={sheet === "status"} onClose={() => setSheet(null)} title="Status produk">
-        {(Object.keys(STATUS_LABEL) as Status[]).map((key) => (
-          <SheetOption key={key} label={STATUS_LABEL[key]} selected={key === status} onPress={() => { setStatus(key); setSheet(null); }} />
-        ))}
-      </BottomSheet>
-      <BottomSheet visible={sheet === "type"} onClose={() => setSheet(null)} title="Jenis produk">
-        <SheetOption label="Semua jenis" selected={!type} onPress={() => { setType(undefined); setSheet(null); }} />
-        {(["SINGLE", "BUNDLE"] as const).map((option) => (
-          <SheetOption key={option} label={productTypeLabel[option]} selected={type === option}
-            onPress={() => { setType(option); setLowOnly(false); setSheet(null); }} />
-        ))}
-      </BottomSheet>
 
       {lowOnly ? (
         <FlatList

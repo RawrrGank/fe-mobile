@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useRef } from "react";
 import { Alert } from "react-native";
 
+import { confirmDialog } from "@/components/ui/organisms/dialog";
 import { auth } from "@/services/auth";
 import { cartTotals, useCart } from "@/store/cart-store";
 import { useOnboarding } from "@/store/onboarding-store";
@@ -10,7 +11,7 @@ import { useSession, withSession } from "@/store/session-store";
 /** T-7: keluar membuang keranjang Kasir (juga yang tersimpan di perangkat). Tanyakan dulu bila berisi. */
 function confirmDiscardCart(count: number) {
   return new Promise<boolean>((resolve) => {
-    Alert.alert(
+    confirmDialog(
       `Keluar dan buang ${count} item?`,
       "Keranjang belum dibayar. Order QRIS yang menunggu tetap bisa dibuka lagi setelah masuk.",
       [

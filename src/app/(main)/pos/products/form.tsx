@@ -6,7 +6,7 @@ import { Alert, View } from "react-native";
 import { OutletSelect } from "@/components/outlets";
 import { pickProductPhoto, ProductOutletSheet, ProductPhotos } from "@/components/pos";
 import { BundleComponentsForm } from "@/components/pos/bundle-components-form";
-import { AppText, Button, Checkbox, ErrorView, LoadingView, Notice, Screen, SelectField, TextField } from "@/components/ui";
+import { AppText, Button, Checkbox, ErrorView, LoadingView, Notice, Screen, SelectField, TextField, confirmDialog } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { useCatalogWrites } from "@/hooks/use-mutations";
 import { useOutlets } from "@/hooks/use-outlets";
@@ -235,7 +235,7 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
       repeat();
       return;
     }
-    Alert.alert("Buang perubahan?", "Isian produk yang belum disimpan akan hilang.", [
+    confirmDialog("Buang perubahan?", "Isian produk yang belum disimpan akan hilang.", [
       { text: "Lanjut mengisi", style: "cancel" },
       { text: "Buang", style: "destructive", onPress: () => {
         if (!editing) useFormDraft.getState().setProduct(null);

@@ -47,7 +47,7 @@ export function Button({ title, onPress, variant = "primary", size = "md", icon,
         <View style={styles.row}>
           {icon ? <Icon name={icon} size={18} color={fg} /> : null}
           <AppText
-            style={{ color: fg, fontFamily: fonts.bold, fontSize: size === "sm" ? 14 : variant === "link" ? 13 : 15 }}
+            style={{ color: fg, fontFamily: fonts.bold, fontSize: variant === "link" ? 13 : 14 }}
             numberOfLines={1}
           >
             {title}
@@ -62,13 +62,13 @@ const VARIANT: Record<Variant, { bg: string; fg: string; border?: string }> = {
   primary: { bg: colors.teal, fg: colors.ink },
   outline: { bg: colors.white, fg: colors.ink, border: colors.ink },
   dark: { bg: colors.dark, fg: colors.white },
-  danger: { bg: colors.white, fg: colors.danger, border: "#E3BDB7" },
+  danger: { bg: colors.white, fg: colors.danger, border: colors.dangerBorderSoft },
   link: { bg: "transparent", fg: colors.link },
 };
 
 const styles = StyleSheet.create({
   base: {
-    height: 48,
+    height: 44,
     borderRadius: radius.pill,
     paddingHorizontal: 20,
     alignItems: "center",

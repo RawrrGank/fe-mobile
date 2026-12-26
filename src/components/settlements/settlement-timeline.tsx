@@ -96,7 +96,7 @@ export function SettlementTimeline({ items, schedule, upcoming, isToday, allOutl
                       {problem ? (
                         <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel={`Ganti rekening ${entry.outlet.name}`}
                           onPress={() => router.push({ pathname: "/outlets/form", params: { id: entry.outlet.id, action: "CHANGE_ACCOUNT" } })}>
-                          <AppText variant="caption" style={{ fontFamily: fonts.bold }} color={colors.tealDeep}>Ganti rekening</AppText>
+                          <AppText variant="caption" style={{ fontFamily: fonts.bold }} color={colors.link}>Ganti rekening</AppText>
                         </Pressable>
                       ) : <AppText variant="caption" color={colors.muted}>Menunggu</AppText>}
                     </View>

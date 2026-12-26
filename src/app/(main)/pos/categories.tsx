@@ -5,7 +5,7 @@ import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { OutletSelect } from "@/components/outlets";
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
-import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField } from "@/components/ui";
+import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField, confirmDialog } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { useCatalogWrites } from "@/hooks/use-mutations";
 import { errorMessage, fieldErrors } from "@/lib/errors";
@@ -50,7 +50,7 @@ export default function Categories() {
   };
 
   const remove = (item: Category) =>
-    Alert.alert(`Hapus kategori ${item.name}?`, undefined, [
+    confirmDialog(`Hapus kategori ${item.name}?`, undefined, [
       { text: "Batal", style: "cancel" },
       {
         text: "Hapus",

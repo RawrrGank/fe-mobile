@@ -22,6 +22,8 @@ type Props = {
   children: ReactNode;
   /** sticky area at the bottom (main button) */
   footer?: ReactNode;
+  /** thin line above the footer (Kasir screens) */
+  footerBorder?: boolean;
   /** show back arrow; pass a function to override the default router.back() */
   back?: boolean | (() => void);
   /** onboarding step 1..10 → "Langkah x dari 10" + progress bar */
@@ -48,6 +50,7 @@ type Props = {
 export function Screen({
   children,
   footer,
+  footerBorder,
   back,
   step,
   totalSteps = TOTAL_STEPS,
@@ -108,7 +111,7 @@ export function Screen({
           </View>
         ) : null}
         {body}
-        {footer ? <View style={[styles.footer, background ? { backgroundColor: background } : null]}>{footer}</View> : null}
+        {footer ? <View style={[styles.footer, footerBorder && styles.footerBorder, background ? { backgroundColor: background } : null]}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -141,6 +144,7 @@ const styles = StyleSheet.create({
   bar: { height: 4, backgroundColor: colors.divider, marginHorizontal: 16, borderRadius: 2 },
   barFill: { height: "100%", backgroundColor: colors.teal, borderRadius: 2 },
   content: { padding: 16, gap: 14, flexGrow: 1 },
+  footerBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
   // prototype `.mf.of`: no top border on onboarding/login footers
   footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 8, backgroundColor: colors.white },
 });

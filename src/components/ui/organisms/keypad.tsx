@@ -12,7 +12,7 @@ export type KeypadKey = (typeof KEYS)[number];
  * Keypad 3×4 selebar layar (template-ui): tanpa garis dan tanpa latar, tinggi 68,
  * sorotan abu-abu saat ditekan.
  */
-export function Keypad({ onKey, disabled }: { onKey: (key: KeypadKey) => void; disabled?: boolean }) {
+export function Keypad({ onKey, disabled, compact }: { onKey: (key: KeypadKey) => void; disabled?: boolean; compact?: boolean }) {
   return (
     <View style={styles.pad}>
       {KEYS.map((key) => (
@@ -22,7 +22,7 @@ export function Keypad({ onKey, disabled }: { onKey: (key: KeypadKey) => void; d
           onPress={() => onKey(key)}
           accessibilityRole="button"
           accessibilityLabel={key === "del" ? "Hapus angka" : key}
-          style={({ pressed }) => [styles.key, pressed && { backgroundColor: colors.surface }]}
+          style={({ pressed }) => [styles.key, compact && styles.compact, pressed && { backgroundColor: colors.surface }]}
           testID={`key-${key}`}
         >
           {key === "del" ? <Icon name="del" size={24} /> : <AppText style={{ fontFamily: fonts.bold, fontSize: 24, lineHeight: 30 }}>{key}</AppText>}
@@ -35,4 +35,5 @@ export function Keypad({ onKey, disabled }: { onKey: (key: KeypadKey) => void; d
 const styles = StyleSheet.create({
   pad: { flexDirection: "row", flexWrap: "wrap" },
   key: { width: "33.333%", height: 68, alignItems: "center", justifyContent: "center", borderRadius: 34 },
+  compact: { height: 56 },
 });

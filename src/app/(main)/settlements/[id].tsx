@@ -112,7 +112,7 @@ export default function SettlementDetail() {
           <Pressable accessibilityRole="button" style={styles.link}
             // TODO(PM): kontak Merchant Care belum ditetapkan (sama dengan Akun → Bantuan).
             onPress={() => Alert.alert("Hubungi Merchant Care", "Hubungi Merchant Care melalui kanal resmi BNI dan sebutkan outlet serta jam settlement ini.")}>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.tealDeep}>Hubungi Merchant Care</AppText>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.link}>Hubungi Merchant Care</AppText>
           </Pressable>
         </View>
       ) : null}

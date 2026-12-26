@@ -90,7 +90,7 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
         <AppText variant="small" color={colors.muted} style={{ flex: 1 }} numberOfLines={2}>
           {`Kotor ${money(sales.grossSales)} · diskon −${money(sales.discount ?? 0)} · refund −${money(sales.refundTotal ?? 0)}`}
         </AppText>
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{details ? "Tutup" : "Rincian ›"}</AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>{details ? "Tutup" : "Rincian ›"}</AppText>
       </Pressable>
       {details ? (
         <View style={{ paddingTop: 4 }}>
@@ -149,7 +149,7 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
         <AppText style={styles.sectionTitle}>Produk terlaris</AppText>
         {top.length > 3 ? (
           <Pressable onPress={() => setAllTop((v) => !v)} accessibilityRole="button" style={styles.textLink}>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{allTop ? "Tampilkan 3" : "Lihat 5"}</AppText>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>{allTop ? "Tampilkan 3" : "Lihat 5"}</AppText>
           </Pressable>
         ) : null}
       </View>

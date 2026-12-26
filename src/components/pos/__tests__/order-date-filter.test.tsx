@@ -136,10 +136,10 @@ describe("OrderDateFilter (chip)", () => {
   it("memilih preset menutup sheet dan memanggil onChange", async () => {
     const { onChange } = await setup("today", true);
     await fireEvent.press(screen.getByTestId("chip-date-filter"));
-    expect(screen.getByText("Tanggal transaksi")).toBeTruthy();
+    expect(screen.getByLabelText("Tanggal transaksi")).toBeTruthy();
     await fireEvent.press(screen.getByText("7 hari"));
     expect(onChange).toHaveBeenCalledWith("7d");
-    expect(screen.queryByText("Tanggal transaksi")).toBeNull();
+    expect(screen.queryByLabelText("Tanggal transaksi")).toBeNull();
   });
 
   it("rentang kustom: terapkan menutup sheet", async () => {

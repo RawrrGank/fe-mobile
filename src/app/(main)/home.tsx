@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PendingQrRow } from "@/components/payments/pending-qr-row";
 import { PaymentRow, RevenueChart, SettlementList, SettlementUpcomingCard } from "@/components/home";
-import { AppText, BottomSheet, Button, EmptyState, FlatRow, Icon, Logo, Notice, QrisFab, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
+import { AppText, BottomSheet, Button, confirmDialog, EmptyState, FlatRow, Icon, Logo, Notice, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, firstName, greeting, rupiah, timeWib, wibDay } from "@/lib/format";
@@ -16,10 +16,12 @@ import { queryKeys } from "@/lib/query-client";
 import { home } from "@/services/home";
 import { useMock } from "@/services/http";
 import { settlements, type SettlementUpcoming } from "@/services/settlements";
-import { setPosActive } from "@/store/pos-store";
+import { cartTotals, useCart } from "@/store/cart-store";
+import { useOutletStore } from "@/store/outlet-store";
+import { setPosActive, usePos } from "@/store/pos-store";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
 import { useSession, withSession } from "@/store/session-store";
-import { colors, fonts, radius } from "@/theme";
+import { colors, fonts, radius, shadow } from "@/theme";
 
 type Tab = "trx" | "set";
 type Sheet = null | "outlet" | "setinfo";
@@ -69,7 +71,7 @@ export default function Home() {
 
   const payments = current?.payments ?? [];
   const loadSettlements = useCallback(async () => {
-    if (tab !== "set") return;
+    if (tab !== "set") return null;
     const [recent, successful] = await Promise.all([
       settlements.list({ outletId, size: 20, now: today }),
       settlements.list({ outletId, size: 20, status: "SUCCESS", now: today }),
@@ -98,7 +100,31 @@ export default function Home() {
   const showOutletLine = (hasMultipleOutlets && !outletId) || outletInactive;
   const loadFailed = homeError?.message;
   const unread = current?.unread ?? 0;
-  const posOff = current?.posActive === false;
+  // `undefined` selama belum diketahui: tombol Kasir maupun ajakan aktivasi tidak ditampilkan.
+  const storedPos = usePos((state) => state.active);
+  const posActive = storedPos ?? current?.posActive;
+  const posOff = posActive === false;
+
+  /** Buka Mode Kasir dengan outlet yang sedang dipilih di Beranda. */
+  function openKasir(view: "catalog" | "amount") {
+    const active = outletList?.filter((item) => item.status === "ACTIVE") ?? [];
+    const target = active.find((item) => item.id === outletId)?.id;
+    const { checkoutOutletId, selectCheckout } = useOutletStore.getState();
+    const go = () => router.push({ pathname: "/kasir", params: { view } });
+    // Dengan satu outlet aktif, Mode Kasir memilihnya sendiri.
+    if (!target || active.length < 2 || target === checkoutOutletId) return go();
+    const apply = () => {
+      useCart.getState().clear();
+      selectCheckout(target);
+      go();
+    };
+    const count = cartTotals(useCart.getState().items).count;
+    if (!count) return apply();
+    confirmDialog("Ganti outlet kasir?", `Keranjang berisi ${count} item dari outlet lain dan akan dikosongkan.`, [
+      { text: "Batal", style: "cancel" },
+      { text: "Ganti outlet", onPress: apply },
+    ]);
+  }
 
   function pickOutlet(id: string | null) {
     if (hasMultipleOutlets) {
@@ -115,7 +141,7 @@ export default function Home() {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       {/* .mtop */}
       <View style={styles.top}>
         <Logo />
@@ -159,65 +185,44 @@ export default function Home() {
 
         {tab === "trx" ? (
           <>
-            {/* Kartu Transaksi hari ini: atas tosca, bawah putih berisi baris datar */}
-            <SummaryCard
-              top={
-                <>
-                  {showOutletLine ? <View style={styles.outletLine}>
-                    <Icon name="store" size={15} />
-                    <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{displayedOutletName}</AppText>
-                    {outletInactive ? <AppText variant="caption" color={colors.muted}>· Nonaktif</AppText> : null}
-                  </View> : null}
-                  <AppText variant="caption">Transaksi hari ini</AppText>
-                  <View style={styles.amtRow}>
-                    <AppText style={styles.amt}>{hide ? "Rp••••••" : todayTotal === undefined ? "—" : rupiah(todayTotal)}</AppText>
-                    {eye}
-                  </View>
-                  <AppText variant="caption">
-                    {todayCount === undefined ? dateLong(today, "Asia/Jakarta") : (
-                      <>
-                        <AppText style={styles.b12}>{todayCount} transaksi berhasil</AppText> · {dateLong(today, "Asia/Jakarta")}
-                      </>
-                    )}
-                  </AppText>
-                </>
-              }
-              bottom={
-                <View style={styles.hcRows}>
-                  {revenue?.error ? (
-                    <FlatRow dot={colors.danger} title="Transaksi hari ini gagal dimuat" link="Coba lagi" onPress={() => void load()} testID="btn-retry-today" />
-                  ) : null}
-                  <FlatRow icon="qr" title="Terima Pembayaran"
-                    subtitle={suspended ? "Tidak tersedia saat akun ditangguhkan" : "Ketik nominal · QR berlaku 15 menit"}
-                    chevron disabled={suspended}
-                    onPress={() => router.push({ pathname: "/qris", params: { mode: "amount" } })} testID="row-terima-pembayaran" />
-                  <FlatRow icon="qr" title="Pindai QR pelanggan" chevron disabled={suspended}
-                    onPress={() => router.push("/qris-cpm")} />
-                  <PendingQrRow outletId={outletId} />
-                  <FlatRow icon="clock" title={upcoming ? `Settlement berikutnya · ${nextLabel}` : "Settlement berikutnya"}
-                    subtitle={upcoming ? (upcoming.pendingNet > 0 ? (hide ? "Rp••••••" : `± ${rupiah(upcoming.pendingNet)}`) : "Tidak ada dana yang menunggu") : upcomingError ? "Belum bisa dimuat" : "Memuat jadwal…"}
-                    chevron tone="quiet" bottomBorder={false} onPress={() => setTab("set")} testID="row-settlement-berikutnya" />
+            <View style={styles.todayCard}>
+              {showOutletLine ? <View style={styles.outletLine}>
+                <Icon name="store" size={15} />
+                <AppText variant="caption" weight="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>{displayedOutletName}</AppText>
+                {outletInactive ? <AppText variant="caption" color={colors.muted}>· Nonaktif</AppText> : null}
+              </View> : null}
+              <View>
+                <AppText variant="caption" color={colors.muted}>Transaksi hari ini</AppText>
+                <View style={styles.amtRow}>
+                  <AppText style={styles.todayAmt} numberOfLines={1} adjustsFontSizeToFit>{hide ? "Rp••••••" : todayTotal === undefined ? "—" : rupiah(todayTotal)}</AppText>
+                  {eye}
                 </View>
-              }
-            />
+                <AppText variant="caption" color={colors.muted}>{todayCount === undefined ? dateLong(today, "Asia/Jakarta") : `${todayCount} transaksi berhasil`}</AppText>
+              </View>
+              {revenue?.error ? (
+                <FlatRow dot={colors.danger} title="Transaksi hari ini gagal dimuat" link="Coba lagi" onPress={() => void load()} testID="btn-retry-today" />
+              ) : null}
+              <PendingQrRow outletId={outletId} />
+              <RevenueChart daily={revenue?.value?.daily} hide={hide} error={revenue?.error} picked={bar} onPick={setBar} onRetry={() => void load()}
+                onOpenReports={posOff ? () => router.push("/reports") : undefined} />
+            </View>
 
-            {/* Kasir (POS) — baris datar, tampil selama modul nonaktif */}
             {posOff && !suspended ? (
               <View style={styles.posRow}>
                 <FlatRow icon="store" title="Kasir (POS)" subtitle="Buat QR dari katalog produk dan pantau stok." link="Aktifkan"
                   bottomBorder={false} onPress={() => router.push("/pos")} testID="card-pos-promo" />
               </View>
-            ) : current?.posActive ? (
-              // HOME-02: pintasan POS setelah modul aktif.
+            ) : posActive ? (
+              // HOME-02: pintasan POS setelah modul aktif. Kasir ada di tombol bawah.
               <View style={styles.shortcuts}>
                 {([
-                  ["grid", "Kasir", "/kasir"],
                   ["box", "Produk", "/pos/products"],
                   ["chart", "Laporan", "/reports?tab=sales"],
-                ] as const).filter(([, , href]) => !suspended || href !== "/kasir").map(([icon, label, href]) => (
+                ] as const).map(([icon, label, href]) => (
                   <Pressable key={label} style={styles.shortcut} onPress={() => router.push(href)} accessibilityRole="button" testID={`shortcut-${label}`}>
-                    <Icon name={icon} size={18} color={colors.tealDark} />
-                    <AppText variant="caption" weight="semibold">{label}</AppText>
+                    <View style={styles.shortcutIcon}><Icon name={icon} size={20} /></View>
+                    <AppText style={{ fontFamily: fonts.bold, fontSize: 14, flex: 1 }} numberOfLines={1}>{label}</AppText>
+                    <Icon name="chev" size={16} color={colors.muted} />
                   </Pressable>
                 ))}
               </View>
@@ -227,12 +232,12 @@ export default function Home() {
               <View style={styles.sectionHead}>
                 <AppText variant="h2" style={{ flex: 1 }}>Transaksi terakhir</AppText>
                 <Pressable onPress={() => router.push("/transactions")} hitSlop={8} style={[styles.linkBtn, styles.linkRow]} accessibilityRole="button" accessibilityLabel="Lihat semua transaksi" testID="link-all-transactions">
-                  <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Lihat semua</AppText>
-                  <Icon name="chev" size={16} color={colors.tealDeep} />
+                  <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>Lihat semua</AppText>
+                  <Icon name="chev" size={16} color={colors.link} />
                 </Pressable>
               </View>
               {payments.length ? (
-                payments.slice(0, 5).map((p) => (
+                payments.slice(0, 3).map((p) => (
                   <Pressable key={p.id} accessibilityRole="button"
                     onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: p.id } })}>
                     <PaymentRow payment={p} fallbackTitle={useMock ? "Terima Pembayaran" : undefined} />
@@ -245,10 +250,6 @@ export default function Home() {
               )}
             </View>
 
-            <View style={[styles.section, styles.sectionDivided]}>
-              <RevenueChart daily={revenue?.value?.daily} hide={hide} error={revenue?.error} picked={bar} onPick={setBar} onRetry={() => void load()}
-                onOpenReports={() => router.push("/reports")} />
-            </View>
           </>
         ) : (
           <>
@@ -311,8 +312,8 @@ export default function Home() {
               <View style={styles.sectionHead}>
                 <AppText variant="h2" style={{ flex: 1 }} accessibilityRole="header">Riwayat Settlement</AppText>
                 <Pressable onPress={() => router.push("/settlements")} hitSlop={8} style={[styles.linkBtn, styles.linkRow]} accessibilityRole="button" accessibilityLabel="Lihat semua settlement" testID="link-all-settlements">
-                  <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>Lihat semua</AppText>
-                  <Icon name="chev" size={16} color={colors.tealDeep} />
+                  <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>Lihat semua</AppText>
+                  <Icon name="chev" size={16} color={colors.link} />
                 </Pressable>
               </View>
               {settlementError ? <EmptyState title={settlementError} action={<Button title="Coba lagi" onPress={retrySettlements} />} />
@@ -324,10 +325,22 @@ export default function Home() {
           </>
         )}
 
-        {/* ruang di bawah daftar agar tombol QRIS mengambang tidak menutup isi (T-17) */}
-        <View style={{ height: 112 }} />
       </ScrollView>
-      <QrisFab label="QRIS" onPress={() => router.push("/qris")} testID="fab-qris" />
+      <View style={styles.actions}>
+        {posActive && !suspended ? (
+          <Pressable style={({ pressed }) => [styles.action, styles.actionAlt, pressed && styles.pressed]} onPress={() => openKasir("catalog")}
+            accessibilityRole="button" accessibilityLabel="Kasir" testID="shortcut-Kasir">
+            <Icon name="store" size={20} />
+            <AppText style={styles.actionText}>Kasir</AppText>
+          </Pressable>
+        ) : null}
+        {/* Akun ditangguhkan: hanya QRIS statis, seperti sebelumnya. */}
+        <Pressable style={({ pressed }) => [styles.action, styles.actionMain, pressed && styles.pressed]} onPress={() => suspended ? router.push("/qris") : openKasir("amount")}
+          accessibilityRole="button" accessibilityLabel="QRIS" testID="fab-qris">
+          <Icon name="qr" size={20} color={colors.white} />
+          <AppText style={styles.actionText} color={colors.white}>QRIS</AppText>
+        </Pressable>
+      </View>
 
       {/* outlet sheet */}
       <BottomSheet visible={sheet === "outlet"} onClose={() => setSheet(null)} title={hasMultipleOutlets ? "Pilih outlet" : "Outlet"}>
@@ -428,14 +441,23 @@ const styles = StyleSheet.create({
   eye: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   outletLine: { flexDirection: "row", alignItems: "center", gap: 6, paddingBottom: 6 },
   hcRows: { paddingHorizontal: 16 },
+  todayCard: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, padding: 16, gap: 12, backgroundColor: colors.white },
+  todayAmt: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 40, letterSpacing: -0.4, flexShrink: 1 },
+  actions: { flexDirection: "row", justifyContent: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.white },
+  action: { flex: 1, maxWidth: 180, height: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.ink, ...shadow.floating },
+  actionMain: { backgroundColor: colors.ink },
+  actionAlt: { backgroundColor: colors.white },
+  actionText: { fontFamily: fonts.bold, fontSize: 15 },
+  pressed: { opacity: 0.85 },
   posRow: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.divider, paddingHorizontal: 0 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   linkBtn: { minHeight: 44, justifyContent: "center" },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 2 },
   section: { marginTop: 10 },
   sectionDivided: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 20 },
-  shortcuts: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  shortcut: { flexGrow: 1, flexBasis: "28%", minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.surface },
+  shortcuts: { flexDirection: "row", gap: 12 },
+  shortcut: { flex: 1, height: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSoft },
+  shortcutIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.iconBg, alignItems: "center", justifyContent: "center" },
   b12: { fontFamily: fonts.bold, fontSize: 12 },
   sth: { flexDirection: "row", alignItems: "center", gap: 2 },
   kvs: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },

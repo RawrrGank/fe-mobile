@@ -10,7 +10,7 @@ import { useCashierWrites } from "@/hooks/use-mutations";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useOutletStore } from "@/store/outlet-store";
 import { PasswordReveal } from "@/components/pos";
-import { AppText, Badge, BottomSheet, Button, Card, ErrorView, InfoRow, LoadingView, PagedFooter, Screen, TextField } from "@/components/ui";
+import { AppText, Badge, BottomSheet, Button, Card, ErrorView, InfoRow, LoadingView, PagedFooter, Screen, TextField, confirmDialog } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { dateTime } from "@/lib/format";
@@ -73,7 +73,7 @@ export default function CashierDetail() {
   };
 
   const reset = () =>
-    Alert.alert("Reset password kasir?", "Password lama tidak berlaku lagi. Kasir wajib mengganti password baru saat login berikutnya.", [
+    confirmDialog("Reset password kasir?", "Password lama tidak berlaku lagi. Kasir wajib mengganti password baru saat login berikutnya.", [
       { text: "Batal", style: "cancel" },
       {
         text: "Reset",

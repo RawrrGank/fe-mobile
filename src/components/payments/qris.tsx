@@ -185,6 +185,11 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const errorText = error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText> : null;
   const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate || !outletId || invalid} loading={busy} onPress={() => void create()} testID="btn-create-qr" />;
 
+  const scanButton = (
+    <Button title="Pindai QR" icon="scan" variant="outline" disabled={!outletId || busy} testID="btn-scan-qr"
+      onPress={() => router.push({ pathname: "/qris-cpm", params: { outletId: outletId ?? "", ...(value ? { amount } : {}) } })} />
+  );
+
   const sheet = (
     <BottomSheet visible={outletSheet} onClose={() => setOutletSheet(false)} title="Pilih outlet">
       {active?.map((outlet) => (
@@ -205,12 +210,12 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
       </ScrollView>
       <View style={styles.footer}>
         {footer}
-        <Button title="Pindai QR" icon="scan" variant="outline" disabled={!outletId || busy} testID="btn-scan-qr"
-          onPress={() => router.push({ pathname: "/qris-cpm", params: { outletId: outletId ?? "", ...(value ? { amount } : {}) } })} />
+        {scanButton}
       </View>
     </KeyboardAvoidingView>
   ) : (
-    <Screen title="Terima Pembayaran" scroll={false} back={() => { if (!locked.current) onBack?.(); }} footer={footer}>
+    <Screen title="Terima Pembayaran" scroll={false} back={() => { if (!locked.current) onBack?.(); }}
+      footer={<View style={{ gap: 10 }}>{footer}{scanButton}</View>}>
       {outletRow}
       {notice}
       <View style={styles.middle}>{amountBlock}</View>

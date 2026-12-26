@@ -40,8 +40,9 @@ export default function TransactionDetail() {
   };
 
   // Pembayaran yang masih menunggu punya layar sendiri (QR, Cek, Batalkan).
-  if (item?.qrMode === "CPM") return <Redirect href={{ pathname: "/qris-cpm/[id]", params: { id: item.id } }} />;
-  if (item?.status === "PENDING") return <Redirect href={{ pathname: "/qr/[id]", params: { id: item.id } }} />;
+  if (item?.status === "PENDING") {
+    return <Redirect href={{ pathname: item.qrMode === "CPM" ? "/qris-cpm/[id]" : "/qr/[id]", params: { id: item.id } }} />;
+  }
 
   if (error) {
     return (

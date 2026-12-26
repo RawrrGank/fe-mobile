@@ -23,6 +23,12 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## Git Workflow
+
+- Jangan mengembangkan atau commit langsung di `main`. Push ke `main` otomatis mengirim OTA ke penguji.
+- Sebelum mengubah berkas, `git fetch` lalu buat branch baru dari `origin/main` (`feat/<nama>` atau `fix/<nama>`). Jika sudah di branch kerja untuk tugas yang sama, lanjutkan di situ.
+- Perubahan masuk ke `main` lewat pull request. Merge dilakukan oleh user.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.

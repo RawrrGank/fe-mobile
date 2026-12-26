@@ -13,14 +13,14 @@ describe("secure-storage", () => {
     registerSecureKey("kunci-lain");
     await clearSecureData();
     const deleted = store.deleteItemAsync.mock.calls.map(([key]) => key);
-    expect(deleted).toEqual(expect.arrayContaining(["wondr-refresh-token", "onboarding-draft", "kunci-lain"]));
+    expect(deleted).toEqual(expect.arrayContaining(["wondr-auth-secure", "onboarding-draft", "kunci-lain"]));
   });
 
   it("tetap menghapus key lain bila satu key gagal, lalu melaporkan galatnya", async () => {
     registerSecureKey("kunci-gagal");
     store.deleteItemAsync.mockImplementation(async (key: string) => { if (key === "kunci-gagal") throw new Error("keychain"); });
     await expect(clearSecureData()).rejects.toThrow("keychain");
-    expect(store.deleteItemAsync.mock.calls.map(([key]) => key)).toEqual(expect.arrayContaining(["wondr-refresh-token", "onboarding-draft"]));
+    expect(store.deleteItemAsync.mock.calls.map(([key]) => key)).toEqual(expect.arrayContaining(["wondr-auth-secure", "onboarding-draft"]));
     store.deleteItemAsync.mockImplementation(async () => undefined);
   });
 
@@ -44,7 +44,7 @@ describe("logout dan SecureStore", () => {
     await useAuthStore.getState().logout();
     expect(useOnboarding.getState().ktp).toBeNull();
     const deleted = store.deleteItemAsync.mock.calls.map(([key]) => key);
-    expect(deleted).toEqual(expect.arrayContaining(["wondr-refresh-token", "onboarding-draft"]));
+    expect(deleted).toEqual(expect.arrayContaining(["wondr-auth-secure", "onboarding-draft"]));
   });
 
   it("logout menolak bila SecureStore gagal menghapus, tapi sesi di memori tetap bersih", async () => {

@@ -7,14 +7,10 @@ import { registerSecureKey, secureGet, secureRemove, secureSet, secureStoreAvail
 
 export const canRestoreSession = !useMock && !!apiBaseUrl && secureStoreAvailable;
 
-/** Key sebelum sesi disimpan lewat `persist`; dibaca sekali agar pengguna lama tidak perlu masuk ulang. */
-const legacyKey = registerSecureKey("wondr-refresh-token");
-
 /** Penanda bahwa ada sesi tersimpan yang boleh dihapus. */
 let stored = false;
-let legacyFound = false;
 
-type Envelope = { apiBaseUrl?: string; refreshToken?: string; state?: Envelope; version?: number };
+type Envelope = { apiBaseUrl?: string };
 
 function parse(value: string | null) {
   try {
@@ -22,14 +18,6 @@ function parse(value: string | null) {
   } catch {
     return null;
   }
-}
-
-async function readLegacy() {
-  const saved = parse(await secureGet(legacyKey));
-  const old = saved?.state ?? saved;
-  if (old?.apiBaseUrl !== apiBaseUrl || typeof old?.refreshToken !== "string") return null;
-  legacyFound = true;
-  return JSON.stringify({ state: { token: { refreshToken: old.refreshToken }, user: null }, version: 0 });
 }
 
 /** Sebagian iOS menolak nilai SecureStore di atas ±2 KB (materi Sesi 4). */
@@ -55,13 +43,8 @@ export const expoSecureAdapter: StateStorage = {
     registerSecureKey(name);
     if (!canRestoreSession) return null;
     const value = await secureGet(name);
-    if (value === null) {
-      const legacy = await readLegacy();
-      stored = legacy !== null;
-      return legacy;
-    }
     const saved = parse(value);
-    if (!saved) await secureRemove(name).catch(() => undefined);
+    if (value !== null && !saved) await secureRemove(name).catch(() => undefined);
     if (saved?.apiBaseUrl !== apiBaseUrl) return null;
     stored = true;
     return value;
@@ -78,10 +61,6 @@ export const expoSecureAdapter: StateStorage = {
         // Tanpa penanda ini, gagal baca sesaat saat hidrasi akan menghapus sesi yang masih sah.
         stored = false;
         await secureRemove(name);
-      } else return;
-      if (legacyFound) {
-        legacyFound = false;
-        await secureRemove(legacyKey);
       }
     } catch {
       showBanner({ title: "Sesi tidak tersimpan", message: "Kamu mungkin perlu masuk kembali saat aplikasi dibuka ulang.", tone: "warning" });

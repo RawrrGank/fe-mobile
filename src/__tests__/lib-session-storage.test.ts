@@ -1,6 +1,5 @@
 
 const KEY = "wondr-auth-secure";
-const OLD = "wondr-refresh-token";
 
 function load(opts: { useMock: boolean; apiBaseUrl: string; os: string }) {
   jest.resetModules();
@@ -48,17 +47,6 @@ describe("session-storage", () => {
     expect(await mod.expoSecureAdapter.getItem(KEY)).toBe(saved("rt-2"));
     store.getItemAsync.mockResolvedValueOnce(saved("x", "https://lain"));
     expect(await mod.expoSecureAdapter.getItem(KEY)).toBeNull();
-  });
-
-  it("memindahkan token lama lalu menghapus key lama setelah tersimpan", async () => {
-    for (const old of [{ apiBaseUrl: real.apiBaseUrl, refreshToken: "lama" }, { state: { apiBaseUrl: real.apiBaseUrl, refreshToken: "lama" }, version: 1 }]) {
-      const { store, mod } = load(real);
-      store.getItemAsync.mockImplementation(async (key: string) => (key === OLD ? JSON.stringify(old) : null));
-      const value = await mod.expoSecureAdapter.getItem(KEY);
-      expect(JSON.parse(value!).state).toEqual({ token: { refreshToken: "lama" }, user: null });
-      await mod.expoSecureAdapter.setItem(KEY, value!);
-      expect(store.deleteItemAsync).toHaveBeenCalledWith(OLD);
-    }
   });
 
   it("gagal baca sesaat tidak menghapus sesi tersimpan saat hidrasi", async () => {

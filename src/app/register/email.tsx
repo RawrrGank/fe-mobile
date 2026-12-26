@@ -18,7 +18,7 @@ export default function EmailStep() {
   const [error, setError] = useState<string>();
 
   const submit = () => {
-    if (!isEmail(email)) return setError("Format email belum benar");
+    if (!isEmail(email)) return setError(email.trim() ? "Format email belum benar" : "Isi email dulu.");
     const normalized = email.trim().toLowerCase();
     if (fromReview) {
       set({ email: normalized });
@@ -34,7 +34,7 @@ export default function EmailStep() {
   };
 
   return (
-    <Screen back step={2} footer={<Button title={fromReview ? "Simpan" : "Lanjut"} disabled={!email} onPress={submit} testID="btn-next" />}>
+    <Screen back step={2} footer={<Button title={fromReview ? "Simpan" : "Lanjut"} onPress={submit} testID="btn-next" />}>
       <ScreenTitle title="Masukin email" subtitle="Email akan digunakan untuk user login ke halaman wondr merchant" />
       <TextField
         label="Email"
@@ -44,6 +44,7 @@ export default function EmailStep() {
           setError(undefined);
         }}
         error={error}
+        onBlur={() => { if (email && !isEmail(email)) setError("Format email belum benar"); }}
         placeholder="nama@email.com"
         keyboardType="email-address"
         autoCapitalize="none"

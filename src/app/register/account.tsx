@@ -12,6 +12,20 @@ import { onboarding } from "@/services/onboarding";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, fonts } from "@/theme";
 
+/** Why the rekening cannot be sent yet; undefined when it can. */
+const accountProblem = (value: string) => {
+  if (!value) return "Isi nomor rekening dulu.";
+  if (useMock) return value.length === 10 ? undefined : `Nomor rekening harus 10 digit, baru terisi ${value.length}.`;
+  return value.length >= 6 && value.length <= 20 ? undefined : "Nomor rekening harus 6 sampai 20 digit.";
+};
+
+const phoneProblem = (value: string) => {
+  if (!value) return "Isi nomor HP dulu.";
+  if (!value.startsWith("8")) return "Nomor HP harus diawali 8, contoh 812 3456 7890.";
+  if (value.length < 9) return "Nomor HP belum lengkap, minimal 9 digit.";
+  return /^8[0-9]{8,13}$/.test(value) ? undefined : "Nomor HP terlalu panjang, maksimal 14 digit.";
+};
+
 /** Step 1 — prototype `onb-rek`: rekening aktif + Nomor HP. */
 export default function AccountStep() {
   const o = useOnboarding();
@@ -25,16 +39,17 @@ export default function AccountStep() {
   const checking = useRef(false);
   const focus = useRef(0);
   const [busy, setBusy] = useState(false);
-  const accountLengthValid = useMock ? rek.length === 10 : rek.length >= 6 && rek.length <= 20;
-  const phoneValid = /^8[0-9]{8,13}$/.test(phone);
 
   useFocusEffect(useCallback(() => () => {
     focus.current += 1;
   }, []));
 
   const submit = async () => {
-    if (checking.current || retryIn > 0 || !accountLengthValid || !phoneValid) return;
-    setErrors({});
+    if (checking.current || retryIn > 0) return;
+    // The button stays tappable so that a tap can say what is still wrong.
+    const problems = { rek: accountProblem(rek), phone: phoneProblem(phone) };
+    setErrors(problems);
+    if (problems.rek || problems.phone) return;
     setMessage(undefined);
     checking.current = true;
     setBusy(true);
@@ -90,7 +105,7 @@ export default function AccountStep() {
     <Screen
       back
       step={1}
-      footer={<Button title={fromReview ? "Simpan" : "Lanjut"} loading={busy} disabled={!accountLengthValid || !phoneValid || retryIn > 0} onPress={submit} testID="btn-next" />}
+      footer={<Button title={fromReview ? "Simpan" : "Lanjut"} loading={busy} disabled={retryIn > 0} onPress={submit} testID="btn-next" />}
     >
       <ScreenTitle
         title="Isi data rekening aktif"
@@ -117,8 +132,10 @@ export default function AccountStep() {
         value={rek}
         onChangeText={(t) => {
           setRek(onlyDigits(t));
-          setErrors({});
+          setErrors((current) => ({ ...current, rek: undefined }));
         }}
+        // Leaving a filled field checks it at once; an untouched one is left alone until "Lanjut".
+        onBlur={() => { if (rek) setErrors((current) => ({ ...current, rek: accountProblem(rek) ?? current.rek })); }}
         error={errors.rek}
         placeholder={useMock ? "10 digit rekening BNI" : "Nomor rekening BNI"}
         keyboardType="number-pad"
@@ -130,8 +147,9 @@ export default function AccountStep() {
         value={phone}
         onChangeText={(t) => {
           setPhone(onlyDigits(t).replace(/^(?:62|0+)/, ""));
-          setErrors({});
+          setErrors((current) => ({ ...current, phone: undefined }));
         }}
+        onBlur={() => { if (phone) setErrors((current) => ({ ...current, phone: phoneProblem(phone) ?? current.phone })); }}
         error={errors.phone}
         hint="Pastiin nomornya yang digunakan saat buat rekening."
         placeholder="812 3456 7890"

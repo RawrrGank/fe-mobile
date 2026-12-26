@@ -22,6 +22,7 @@ export default function CashierDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { value: active, error: outletError, retry } = useOutlets("ACTIVE");
   const [moving, setMoving] = useState(false);
+  const [triedMove, setTriedMove] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
   const client = useQueryClient();
   const writes = useCashierWrites();
@@ -142,11 +143,13 @@ export default function CashierDetail() {
         <Button title="Simpan" loading={busy} onPress={() => void rename()} />
       </BottomSheet>
 
-      <BottomSheet visible={moving} onClose={() => { if (!busy) setMoving(false); }} title="Pindah outlet">
+      <BottomSheet visible={moving} onClose={() => { if (!busy) { setMoving(false); setTriedMove(false); } }} title="Pindah outlet">
         <OutletSelect inline items={active?.filter((outlet) => outlet.id !== cashier.outlet?.id)} value={target}
           onChange={setTarget} error={outletError} retry={retry} disabled={busy} />
         <AppText variant="caption">Kasir harus masuk kembali dengan kode outlet baru.</AppText>
-        <Button title="Pindahkan kasir" disabled={!target || busy} onPress={() => {
+        {triedMove && !target ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Pilih outlet tujuan dulu.</AppText> : null}
+        <Button title="Pindahkan kasir" disabled={busy} onPress={() => {
+          setTriedMove(true);
           if (!target) return;
           void run(async () => {
             setCashier(await writes.move(id, target));

@@ -173,7 +173,6 @@ export default function ForgotPassword() {
     );
   }
 
-  const passwordOk = passwordRules(password).every((rule) => rule.ok);
   const matches = !!confirm && confirm === password;
 
   return (
@@ -211,8 +210,7 @@ export default function ForgotPassword() {
             onPress={() => void sendCode(sentTo)}
             style={styles.linkStart}
           />
-          <Button title="Verifikasi kode" onPress={verifyCode} loading={busy}
-            disabled={otp.length !== 6 || codeLeft === 0} testID="btn-verify-reset-code" />
+          <Button title="Verifikasi kode" onPress={verifyCode} loading={busy} testID="btn-verify-reset-code" />
         </>
       ) : null}
 
@@ -228,7 +226,6 @@ export default function ForgotPassword() {
             error={errors.confirm} password autoComplete="new-password" editable={!busy} />
           {matches && !errors.confirm ? <AppText variant="small" color={colors.success} weight="bold">Cocok ✓</AppText> : null}
           <Button title="Simpan password" onPress={savePassword} loading={busy}
-            disabled={!passwordOk || !confirm}
             testID="btn-save-password" />
         </>
       ) : null}

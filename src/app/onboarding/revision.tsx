@@ -4,6 +4,7 @@ import { Alert, View } from "react-native";
 
 import { ApplicationDocuments, ApplicationFields, applicationPatch, draftValues, isApplicationField, PhotoCard, type ApplicationField } from "@/components/onboarding";
 import { AppText, Button, Checkbox, Notice, Screen, ScreenTitle } from "@/components/ui";
+import { colors } from "@/theme";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
 import { dateLong, timeWib } from "@/lib/format";
@@ -45,10 +46,13 @@ function RevisionForm({ application }: { application: Application }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const saving = useRef(false);
+  const [tried, setTried] = useState(false);
   const [agree, setAgree] = useState({ agreeTerms: !!application.consents?.agreeTerms, agreeDataPrivacy: !!application.consents?.agreeDataPrivacy });
 
   const submit = async () => {
-    if (saving.current || !agree.agreeTerms || !agree.agreeDataPrivacy) return;
+    if (saving.current) return;
+    setTried(true);
+    if (!agree.agreeTerms || !agree.agreeDataPrivacy) return;
     const current = applicationPatch(fields, values, previous);
     setErrors(current.errors);
     if (Object.keys(current.errors).length) return;
@@ -93,7 +97,10 @@ function RevisionForm({ application }: { application: Application }) {
 
   const supported = fields.length || slots.length;
   return <Screen back title="Revisi pengajuan" footer={supported ? (
-    <Button title="Kirim ulang" loading={busy} disabled={!agree.agreeTerms || !agree.agreeDataPrivacy} onPress={submit} />
+    <>
+      {tried && !(agree.agreeTerms && agree.agreeDataPrivacy) ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Centang persetujuan yang belum dicentang dulu.</AppText> : null}
+      <Button title="Kirim ulang" loading={busy} onPress={submit} />
+    </>
   ) : undefined}>
     <ScreenTitle title="Perbaiki data dan berkas yang diminta" subtitle={application.revisionDeadline
       ? `Batas revisi ${dateLong(application.revisionDeadline, "Asia/Jakarta")} · ${timeWib(application.revisionDeadline)} WIB` : undefined} />
@@ -128,10 +135,13 @@ function MockRevision() {
   const allFixed = o.revisionNotes.every((n) => fixed.includes(n.type));
 
   const submitting = useRef(false);
+  const [triedPhotos, setTriedPhotos] = useState(false);
   const staged = useRef<Partial<Record<DocumentType, { uri: string; id: string }>>>({});
   const [busy, setBusy] = useState(false);
   const resubmit = async () => {
-    if (submitting.current || !allFixed || !o.revisionNotes.length) return;
+    if (submitting.current || !o.revisionNotes.length) return;
+    setTriedPhotos(true);
+    if (!allFixed) return;
     submitting.current = true;
     setBusy(true);
     try {
@@ -173,7 +183,10 @@ function MockRevision() {
   };
 
   return (
-    <Screen headerRight={<View />} footer={<Button title="Kirim ulang" disabled={busy || !allFixed || !o.revisionNotes.length} onPress={resubmit} testID="btn-resubmit" />}>
+    <Screen headerRight={<View />} footer={<>
+      {triedPhotos && !allFixed ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Unggah ulang semua foto yang diminta dulu.</AppText> : null}
+      <Button title="Kirim ulang" disabled={busy || !o.revisionNotes.length} onPress={resubmit} testID="btn-resubmit" />
+    </>}>
       <ScreenTitle title="Perbaiki dokumen pendaftaran" subtitle="Data lain sudah sesuai. Cukup unggah ulang foto berikut." />
 
       {o.revisionNotes.map((n) => (

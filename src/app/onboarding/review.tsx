@@ -29,6 +29,7 @@ function MockReview() {
   const [agree1, setAgree1] = useState(false);
   const [agree2, setAgree2] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
+  const [tried, setTried] = useState(false);
 
   const info = o.businessInfo;
   const addr = o.address;
@@ -51,7 +52,9 @@ function MockReview() {
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
-    if (submitting.current || !agree1 || !agree2) return;
+    if (submitting.current) return;
+    setTried(true);
+    if (!agree1 || !agree2) return;
     if (o.photos.SUPPORTING_DOC) {
       edit(9);
       return;
@@ -132,7 +135,10 @@ function MockReview() {
     <Screen
       back
       step={10}
-      footer={<Button title="Kirim pendaftaran" disabled={busy || !(agree1 && agree2)} onPress={submit} testID="btn-submit-application" />}
+      footer={<>
+        {tried && !(agree1 && agree2) ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Centang kedua persetujuan di atas dulu.</AppText> : null}
+        <Button title="Kirim pendaftaran" disabled={busy} onPress={submit} testID="btn-submit-application" />
+      </>}
     >
       <ScreenTitle title="Periksa lagi data kamu" subtitle="Ketuk Ubah untuk memperbaiki data. Setelah selesai, kamu kembali ke halaman ini." />
       {missing.length ? (
@@ -216,6 +222,7 @@ function LiveReview() {
   const [error, setError] = useState("");
   const [bankIssue, setBankIssue] = useState(false);
   const submitting = useRef(false);
+  const [tried, setTried] = useState(false);
   const current = latestSummary ?? summary;
   const business = application?.business;
   const edit = (route: "/onboarding/business-info" | "/onboarding/address" | "/onboarding/photos" | "/onboarding/application-details") => {
@@ -225,7 +232,9 @@ function LiveReview() {
   };
 
   const submit = async () => {
-    if (submitting.current || !agreeTerms || !agreeDataPrivacy) return;
+    if (submitting.current) return;
+    setTried(true);
+    if (!current?.complete || !agreeTerms || !agreeDataPrivacy) return;
     submitting.current = true;
     setBusy(true);
     setError("");
@@ -250,8 +259,11 @@ function LiveReview() {
 
   return (
     <Screen back={() => router.canGoBack() ? router.back() : router.replace("/onboarding/status")} step={10}
-      footer={<Button title="Kirim pendaftaran" loading={busy} disabled={!current?.complete || !agreeTerms || !agreeDataPrivacy}
-        onPress={submit} testID="btn-submit-application" />}>
+      footer={<>
+        {tried && current && !current.complete ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Lengkapi dulu data yang ditandai di atas.</AppText> : null}
+        {tried && !(agreeTerms && agreeDataPrivacy) ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Centang kedua persetujuan di atas dulu.</AppText> : null}
+        <Button title="Kirim pendaftaran" loading={busy} disabled={!current} onPress={submit} testID="btn-submit-application" />
+      </>}>
       <ScreenTitle title="Periksa lagi data kamu" subtitle={email || undefined} />
       {summaryError ? <Notice tone="err" title="Gagal memeriksa kelengkapan">
         <AppText>{summaryError}</AppText><Button title="Coba lagi" variant="link" onPress={retry} />

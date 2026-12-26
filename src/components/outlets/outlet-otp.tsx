@@ -22,6 +22,7 @@ export function OutletOtp({ initial, onDone, onCancel, onConflict }: {
   const [error, setError] = useState("");
   const [completed, setCompleted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tried, setTried] = useState(false);
   const inFlight = useRef(false);
   const remaining = useCountdown(pending.expiresAt);
 
@@ -60,14 +61,20 @@ export function OutletOtp({ initial, onDone, onCancel, onConflict }: {
       {useMock ? <Notice tone="info">Kode OTP demo 123456</Notice> : null}
       <OtpInput value={otp} onChange={(value) => setOtp(value.replace(/\D/g, ""))} />
       <AppText variant="small" color={remaining ? colors.muted : colors.danger}>{remaining ? `Kode berlaku ${mmss(remaining)}` : "Kode OTP kedaluwarsa. Kirim ulang kode."}</AppText>
+      {tried && otp.length !== 6 && remaining ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Masukkan 6 digit kode OTP.</AppText> : null}
       {error ? <Notice tone="err">{error}</Notice> : null}
-      <Button title="Konfirmasi perubahan" disabled={busy || otp.length !== 6 || remaining === 0}
-        onPress={() => void run(async () => {
+      <Button title="Konfirmasi perubahan" disabled={busy}
+        onPress={() => {
+          setTried(true);
+          // An expired code already says so above the button.
+          if (otp.length !== 6 || remaining === 0) return;
+          void run(async () => {
           const outlet = await writes.confirm(pending.changeId, otp);
           setCompleted(true);
           allowNavigation();
           onDone(outlet);
-        })} />
+          });
+        }} />
       <Button title="Kirim ulang kode" variant="link" disabled={busy} onPress={() => void run(async () => {
         setPending(await outlets.resend(pending.changeId));
         setOtp("");

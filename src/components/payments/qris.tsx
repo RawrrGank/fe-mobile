@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { usePaymentWrites } from "@/hooks/use-mutations";
 import { AppText, BottomSheet, Button, FlatRow, Icon, Keypad, Screen, Segmented, SheetOption, TextField, type KeypadKey } from "@/components/ui";
+import { CpmReceive } from "@/components/payments/cpm-receive";
 import { DynamicPayment } from "@/components/payments/dynamic-payment";
 import { OutletSelect } from "@/components/outlets";
 import { useOutlets } from "@/hooks/use-outlets";
@@ -23,6 +24,8 @@ import { iPadQrColumn } from "./ipad-qr-layout";
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
 
+type QrisTab = "static" | "amount" | "cpm";
+
 export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmount }: { kasir?: boolean; initialOutletId?: string; startDynamic?: boolean; initialAmount?: string }) {
   const user = useAuthStore((state) => state.user);
   const cashier = isCashier(user);
@@ -41,21 +44,25 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
     else router.replace(kasir ? "/kasir" : "/home");
   };
 
-  if (startDynamic && !suspended) return <ManualQris onBack={leave} initialOutletId={activeId} initialAmount={initialAmount} />;
+  const [tab, setTab] = useState<QrisTab>(startDynamic ? "amount" : "static");
+  const current = kasir || suspended || (tab === "cpm" && !posOn) ? "static" : tab;
+  // Tab hanya mengganti isi layar ini, tanpa membuka layar baru.
+  const tabs = !kasir && !suspended && active?.length ? (
+    <Segmented<QrisTab> value={current} label="Cara menerima pembayaran" onChange={setTab}
+      options={[{ value: "static", label: "Statis" }, { value: "amount", label: "Nominal" }, ...(posOn ? [{ value: "cpm" as const, label: "Pindai QR" }] : [])]} />
+  ) : null;
+
+  if (current === "amount") {
+    return <ManualQris tabs={tabs} onBack={leave} initialOutletId={selected} initialAmount={initialAmount} onOutletChange={select} />;
+  }
+  if (current === "cpm") {
+    return <CpmReceive tabs={tabs} initialOutletId={activeId ?? undefined} onOutletChange={select} />;
+  }
 
   return (
     <Screen title="QRIS" back={leave}
       contentStyle={iPadQrColumn}>
-      {/* Pilihan lain dibuka sebagai layar baru, jadi Back selalu kembali ke QR statis. */}
-      {!kasir && !suspended && active?.length ? (
-        <Segmented<"static" | "amount" | "cpm"> value="static" label="Cara menerima pembayaran"
-          options={[{ value: "static", label: "Statis" }, { value: "amount", label: "Nominal" }, ...(posOn ? [{ value: "cpm" as const, label: "Pindai QR" }] : [])]}
-          onChange={(next) => {
-            const outletId = activeId ?? "";
-            if (next === "amount") router.push({ pathname: "/qris", params: { mode: "amount", outletId } });
-            if (next === "cpm") router.push({ pathname: "/qris-cpm", params: { outletId } });
-          }} />
-      ) : null}
+      {tabs}
       {useMock && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
       {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} /> : null}
       <AppText variant="h2">QRIS Statis</AppText>
@@ -70,7 +77,7 @@ const digits = (current: string, key: KeypadKey) => {
   return next.length <= 9 ? next : current;
 };
 
-export function ManualQris({ embedded = false, visible = true, canCreate = true, onBack, initialOutletId, lockedOutletId, initialAmount }: {
+export function ManualQris({ embedded = false, visible = true, canCreate = true, onBack, initialOutletId, lockedOutletId, initialAmount, tabs, onOutletChange }: {
   embedded?: boolean;
   canCreate?: boolean;
   visible?: boolean;
@@ -78,6 +85,9 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   initialOutletId?: string | null;
   lockedOutletId?: string | null;
   initialAmount?: string;
+  /** Diisi saat tampil sebagai tab di layar QRIS. */
+  tabs?: ReactNode;
+  onOutletChange?: (id: string) => void;
 }) {
   const dashboardOutletId = useOutletStore((state) => state.selectedOutletId);
   const cashier = useAuthStore((state) => isCashier(state.user));
@@ -209,7 +219,7 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
     <BottomSheet visible={outletSheet} onClose={() => setOutletSheet(false)} title="Pilih outlet">
       {active?.map((outlet) => (
         <SheetOption key={outlet.id} label={`${outlet.name} · ${outlet.code}`} selected={outlet.id === outletId}
-          onPress={() => { select(outlet.id); setOutletSheet(false); }} />
+          onPress={() => { select(outlet.id); onOutletChange?.(outlet.id); setOutletSheet(false); }} />
       ))}
     </BottomSheet>
   );
@@ -232,7 +242,9 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
       </View>
     </KeyboardAvoidingView>
   ) : (
-    <Screen title="Terima Pembayaran" scroll={false} back={() => { if (!locked.current) onBack?.(); }} footer={footer}>
+    <Screen title={tabs !== undefined ? "QRIS" : "Terima Pembayaran"} scroll={false} back={() => { if (!locked.current) onBack?.(); }} footer={footer}
+      contentStyle={iPadQrColumn}>
+      {tabs}
       {outletRow}
       {notice}
       <View style={styles.middle}>{amountBlock}</View>

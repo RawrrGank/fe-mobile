@@ -35,7 +35,7 @@ export function usePagedList<T>(queryKey: QueryKey, load: (page: number) => Prom
   const refresh = useCallback(() => {
     client.setQueryData<Pages<T>>(JSON.parse(keyHash) as QueryKey, (current) =>
       current && { pages: current.pages.slice(0, 1), pageParams: current.pageParams.slice(0, 1) });
-    void refetch();
+    return refetch();
   }, [client, keyHash, refetch]);
 
   const retry = useCallback(() => {

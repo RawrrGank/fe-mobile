@@ -5,6 +5,7 @@ import { FlatList, View } from "react-native";
 
 import { AppText, Button, EmptyState, ErrorView, FlatRow, LoadingView, PagedFooter, Screen, Segmented, TextField } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { bundlesEnabled, pos, type Product } from "@/services/pos";
 import { colors } from "@/theme";
@@ -41,6 +42,8 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
   const load = useCallback((page: number) => pos.products({ page, search, ...(bundlesEnabled ? { productType: "SINGLE" } : {}) }), [search]);
   const products = usePagedList(["cashier-stock", search, bundlesEnabled], load, (item: Product) => item.id);
   const low = useApiQuery(["low-stock", "session"], () => pos.lowStock(), { enabled: focused && tab === "low" });
+  const productsPull = usePullRefresh(products.refresh);
+  const lowPull = usePullRefresh(low.refresh);
 
   // Stok berubah setelah transaksi; muat ulang saat kembali ke layar ini.
   const refreshProducts = products.refresh;
@@ -63,8 +66,8 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
       {tab === "products" ? (
         <>
           <TextField label="Cari produk" value={term} onChangeText={setTerm} placeholder="Nama atau SKU" autoCorrect={false} />
-          <FlatList data={products.items.filter((item) => item.productType !== "BUNDLE")} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
-            refreshing={false} onRefresh={products.refresh}
+          <FlatList testID="cashier-stock-list" data={products.items.filter((item) => item.productType !== "BUNDLE")} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled"
+            refreshing={productsPull.refreshing} onRefresh={productsPull.onRefresh}
             renderItem={({ item }) => (
               <FlatRow title={item.name} subtitle={[
                 item.unlimitedStock ? "Tanpa stok" : `Stok ${item.stockCurrent ?? 0} ${item.unit ?? ""}`.trim(),
@@ -80,7 +83,7 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
       ) : !low.value ? (
         <LoadingView />
       ) : (
-        <FlatList data={low.value} keyExtractor={(item) => item.productId} refreshing={false} onRefresh={low.retry}
+        <FlatList data={low.value} keyExtractor={(item) => item.productId} refreshing={lowPull.refreshing} onRefresh={lowPull.onRefresh}
           renderItem={({ item }) => (
             <FlatRow title={item.name} subtitle={item.stockCurrent <= 0 ? "Habis" : `Sisa ${item.stockCurrent}`} chevron
               onPress={() => onProduct(item.productId)} />

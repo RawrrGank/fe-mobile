@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useMoney } from "@/hooks/use-money";
 import { useOutlets } from "@/hooks/use-outlets";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
@@ -10,10 +11,11 @@ import { ManualQris } from "@/components/payments/qris";
 import { CartLines } from "@/components/pos/cart-lines";
 import { OrderRow } from "@/components/pos/order-row";
 import { OrderDateFilter, ProductCover, type OrderDateFilterValue } from "@/components/pos";
-import { AppText, BottomSheet, Button, Chip, ChipRow, EmptyState, FlatRow, Icon, Logo, PagedFooter, QrisFab, Segmented, SheetOption, SummaryCard } from "@/components/ui";
+import { BalanceToggle, AppText, BottomSheet, Button, Chip, ChipRow, EmptyState, FlatRow, Icon, Logo, PagedFooter, QrisFab, Segmented, SheetOption, SummaryCard } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { wibRange } from "@/lib/date-range";
 import { firstName, rupiah } from "@/lib/format";
 import { useMock } from "@/services/http";
@@ -164,6 +166,7 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
   );
   const list = usePagedList(["kasir-products", outletId, search, categoryId], load, (item: Product) => item.id);
   const refreshProducts = list.refresh;
+  const productsPull = usePullRefresh(refreshProducts);
 
   useFocusEffect(useCallback(() => {
     // Stock changes after each checkout; refresh the grid when coming back.
@@ -194,8 +197,8 @@ function Catalog({ tablet, width, staticQris, outletId }: { outletId?: string; t
         columnWrapperStyle={{ gap: 10 }}
         contentContainerStyle={[styles.gridContent, staticQris ? styles.qrisClearance : undefined]}
         keyboardShouldPersistTaps="handled"
-        refreshing={false}
-        onRefresh={list.refresh}
+        refreshing={productsPull.refreshing}
+        onRefresh={productsPull.onRefresh}
         renderItem={({ item }) => {
           const stock = item.unlimitedStock ? undefined : item.stockCurrent ?? 0;
           const out = stock !== undefined && stock <= 0;
@@ -320,7 +323,8 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
   );
   const list = usePagedList(["kasir-orders", outletId, dateFilter, status], load, (item: OrderSummary) => item.id);
   const refreshOrders = list.refresh;
-  const { retry: refreshSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(!showCashier, outletId));
+  const money = useMoney();
+  const { retry: refreshSummary, refresh: reloadSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(!showCashier, outletId));
 
   useFocusEffect(useCallback(() => {
     if (seen.current) {
@@ -330,10 +334,7 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
     seen.current = true;
   }, [refreshSummary, refreshOrders]));
 
-  function refresh() {
-    list.refresh();
-    refreshSummary();
-  }
+  const ordersPull = usePullRefresh(refreshOrders, reloadSummary);
 
   const pending = summary?.pending ?? 0;
   const mine = summary?.mine;
@@ -346,8 +347,8 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
         data={list.items}
         contentContainerStyle={staticQris ? styles.qrisClearance : undefined}
         keyExtractor={(item) => item.id}
-        refreshing={false}
-        onRefresh={refresh}
+        refreshing={ordersPull.refreshing}
+        onRefresh={ordersPull.onRefresh}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.historyHeader}>
@@ -355,7 +356,8 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
               top={
                 <>
                   <AppText variant="small">{showCashier ? "Hari ini · semua kasir" : "Hari ini · transaksimu"}</AppText>
-                  <AppText variant="h1">{summary ? rupiah(summary.today.amount) : "—"}</AppText>
+                  <BalanceToggle style={styles.balanceToggle} />
+                  <AppText variant="h1">{summary ? money(summary.today.amount) : "—"}</AppText>
                   <View style={styles.okLine}>
                     <Icon name="check" size={14} color={colors.ink} strokeWidth={3} />
                     <AppText variant="caption" weight="semibold">
@@ -369,7 +371,7 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
                   {mine ? (
                     <View style={[styles.splitCell, pending > 0 && styles.splitDivider]}>
                       <AppText variant="caption" color={colors.muted}>Kamu · QRIS</AppText>
-                      <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{rupiah(mine.amount)} · {mine.count} trx</AppText>
+                      <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(mine.amount)} · {mine.count} trx</AppText>
                     </View>
                   ) : null}
                   {pending > 0 ? (
@@ -411,6 +413,7 @@ function History({ showCashier, outletId, staticQris, filters, onFiltersChange }
 }
 
 const styles = StyleSheet.create({
+  balanceToggle: { position: "absolute", top: 0, right: 0 },
   nominal: { flex: 1 },
   hidden: { display: "none" },
   safe: { flex: 1, backgroundColor: colors.white },

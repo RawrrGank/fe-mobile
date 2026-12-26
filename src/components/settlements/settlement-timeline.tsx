@@ -1,8 +1,9 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { AppText } from "@/components/ui";
-import { rupiah, timeWib } from "@/lib/format";
+import { timeWib } from "@/lib/format";
 import type { SettlementUpcoming } from "@/services/settlements";
 import { colors, fonts } from "@/theme";
 import type { Settlement } from "@/types";
@@ -27,6 +28,7 @@ export function SettlementTimeline({ items, schedule, upcoming, isToday, allOutl
   isToday: boolean;
   allOutlets: boolean;
 }) {
+  const money = useMoney();
   const nextSlot = isToday && upcoming ? timeWib(upcoming.nextSettlementAt) : undefined;
   const nextIndex = nextSlot ? schedule.indexOf(nextSlot) : -1;
 
@@ -41,8 +43,8 @@ export function SettlementTimeline({ items, schedule, upcoming, isToday, allOutl
         const last = index === schedule.length - 1;
 
         let summary = "";
-        if (kind === "done") summary = !list.length ? "Tidak ada transaksi" : paid ? `${rupiah(paid)} cair` : "Gagal cair";
-        else if (kind === "next") summary = upcoming?.pendingCount ? `${rupiah(upcoming.pendingNet)} menunggu` : "Belum ada transaksi";
+        if (kind === "done") summary = !list.length ? "Tidak ada transaksi" : paid ? `${money(paid)} cair` : "Gagal cair";
+        else if (kind === "next") summary = upcoming?.pendingCount ? `${money(upcoming.pendingNet)} menunggu` : "Belum ada transaksi";
         else summary = "Belum berjalan";
 
         return (
@@ -62,7 +64,7 @@ export function SettlementTimeline({ items, schedule, upcoming, isToday, allOutl
 
               {kind === "done" ? list.map((item) => (
                 <Pressable key={item.id} onPress={() => openDetail(item.id)} accessibilityRole="button"
-                  accessibilityLabel={`${item.outlet?.name ?? "Outlet"}, ${rupiah(item.netAmount)}, ${item.status === "SUCCESS" ? "berhasil" : "gagal"}`}
+                  accessibilityLabel={`${item.outlet?.name ?? "Outlet"}, ${money(item.netAmount)}, ${item.status === "SUCCESS" ? "berhasil" : "gagal"}`}
                   style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
                   <View style={{ flex: 1 }}>
                     <AppText style={styles.rowTitle} numberOfLines={1}>{allOutlets ? item.outlet?.name ?? "Outlet" : `${item.transactionCount} transaksi`}</AppText>
@@ -71,7 +73,7 @@ export function SettlementTimeline({ items, schedule, upcoming, isToday, allOutl
                     </AppText>
                   </View>
                   <View style={{ alignItems: "flex-end" }}>
-                    <AppText style={styles.amount} color={item.status === "FAILED" ? colors.danger : colors.ink}>{rupiah(item.netAmount)}</AppText>
+                    <AppText style={styles.amount} color={item.status === "FAILED" ? colors.danger : colors.ink}>{money(item.netAmount)}</AppText>
                     <AppText variant="caption" style={{ fontFamily: fonts.semibold }} color={item.status === "FAILED" ? colors.danger : colors.success}>
                       {item.status === "FAILED" ? "Gagal" : "Berhasil"}
                     </AppText>
@@ -92,7 +94,7 @@ export function SettlementTimeline({ items, schedule, upcoming, isToday, allOutl
                       </AppText>
                     </View>
                     <View style={{ alignItems: "flex-end" }}>
-                      <AppText style={styles.amount}>{rupiah(entry.pendingNet)}</AppText>
+                      <AppText style={styles.amount}>{money(entry.pendingNet)}</AppText>
                       {problem ? (
                         <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel={`Ganti rekening ${entry.outlet.name}`}
                           onPress={() => router.push({ pathname: "/outlets/form", params: { id: entry.outlet.id, action: "CHANGE_ACCOUNT" } })}>

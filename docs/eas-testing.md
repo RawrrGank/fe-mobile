@@ -26,7 +26,7 @@ Manual:
 eas update --channel preview --message "pesan perubahan"
 ```
 
-Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan `eas update --channel preview`.
+Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `eas update --channel preview` bila semuanya lolos.
 
 Agar workflow jalan:
 
@@ -34,6 +34,8 @@ Agar workflow jalan:
 2. Simpan sebagai GitHub secret `EXPO_TOKEN` (Repo → Settings → Secrets and variables → Actions).
 
 ## Kapan perlu build APK baru
+
+`bash scripts/eas-build.sh` menjalankan `expo-doctor`, lint, typecheck, dan test lebih dulu, dan berhenti sebelum build bila ada yang gagal.
 
 - Menambah/menghapus library native (mis. `expo-camera`)
 - Memperbarui versi React Native atau library native yang sudah dipakai

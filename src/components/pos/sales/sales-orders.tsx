@@ -2,10 +2,12 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { AppText, Button, EmptyState, PagedFooter } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import type { DateRange } from "@/services/analytics";
-import { dateLong, rupiah, timeWib, wibDay } from "@/lib/format";
+import { dateLong, timeWib, wibDay } from "@/lib/format";
 import { methodLabel, orderStatusLabel, orders, type OrderMethod, type OrderStatus, type OrderSummary } from "@/services/orders";
 import { shortRange } from "@/components/reports/period";
 import { colors, fonts } from "@/theme";
@@ -36,6 +38,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
   /** iPad: list on the left, the tapped order's detail on the right. */
   wide?: boolean;
 }) {
+  const money = useMoney();
   const [version, setVersion] = useState(0);
   const seen = useRef(false);
   // Refresh after coming back from an order (e.g. a refund changed it).
@@ -58,6 +61,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
     [range, outletId, filter.status, filter.method, filter.cashierId, version],
   );
   const list = usePagedList(["sales-orders", range, outletId, filter.status, filter.method, filter.cashierId, version], load, (item: OrderSummary) => item.id);
+  const pull = usePullRefresh(list.refresh);
   const [picked, setPicked] = useState<string | null>(null);
   // iPad shows the first order until one is tapped; a filter that drops the picked order falls back too.
   const selected = wide ? (list.items.some((item) => item.id === picked) ? picked : list.items[0]?.id ?? null) : null;
@@ -83,8 +87,8 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
     <FlatList
       data={rows}
       keyExtractor={(row) => row.key}
-      refreshing={false}
-      onRefresh={list.refresh}
+      refreshing={pull.refreshing}
+      onRefresh={pull.onRefresh}
       ListHeaderComponent={
         <View style={styles.meta}>
           <AppText variant="caption" color={colors.muted}>{`${shortRange(range)} · WIB`}</AppText>
@@ -94,7 +98,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
       renderItem={({ item: row }) => row.kind === "head" ? (
         <View style={styles.head}>
           <AppText style={{ fontFamily: fonts.extrabold, fontSize: 13 }}>{row.label}</AppText>
-          <AppText variant="caption" color={colors.muted} accessibilityLabel={`Lunas ${rupiah(row.sum)}`}>{rupiah(row.sum)}</AppText>
+          <AppText variant="caption" color={colors.muted} accessibilityLabel={`Lunas ${money(row.sum)}`}>{money(row.sum)}</AppText>
         </View>
       ) : (
         <SalesOrderRow order={row.order} showOutlet={!outletId} selected={row.order.id === selected}
@@ -127,6 +131,7 @@ export function SalesOrders({ range, outletId, filter, activeCount, onReset, wid
 
 /** Order row: amount as title, "jam · metode · kasir · outlet"; status (dot + text) only when it is not Lunas. */
 function SalesOrderRow({ order, showOutlet, selected, onPress }: { order: OrderSummary; showOutlet: boolean; selected?: boolean; onPress: () => void }) {
+  const money = useMoney();
   const muted = order.status === "CANCELLED" || order.status === "EXPIRED";
   const color = ORDER_STATUS_COLOR[order.status];
   const sub = [timeWib(order.createdAt), methodLabel[order.method], order.cashierName ?? "Pemilik",
@@ -134,11 +139,11 @@ function SalesOrderRow({ order, showOutlet, selected, onPress }: { order: OrderS
   const paid = order.status === "PAID";
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={`${rupiah(order.netTotal)}, ${orderStatusLabel[order.status]}, ${sub}`} accessibilityState={{ selected: !!selected }}
+      accessibilityLabel={`${money(order.netTotal)}, ${orderStatusLabel[order.status]}, ${sub}`} accessibilityState={{ selected: !!selected }}
       style={({ pressed }) => [styles.row, (pressed || selected) && styles.rowOn]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <AppText style={[{ fontFamily: fonts.bold, fontSize: 15 }, muted && { textDecorationLine: "line-through" }]}
-          color={muted ? colors.disabledText : colors.ink}>{rupiah(order.netTotal)}</AppText>
+          color={muted ? colors.disabledText : colors.ink}>{money(order.netTotal)}</AppText>
         <AppText variant="caption" color={colors.muted} numberOfLines={2}>{sub}</AppText>
       </View>
       {paid ? null : (

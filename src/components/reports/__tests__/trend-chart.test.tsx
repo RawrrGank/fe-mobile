@@ -112,6 +112,20 @@ describe("TrendChart", () => {
     expect(screen.getByText("T3", { includeHiddenElements: true })).toBeTruthy();
   });
 
+  it("30 hari: label yang menabrak tanggal terpilih disembunyikan", async () => {
+    // Like the report: a tick every 5 days, and the picked day (index 17) sits 2–3 columns from two ticks.
+    const month = Array.from({ length: 30 }, (_, i) => ({ ...bar(i, 100, i % 5 === 0), axis: `${i} Des` }));
+    await setup({ bars: month, picked: 17 });
+    await fireEvent(screen.getByTestId("chart-axis", { includeHiddenElements: true }), "layout",
+      { nativeEvent: { layout: { width: 360 } } });
+    const label = (text: string) => screen.queryByText(text, { includeHiddenElements: true });
+    expect(label("17 Des")).toBeTruthy();
+    expect(label("15 Des")).toBeNull();
+    expect(label("20 Des")).toBeNull();
+    expect(label("10 Des")).toBeTruthy();
+    expect(label("25 Des")).toBeTruthy();
+  });
+
   it("nilai singkat tampil di atas bar terpilih", async () => {
     await setup();
     expect(screen.getByText("2")).toBeTruthy();

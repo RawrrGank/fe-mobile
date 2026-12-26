@@ -201,8 +201,9 @@ function Step({ done, title, sub, last, action, onAction }: {
         <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={done ? colors.ink : colors.muted}>{title}</AppText>
         <AppText variant="caption" color={colors.muted}>{sub}</AppText>
         {action ? (
-          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={6} style={{ minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }}>
+          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={6} style={{ minHeight: 36, flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" }}>
             <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>{action}</AppText>
+            <Icon name="chev" size={16} color={colors.link} />
           </Pressable>
         ) : null}
       </View>

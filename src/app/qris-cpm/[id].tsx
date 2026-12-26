@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 
@@ -27,11 +27,19 @@ export default function CpmStatus() {
     refetchInterval: (query) => focused && (query.state.data?.status === "PENDING" || (!query.state.data && attempt?.id === id)) ? 3_000 : false,
   });
   const item = result.data;
+  const queryClient = useQueryClient();
+  const finished = item?.qrMode === "CPM" && item.status !== "PENDING";
+  // Status akhir: percobaan dibersihkan, lalu Pemilik pindah ke Detail Transaksi. Kasir tidak punya akses ke sana.
   useEffect(() => {
-    if (item?.qrMode === "CPM" && item.status !== "PENDING" && userId && attempt?.id === id) {
-      void cpmAttempt.clear(userId, id).catch(() => undefined);
-    }
-  }, [attempt, id, item, userId]);
+    if (!finished || !userId) return;
+    void cpmAttempt.clear(userId, id).then(() => {
+      queryClient.setQueryData<{ id: string } | null>(["cpm-attempt", userId], (old) => (old?.id === id ? null : old));
+      if (cashier || !focused) return;
+      // Cache detail yang masih PENDING akan memantulkan kembali ke layar ini.
+      queryClient.removeQueries({ queryKey: ["payments", "detail", id] });
+      router.replace({ pathname: "/transactions/[id]", params: { id } });
+    }).catch(() => undefined);
+  }, [cashier, finished, focused, id, queryClient, userId]);
 
   if (!user) return <Redirect href="/login" />;
   if (user.merchantAccess === false) return <Redirect href="/onboarding/status" />;

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { TrendChart, type ChartBar } from "../trend-chart";
 
@@ -124,6 +125,28 @@ describe("TrendChart", () => {
     expect(label("20 Des")).toBeNull();
     expect(label("10 Des")).toBeTruthy();
     expect(label("25 Des")).toBeTruthy();
+  });
+
+  it("label di ujung digeser ke dalam agar tidak keluar dari grafik", async () => {
+    const month = Array.from({ length: 30 }, (_, i) => ({ ...bar(i, 100, i === 0 || i === 14 || i === 29), axis: `${i} Des` }));
+    await setup({ bars: month, picked: 14 });
+    await fireEvent(screen.getByTestId("chart-axis", { includeHiddenElements: true }), "layout",
+      { nativeEvent: { layout: { width: 360 } } });
+    const shift = (text: string) =>
+      StyleSheet.flatten(screen.getByText(text, { includeHiddenElements: true }).props.style).transform[0].translateX;
+    // Columns are 12 wide: "0 Des" (35 wide) moves right, "29 Des" (42 wide) moves left, the middle stays.
+    expect(shift("0 Des")).toBe(11.5);
+    expect(shift("29 Des")).toBe(-15);
+    expect(shift("14 Des")).toBe(0);
+  });
+
+  it("labelPicked mati: hanya tick rutin, bar terpilih tidak menambah atau menyembunyikan label", async () => {
+    const month = Array.from({ length: 30 }, (_, i) => ({ ...bar(i, 100, i === 11 || i === 18), axis: `${i} Des` }));
+    await setup({ bars: month, picked: 17, labelPicked: false });
+    const label = (text: string) => screen.queryByText(text, { includeHiddenElements: true });
+    expect(label("17 Des")).toBeNull();
+    expect(label("11 Des")).toBeTruthy();
+    expect(label("18 Des")).toBeTruthy();
   });
 
   it("nilai singkat tampil di atas bar terpilih", async () => {

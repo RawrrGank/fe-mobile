@@ -164,6 +164,8 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
       bars={bars}
       previous={mode === "day" ? prevDayBars : prevHourBars}
       picked={pick}
+      // The default pick (busiest day) stays off the axis until something is tapped, so the dates stay evenly spaced.
+      labelPicked={mode === "hour" || dayBars.length <= 7 || current.pick !== null}
       onPick={(index) => show(mode, index)}
       format={mode === "day" ? money : (value) => `${value} transaksi`}
       short={mode === "day" ? (visible ? compact : maskedShort) : String}
@@ -218,14 +220,18 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
 }
 
 function toDayBars(daily: DailyRevenue[]): ChartBar[] {
-  // Up to 7 days: weekday under every bar. Longer: about 6 date labels, with the month once it spans months.
+  // Up to 7 days: weekday under every bar. Longer: at most 4 date labels, 7 days apart (wider past a month),
+  // centred so both ends keep about the same space, with the month once it spans months.
   const week = daily.length <= 7;
-  const every = daily.length <= 31 ? 5 : Math.ceil(daily.length / 6);
+  const step = daily.length <= 31 ? 7 : Math.ceil(daily.length / 4);
+  const labels = Math.min(4, Math.floor((daily.length - 1) / step) + 1);
+  const lead = Math.floor((daily.length - 1 - (labels - 1) * step) / 2);
+  const ticks = new Set(Array.from({ length: labels }, (_, index) => lead + index * step));
   const spansMonths = daily.length > 0 && daily[0].date!.slice(0, 7) !== daily[daily.length - 1].date!.slice(0, 7);
   return daily.map((day, index) => ({
     key: day.date!,
     axis: week ? dayShort(day.date!) : spansMonths ? dayMonth(day.date!) : String(Number(day.date!.slice(8))),
-    tick: week || index % every === 0,
+    tick: week || ticks.has(index),
     long: dayLong(day.date!),
     value: day.total ?? 0,
   }));

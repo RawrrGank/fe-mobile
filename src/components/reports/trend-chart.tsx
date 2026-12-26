@@ -17,7 +17,7 @@ export type ChartBar = { key: string; axis: string; tick: boolean; long: string;
  * light grey band with its value on top. With "Bandingkan" on, the previous period's bar stands beside it in grey.
  */
 export function TrendChart({
-  mode, onMode, modes, compare, onCompare, compareLabel, bars, previous, picked, onPick, format, short, height = 130,
+  mode, onMode, modes, compare, onCompare, compareLabel, bars, previous, picked, onPick, format, short, height = 130, labelPicked = true,
 }: {
   mode: ChartMode;
   onMode: (mode: ChartMode) => void;
@@ -37,6 +37,8 @@ export function TrendChart({
   /** Compact value above the picked bar, e.g. "Rp649rb". */
   short: (value: number) => string;
   height?: number;
+  /** Also write the picked bar's label on the axis; off leaves only the regular ticks. */
+  labelPicked?: boolean;
 }) {
   const [axisWidth, setAxisWidth] = useState(360); // phone width until measured
   const showPrev = compare &&!!previous && previous.length === bars.length;
@@ -50,8 +52,11 @@ export function TrendChart({
   const thin = bars.length > 20;
   // The picked bar's label always shows; a regular tick too close to it would overlap, so it is hidden.
   const column = axisWidth / bars.length;
-  const collides = (index: number) =>
-    Math.abs(index - picked) * column < ((bars[index].axis.length + current.axis.length) / 2) * CHAR_WIDTH + 4;
+  const textWidth = (index: number) => bars[index].axis.length * CHAR_WIDTH;
+  // A label is centred on its bar, but pushed inwards at the ends so it never sticks out of the chart.
+  const center = (index: number) =>
+    Math.min(Math.max((index + 0.5) * column, textWidth(index) / 2), axisWidth - textWidth(index) / 2);
+  const collides = (index: number) => labelPicked && Math.abs(center(index) - center(picked)) < (textWidth(index) + textWidth(picked)) / 2 + 4;
 
   return (
     <View>
@@ -130,8 +135,9 @@ export function TrendChart({
         onLayout={(event) => setAxisWidth(event.nativeEvent.layout.width)} testID="chart-axis">
         {bars.map((bar, index) => (
           <View key={bar.key} style={styles.tick}>
-            {index === picked || (bar.tick && !collides(index)) ? (
-              <AppText numberOfLines={1} style={[styles.tickText, index === picked && { fontFamily: fonts.extrabold }]}>
+            {(labelPicked && index === picked) || (bar.tick && !collides(index)) ? (
+              <AppText numberOfLines={1} style={[styles.tickText, { transform: [{ translateX: center(index) - (index + 0.5) * column }] },
+                labelPicked && index === picked && { fontFamily: fonts.extrabold }]}>
                 {bar.axis}
               </AppText>
             ) : null}

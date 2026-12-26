@@ -5,7 +5,7 @@ import { ApiError, useMock } from "@/services/http";
 import { showPaymentBanner, speakPayment } from "@/services/payment-voice";
 import { confirmVoicePayment, recentVoicePayments, VOICE_PAYMENT_LOOKBACK_MS } from "@/services/payment-voice-feed";
 import { usePaymentVoice } from "@/store/payment-voice-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 
 const CHECK_INTERVAL = 1_000;
 /** Longest wait after repeated failures, and the fallback when a 429 has no Retry-After. */
@@ -24,7 +24,7 @@ function nextDelay(failures: number, error?: unknown) {
 
 /** Polls new QRIS payments while the app is in the foreground and announces them by voice and/or banner. */
 export function usePaymentVoiceFeed(ready: boolean) {
-  const user = useSession((session) => session.user);
+  const user = useAuthStore((session) => session.user);
   const enabled = usePaymentVoice((preferences) => preferences.enabled || preferences.banner);
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export function usePaymentVoiceFeed(ready: boolean) {
       const canRun = () => {
         const preferences = usePaymentVoice.getState();
         return current === generation && AppState.currentState === "active"
-          && useSession.getState().user === user && (preferences.enabled || preferences.banner);
+          && useAuthStore.getState().user === user && (preferences.enabled || preferences.banner);
       };
       const canSpeak = () => canRun() && usePaymentVoice.getState().enabled;
       async function poll() {

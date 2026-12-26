@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useUiStore } from "@/store/ui-store";
+import { useMoney } from "@/hooks/use-money";
 import { PendingQrRow } from "@/components/payments/pending-qr-row";
 import { PaymentRow, RevenueChart, SettlementList, SettlementUpcomingCard } from "@/components/home";
-import { AppText, BottomSheet, Button, confirmDialog, EmptyState, FlatRow, Icon, Logo, Notice, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
+import { AppText, BalanceToggle, BottomSheet, Button, confirmDialog, EmptyState, FlatRow, Icon, Logo, Notice, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, firstName, greeting, rupiah, timeWib, wibDay } from "@/lib/format";
@@ -20,7 +22,7 @@ import { cartTotals, useCart } from "@/store/cart-store";
 import { useOutletStore } from "@/store/outlet-store";
 import { setPosActive, usePos } from "@/store/pos-store";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
-import { useSession, withSession } from "@/store/session-store";
+import { useAuthStore, withSession } from "@/store/session-store";
 import { colors, fonts, radius, shadow } from "@/theme";
 
 type Tab = "trx" | "set";
@@ -28,7 +30,7 @@ type Sheet = null | "outlet" | "setinfo";
 
 /** Beranda — prototype `M.home`. */
 export default function Home() {
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
   const [tab, setTab] = useState<Tab>("trx");
   const {
@@ -37,7 +39,8 @@ export default function Home() {
   const onlyOutlet = outletList?.length === 1 ? outletList[0] : undefined;
   const hasMultipleOutlets = (outletList?.length ?? 0) > 1;
   const displayedOutletName = onlyOutlet?.name ?? (hasMultipleOutlets || outletId ? outletName : "Outlet");
-  const [hide, setHide] = useState(false);
+  const hide = useUiStore((s) => !s.balanceVisible);
+  const money = useMoney();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [today, setToday] = useState(() => new Date());
@@ -71,7 +74,6 @@ export default function Home() {
 
   const payments = current?.payments ?? [];
   const loadSettlements = useCallback(async () => {
-    if (tab !== "set") return null;
     const [recent, successful] = await Promise.all([
       settlements.list({ outletId, size: 20, now: today }),
       settlements.list({ outletId, size: 20, status: "SUCCESS", now: today }),
@@ -84,8 +86,9 @@ export default function Home() {
       transactionCount: latest.reduce((sum, item) => sum + item.transactionCount, 0),
     };
     return { items: recent.data, last };
-  }, [tab, outletId, today]);
-  const { value: history, error: settlementError, retry: retrySettlements } = useApiQuery(["settlements", "home", tab, outletId, today], loadSettlements);
+  }, [outletId, today]);
+  // Riwayat hanya dimuat saat tab Settlement dibuka.
+  const { value: history, error: settlementError, retry: retrySettlements } = useApiQuery(["settlements", "home", outletId, today], loadSettlements, { enabled: tab === "set" });
   // Jadwal berikutnya dipakai di kartu Transaksi hari ini, jadi dimuat di kedua tab.
   const { value: upcoming, error: upcomingError, retry: retryUpcoming } = useApiQuery(["settlements", "upcoming", outletId, today], () => settlements.upcoming(outletId, today));
   const todayTotal = revenue?.value?.todayTotal;
@@ -134,11 +137,7 @@ export default function Home() {
     setSheet(null);
   }
 
-  const eye = (
-    <Pressable onPress={() => setHide((h) => !h)} hitSlop={10} style={styles.eye} accessibilityRole="button" accessibilityLabel={hide ? "Tampilkan nominal" : "Sembunyikan nominal"}>
-      <Icon name={hide ? "eyeoff" : "eye"} size={18} />
-    </Pressable>
-  );
+  const eye = <BalanceToggle />;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
@@ -194,7 +193,7 @@ export default function Home() {
               <View>
                 <AppText variant="caption" color={colors.muted}>Transaksi hari ini</AppText>
                 <View style={styles.amtRow}>
-                  <AppText style={styles.todayAmt} numberOfLines={1} adjustsFontSizeToFit>{hide ? "Rp••••••" : todayTotal === undefined ? "—" : rupiah(todayTotal)}</AppText>
+                  <AppText style={styles.todayAmt} numberOfLines={1} adjustsFontSizeToFit>{todayTotal === undefined ? "—" : money(todayTotal)}</AppText>
                   {eye}
                 </View>
                 <AppText variant="caption" color={colors.muted}>{todayCount === undefined ? dateLong(today, "Asia/Jakarta") : `${todayCount} transaksi berhasil`}</AppText>
@@ -245,6 +244,8 @@ export default function Home() {
                 ))
               ) : loadFailed ? (
                 <EmptyState title="Transaksi terakhir gagal dimuat" subtitle={loadFailed} action={<Button title="Coba lagi" onPress={() => void load()} />} />
+              ) : homeQuery.isPending ? (
+                <ActivityIndicator style={styles.firstLoad} accessibilityLabel="Memuat transaksi" testID="home-loading" />
               ) : (
                 <EmptyState title={current ? "Belum ada transaksi" : "Data transaksi belum tersedia"} />
               )}
@@ -263,7 +264,7 @@ export default function Home() {
                   {useMock ? <AppText variant="caption" weight="bold">Demo settlement</AppText> : null}
                   <AppText variant="caption">Total settlement terakhir</AppText>
                   <View style={styles.amtRow}>
-                    <AppText style={styles.amt}>{last ? (hide ? "Rp••••••" : rupiah(last.netAmount)) : history ? "Rp0" : "—"}</AppText>
+                    <AppText style={styles.amt}>{last ? money(last.netAmount) : history ? "Rp0" : "—"}</AppText>
                     {eye}
                   </View>
                 </>
@@ -374,7 +375,7 @@ export default function Home() {
         <SettlementUpcomingCard upcoming={upcoming} fetchedAt={today} allOutlets={!outletId} />
         <ScheduleStepper times={upcoming.scheduleWib} nextTime={nextTime} />
         <View style={styles.kvs}>
-          <KV k="Estimasi MDR" v={rupiah(upcoming.pendingMdr)} last />
+          <KV k="Estimasi MDR" v={money(upcoming.pendingMdr)} last />
         </View>
         <Button title="Mengerti" onPress={() => setSheet(null)} />
       </BottomSheet> : null}
@@ -406,6 +407,7 @@ function KV({ k, v, last }: { k: string; v: string; last?: boolean }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
+  firstLoad: { paddingVertical: 24 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 6 },
   greet: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 8, paddingTop: 4 },
   pill: {
@@ -438,7 +440,6 @@ const styles = StyleSheet.create({
   amtRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34 },
   amt: { fontFamily: fonts.extrabold, fontSize: 26, lineHeight: 32, letterSpacing: -0.3 },
   amtSub: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26 },
-  eye: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   outletLine: { flexDirection: "row", alignItems: "center", gap: 6, paddingBottom: 6 },
   hcRows: { paddingHorizontal: 16 },
   todayCard: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, padding: 16, gap: 12, backgroundColor: colors.white },

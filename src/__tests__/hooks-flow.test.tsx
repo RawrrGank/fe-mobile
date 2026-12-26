@@ -40,9 +40,15 @@ describe("usePagedList", () => {
   beforeEach(() => { ({ wrapper } = createQueryWrapper()); });
 
   it("memuat halaman pertama, memuat berikutnya, berhenti di akhir", async () => {
-    const load = jest.fn(async (n: number) => (n === 1 ? page(["a", "b"], 1, 2, 3) : page(["c"], 2, 2, 3)));
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const load = jest.fn(async (n: number) => {
+      await gate; // tanpa ini halaman 1 bisa selesai sebelum status loading sempat diperiksa
+      return n === 1 ? page(["a", "b"], 1, 2, 3) : page(["c"], 2, 2, 3);
+    });
     const { result } = await renderHook(() => usePagedList(["t"], load, keyOf), { wrapper });
     expect(result.current.loading).toBe(true);
+    await act(async () => { release(); });
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.items.map(keyOf)).toEqual(["a", "b"]);
     expect(result.current.hasNext).toBe(true);

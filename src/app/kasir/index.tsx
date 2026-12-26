@@ -14,6 +14,7 @@ import { AppText, Button, EmptyState, Icon, PagedFooter, Segmented } from "@/com
 import { useApiQuery } from "@/hooks/use-api-query";
 import { useLogout } from "@/hooks/use-logout";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { rupiah } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { pos, type Product } from "@/services/pos";
@@ -152,6 +153,7 @@ function Catalog({ tablet, width, outletId }: { outletId?: string; tablet: boole
   useEffect(() => {
     if (hasNext && !loading && !error) loadMore();
   }, [hasNext, loading, error, loadMore]);
+  const productsPull = usePullRefresh(list.refresh);
 
   useFocusEffect(useCallback(() => {
     // Stock changes after each checkout; refresh the grid when coming back.
@@ -285,7 +287,7 @@ function Catalog({ tablet, width, outletId }: { outletId?: string; tablet: boole
           setTimeout(() => scrollTo(target), 100);
         }}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={false} onRefresh={list.refresh} tintColor={colors.tealDark} />}
+        refreshControl={<RefreshControl refreshing={productsPull.refreshing} onRefresh={productsPull.onRefresh} tintColor={colors.tealDark} />}
         contentContainerStyle={[styles.gridContent, !tablet && totals.count > 0 && styles.cartClearance]}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHead}>

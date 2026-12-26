@@ -8,7 +8,7 @@ import { AppState } from "react-native";
 import { notificationTarget, notifications, notificationTypes } from "@/services/notifications";
 import { http, useMock } from "@/services/http";
 import { useOutletStore } from "@/store/outlet-store";
-import { isCashier, useSession, withSession } from "@/store/session-store";
+import { isCashier, useAuthStore, withSession } from "@/store/session-store";
 
 const CHANNEL = "merchant";
 const config = Constants.expoConfig?.extra;
@@ -22,7 +22,7 @@ export function PushNotifications() {
 }
 
 function AndroidPush({ registrationPath }: { registrationPath: string }) {
-  const user = useSession((session) => session.user);
+  const user = useAuthStore((session) => session.user);
   const ownerId = !isCashier(user) ? user?.id : undefined;
   const pathname = usePathname();
   const navigationKey = useRootNavigationState()?.key;
@@ -32,7 +32,7 @@ function AndroidPush({ registrationPath }: { registrationPath: string }) {
   useEffect(() => {
     Notifications.setNotificationHandler({
       handleNotification: async (notification) => {
-        const { user: active } = useSession.getState();
+        const { user: active } = useAuthStore.getState();
         const data = notification.request.content.data;
         // Saat aplikasi terbuka, feed pembayaran mengikuti pengaturan banner dan suara pengguna.
         const show = !!active?.id && !isCashier(active)
@@ -83,7 +83,7 @@ function AndroidPush({ registrationPath }: { registrationPath: string }) {
         if (typeof token !== "string" || !token || token === registered || cancelled) return;
 
         await withSession(async (bearer) => {
-          if (cancelled || useSession.getState().user?.id !== ownerId) return;
+          if (cancelled || useAuthStore.getState().user?.id !== ownerId) return;
           await http<void>(registrationPath, {
             method: "POST", token: bearer, body: { token, platform: "ANDROID" },
           });
@@ -107,7 +107,7 @@ function AndroidPush({ registrationPath }: { registrationPath: string }) {
     });
     const received = Notifications.addNotificationReceivedListener((notification) => {
       const { recipientUserId, type } = notification.request.content.data ?? {};
-      if (type === "OUTLET_CHANGED" && recipientUserId === ownerId && useSession.getState().user?.id === ownerId) {
+      if (type === "OUTLET_CHANGED" && recipientUserId === ownerId && useAuthStore.getState().user?.id === ownerId) {
         useOutletStore.getState().invalidate();
       }
     });

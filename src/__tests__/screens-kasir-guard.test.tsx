@@ -4,7 +4,7 @@ import { useSegments } from "expo-router";
 
 import KasirLayout from "@/app/kasir/_layout";
 import { usePos } from "@/store/pos-store";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 jest.mock("expo-router", () => {
   const { Text } = require("react-native");
@@ -18,7 +18,7 @@ jest.mock("expo-router", () => {
 const segments = useSegments as jest.Mock;
 const open = async (path: string[], active: boolean) => {
   segments.mockReturnValue(path);
-  useSession.setState({ user: { fullName: "Budi", email: "b@x.id", role: "OWNER" } });
+  useAuthStore.setState({ user: { fullName: "Budi", email: "b@x.id", role: "OWNER" } });
   usePos.setState({ active });
   await render(<><KasirLayout /><Text /></>);
 };

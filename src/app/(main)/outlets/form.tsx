@@ -19,7 +19,7 @@ import { colors, fonts } from "@/theme";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
 import { useFormDraft } from "@/store/form-draft-store";
 import { useOutletStore } from "@/store/outlet-store";
-import { useSession, withSession } from "@/store/session-store";
+import { useAuthStore, withSession } from "@/store/session-store";
 
 const titles = {
   CREATE: "Tambah outlet", UPDATE: "Ubah outlet", CHANGE_ACCOUNT: "Ganti rekening",
@@ -106,7 +106,7 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   const [mapOpen, setMapOpen] = useState(false);
   const [pending, setPending] = useState<PendingOutletChange>();
   const [done, setDone] = useState<{ outlet: OutletDetail; summary: string }>();
-  const email = maskEmail(useSession((state) => state.user?.email));
+  const email = maskEmail(useAuthStore((state) => state.user?.email));
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState<{ message: string; field?: "name" | "account"; pending?: boolean }>();

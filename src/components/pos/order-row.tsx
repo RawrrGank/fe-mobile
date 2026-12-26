@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { AppText, Icon } from "@/components/ui";
-import { dateTime, rupiah } from "@/lib/format";
+import { dateTime } from "@/lib/format";
 import { methodLabel, orderStatusLabel, type OrderStatus, type OrderSummary } from "@/services/orders";
 import { colors } from "@/theme";
 
@@ -15,12 +16,13 @@ export const ORDER_STATUS_COLOR: Record<OrderStatus, string> = {
 
 /** One order in POS history lists (POS-07/13). */
 export function OrderRow({ order, onPress, showCashier }: { order: OrderSummary; onPress: () => void; showCashier?: boolean }) {
+  const money = useMoney();
   const muted = order.status === "CANCELLED" || order.status === "EXPIRED";
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${order.orderNumber}, ${rupiah(order.netTotal)}, ${orderStatusLabel[order.status]}`}
+      accessibilityLabel={`${order.orderNumber}, ${money(order.netTotal)}, ${orderStatusLabel[order.status]}`}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}
     >
       <View style={styles.av}>
@@ -35,7 +37,7 @@ export function OrderRow({ order, onPress, showCashier }: { order: OrderSummary;
       <View style={{ alignItems: "flex-end", gap: 1, maxWidth: 104 }}>
         <AppText variant="bodyStrong" weight="bold" color={muted ? colors.disabledText : colors.ink}
           style={muted && { textDecorationLine: "line-through" }}>
-          {rupiah(order.netTotal)}
+          {money(order.netTotal)}
         </AppText>
         <AppText variant="caption" weight="semibold" color={ORDER_STATUS_COLOR[order.status]} style={{ textAlign: "right" }}>{orderStatusLabel[order.status]}</AppText>
       </View>

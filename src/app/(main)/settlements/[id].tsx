@@ -2,10 +2,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { dot } from "@/components/settlements";
 import { SettlementFlowIllustration } from "@/components/detail-illustrations";
-import { AppText, Button, EmptyState, Icon, Notice, Screen } from "@/components/ui";
+import { BalanceToggle, AppText, Button, EmptyState, Icon, Notice, Screen } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, rupiah, timeWib } from "@/lib/format";
 import { useMock } from "@/services/http";
@@ -24,6 +25,7 @@ function reasonText(reason: string | null) {
 
 /** Detail settlement: band ilustrasi alur dana + nominal bersih, tiket rincian (rekening, periode, kotor − MDR), langkah bila gagal, pembayaran, bagikan bukti. */
 export default function SettlementDetail() {
+  const money = useMoney();
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(async () => {
     const item = await settlements.detail(id);
@@ -66,7 +68,7 @@ export default function SettlementDetail() {
   });
 
   return (
-    <Screen {...pull} title="Detail settlement" back={back} background={colors.surface} headerBackground={band} contentStyle={{ padding: 0, gap: 0 }}>
+    <Screen {...pull} title="Detail settlement" headerRight={<BalanceToggle />} back={back} background={colors.surface} headerBackground={band} contentStyle={{ padding: 0, gap: 0 }}>
       {/* Band: ilustrasi alur dana + nominal */}
       <View style={[styles.band, { backgroundColor: band }]}>
         <View style={{ alignItems: "center" }}><SettlementFlowIllustration width={artWidth} failed={failed} /></View>
@@ -77,7 +79,7 @@ export default function SettlementDetail() {
               {failed ? "Dana gagal dicairkan" : "Dana berhasil dicairkan"}
             </AppText>
           </View>
-          <AppText style={styles.big} color={failed ? colors.danger : colors.ink}>{rupiah(item.netAmount)}</AppText>
+          <AppText style={styles.big} color={failed ? colors.danger : colors.ink}>{money(item.netAmount)}</AppText>
           <AppText variant="small" weight="semibold">{`${dateLong(item.periodEnd, "Asia/Jakarta")} · Settlement ${settleAt} WIB`}</AppText>
         </View>
       </View>
@@ -93,9 +95,9 @@ export default function SettlementDetail() {
           <View style={[styles.notch, { left: -27 }]} />
           <View style={[styles.notch, { right: -27 }]} />
         </View>
-        <KV label="Kotor" value={rupiah(item.grossAmount)} />
-        <KV label="MDR" value={`− ${rupiah(item.mdrAmount)}`} />
-        <KV label="Bersih" value={rupiah(item.netAmount)} strong color={failed ? colors.danger : colors.tealDeep} last />
+        <KV label="Kotor" value={money(item.grossAmount)} />
+        <KV label="MDR" value={`− ${money(item.mdrAmount)}`} />
+        <KV label="Bersih" value={money(item.netAmount)} strong color={failed ? colors.danger : colors.tealDeep} last />
       </View>
 
       {failed ? (
@@ -134,10 +136,10 @@ export default function SettlementDetail() {
             <View style={{ flex: 1 }}>
               <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{SOURCE_LABEL[payment.source]}</AppText>
               <AppText variant="caption" color={colors.muted}>
-                {`${payment.paidAt ? `${dot(timeWib(payment.paidAt))} WIB` : "—"}${payment.mdrAmount ? ` · MDR ${rupiah(payment.mdrAmount)}` : ""}`}
+                {`${payment.paidAt ? `${dot(timeWib(payment.paidAt))} WIB` : "—"}${payment.mdrAmount ? ` · MDR ${money(payment.mdrAmount)}` : ""}`}
               </AppText>
             </View>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{rupiah(payment.amount)}</AppText>
+            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(payment.amount)}</AppText>
           </Pressable>
         )) : null}
       </View>

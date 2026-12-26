@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { useUiStore } from "@/store/ui-store";
+import { useMoney } from "@/hooks/use-money";
 import { SectionBand } from "@/components/pos/sales/controls";
 import { AppText, Button, EmptyState, SummaryCard } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
@@ -20,6 +22,7 @@ const decimal = (value: number) => value.toLocaleString("id-ID", { maximumFracti
 const compact = (value: number) =>
   value >= 1_000_000 ? `Rp${(value / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })}jt`
     : value >= 1000 ? `Rp${Math.round(value / 1000)}rb` : rupiah(value);
+const maskedShort = () => "••••";
 
 /**
  * Ringkasan (Part 10 Arah B): uang masuk QRIS, grafik per hari / per jam dengan pembanding opsional,
@@ -34,6 +37,8 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
   onOpenSales: () => void;
 }) {
   const { range, previous, previousLabel } = ranges;
+  const money = useMoney();
+  const visible = useUiStore((state) => state.balanceVisible);
   const key = `${range.dateFrom}:${range.dateTo}:${outletId ?? ""}`;
   const [view, setView] = useState<{ key: string; mode: ChartMode | null; pick: number | null }>({ key, mode: null, pick: null });
   const [compare, setCompare] = useState(false);
@@ -86,7 +91,7 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
     insights.push({
       key: "day", icon: "chart",
       title: `${dayBars.length <= 7 ? dayLong(topDay.date!).split(",")[0] : dayMonth(topDay.date!)} hari terlaris`,
-      detail: `${rupiah(dayBars[topIndex].value)} dari ${topDay.count ?? 0} transaksi${ratio >= 1.2 ? ` · ${decimal(ratio)}× rata-rata harian` : ""}`,
+      detail: `${money(dayBars[topIndex].value)} dari ${topDay.count ?? 0} transaksi${ratio >= 1.2 ? ` · ${decimal(ratio)}× rata-rata harian` : ""}`,
       onPress: () => show("day", topIndex),
     });
   }
@@ -108,7 +113,7 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
     insights.push({
       key: "product", icon: "box",
       title: `${product.name} paling laku`,
-      detail: `${product.quantity ?? 0} terjual · ${rupiah(product.total ?? 0)}`,
+      detail: `${product.quantity ?? 0} terjual · ${money(product.total ?? 0)}`,
       onPress: onOpenSales,
     });
   }
@@ -117,10 +122,10 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
 
   const stats = [
     { label: "Transaksi QRIS", value: count.toLocaleString("id-ID") },
-    { label: "Rata-rata", value: rupiah(Math.round(total / count)) },
+    { label: "Rata-rata", value: money(Math.round(total / count)) },
     ...(sales.value ? [
-      { label: "Tunai di kasir", value: rupiah(sales.value.cashTotal ?? 0) },
-      { label: "Penjualan POS", value: rupiah(sales.value.netSales ?? 0) },
+      { label: "Tunai di kasir", value: money(sales.value.cashTotal ?? 0) },
+      { label: "Penjualan POS", value: money(sales.value.netSales ?? 0) },
     ] : []),
   ];
   // The phone shows two figures: cash at the till matters more than the average when POS is on.
@@ -129,9 +134,9 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
   const hero = (
     <SummaryCard
       top={
-        <View accessible accessibilityLabel={`Uang masuk QRIS ${rupiah(total)}${note ? `. ${note}` : ""}`}>
+        <View accessible accessibilityLabel={`Uang masuk QRIS ${money(total)}${note ? `. ${note}` : ""}`}>
           <AppText style={{ fontFamily: fonts.semibold, fontSize: 13 }}>Uang masuk QRIS</AppText>
-          <AppText style={[styles.heroValue, wide && { fontSize: 34, lineHeight: 42 }]} adjustsFontSizeToFit numberOfLines={1}>{rupiah(total)}</AppText>
+          <AppText style={[styles.heroValue, wide && { fontSize: 34, lineHeight: 42 }]} adjustsFontSizeToFit numberOfLines={1}>{money(total)}</AppText>
           {note ? <AppText style={{ fontFamily: fonts.semibold, fontSize: 13 }}>{note}</AppText> : null}
         </View>
       }
@@ -160,8 +165,8 @@ export function SummaryTab({ ranges, outletId, posActive, wide, onOpenSales }: {
       previous={mode === "day" ? prevDayBars : prevHourBars}
       picked={pick}
       onPick={(index) => show(mode, index)}
-      format={mode === "day" ? rupiah : (value) => `${value} transaksi`}
-      short={mode === "day" ? compact : String}
+      format={mode === "day" ? money : (value) => `${value} transaksi`}
+      short={mode === "day" ? (visible ? compact : maskedShort) : String}
       height={wide ? 220 : 130}
     />
   ) : null;

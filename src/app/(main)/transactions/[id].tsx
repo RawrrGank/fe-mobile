@@ -2,15 +2,16 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, Share, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { QrMiniIllustration, StoreCoinIllustration } from "@/components/detail-illustrations";
 import { receiptText } from "@/components/pos/receipt";
 import { statusColor } from "@/components/payments/status-text";
-import { AppText, Button, Icon, Screen } from "@/components/ui";
+import { BalanceToggle, AppText, Button, Icon, Screen } from "@/components/ui";
 import { useCopy } from "@/hooks/use-copy";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
-import { dateLong, rupiah, timeWib } from "@/lib/format";
+import { dateLong, timeWib } from "@/lib/format";
 import { account } from "@/services/account";
 import { orders } from "@/services/orders";
 import { outlets } from "@/services/outlets";
@@ -55,6 +56,7 @@ export default function TransactionDetail() {
 }
 
 function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => void; refreshItem: () => Promise<unknown> }) {
+  const money = useMoney();
   const pull = usePullRefresh(refreshItem);
   const { copied, copy } = useCopy();
   const outletId = item.outlet?.id;
@@ -98,6 +100,7 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
   return (
     <Screen {...pull}
       title="Detail Transaksi"
+      headerRight={<BalanceToggle />}
       back={back}
       footer={pos ? (
         <View style={styles.footer}>
@@ -112,7 +115,7 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
           <AppText variant="small" weight="semibold" color={colors.muted}>
             {`${item.outlet?.name ?? "Outlet"} · ${item.source === "POS" ? "Kasir (POS)" : item.method}`}
           </AppText>
-          <AppText style={styles.amount}>{rupiah(item.amount)}</AppText>
+          <AppText style={styles.amount}>{money(item.amount)}</AppText>
           <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={statusColor[item.status]}>{statusLabel[item.status]}</AppText>
           <AppText variant="caption" color={colors.muted} style={{ marginTop: 8 }}>{stamp(when)}</AppText>
         </View>
@@ -131,7 +134,7 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
               <Step done last title="Sudah masuk settlement" sub="Dana sudah diproses ke rekening outlet"
                 action="Lihat settlement" onAction={() => router.push({ pathname: "/settlements/[id]", params: { id: item.settlementId! } })} />
             ) : (
-              <Step last title="Masuk ke settlement berikutnya" sub={net != null ? `Dana bersih ${rupiah(net)}` : "Sesuai jadwal settlement"} />
+              <Step last title="Masuk ke settlement berikutnya" sub={net != null ? `Dana bersih ${money(net)}` : "Sesuai jadwal settlement"} />
             )}
           </>
         ) : (
@@ -142,8 +145,8 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
       {/* Dana */}
       {mdr != null || net != null ? (
         <View style={styles.grid}>
-          {mdr != null ? <Stat label="Estimasi MDR" value={rupiah(mdr)} /> : null}
-          {net != null ? <Stat label="Estimasi dana bersih" value={rupiah(net)} highlight /> : null}
+          {mdr != null ? <Stat label="Estimasi MDR" value={money(mdr)} /> : null}
+          {net != null ? <Stat label="Estimasi dana bersih" value={money(net)} highlight /> : null}
         </View>
       ) : null}
 

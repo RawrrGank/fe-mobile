@@ -70,11 +70,11 @@ Fase 0–7 dikerjakan di branch `refactor/mobile-data-and-state`, dikirim lewat 
 ### Berbeda dari rencana
 
 - **Percobaan CPM tidak di-reset saat logout.** ID-nya dipakai ulang agar pelanggan tidak tertagih dua kali.
-- **Hidrasi memakai `persist.hasHydrated()` bawaan**, bukan field `hasHydrated` di state.
-- **Token store tidak dihidrasi otomatis**; dibaca langsung dari SecureStore saat restore.
+- **Sesi mengikuti contoh `useAuthStore` di materi:** `persist(immer)` + `createJSONStorage(() => expoSecureAdapter)`, `partialize` hanya `token` dan `user`, `hasHydrated` + `onRehydrateStorage`, serta `HydrationGate`. `token` berisi pasangan access/refresh token. Tambahan: sesi terikat ke `apiBaseUrl`, dan refresh token tetap diperiksa ke server setiap aplikasi dibuka.
+- **Store selain sesi memakai `persist.hasHydrated()` bawaan**, bukan field `hasHydrated` di state.
 - **Runtime dinaikkan ke `0.1.11`** karena NetInfo native. Perlu APK baru.
 - **Draf onboarding tidak dikecilkan.** Perkiraan: tipikal ±1,1 KB, isian panjang ±1,5 KB, ekstrem ±2,1 KB. Tulisan yang gagal memunculkan peringatan.
-- **Data lama dipindahkan sekali:** token, percobaan CPM, tanda welcome, kode outlet.
+- **Data lama dipindahkan sekali:** percobaan CPM, tanda welcome, kode outlet. Token sesi lama tidak dipindahkan; pengguna masuk ulang sekali.
 
 ### Belum dikerjakan
 
@@ -85,7 +85,7 @@ Fase 0–7 dikerjakan di branch `refactor/mobile-data-and-state`, dikirim lewat 
 
 ### Uji manual yang disarankan (APK baru, mode real)
 
-1. Update di atas instalasi lama: tetap login, welcome tidak muncul lagi, kode outlet terisi.
+1. Update di atas instalasi lama: diminta masuk sekali, welcome tidak muncul lagi, kode outlet terisi.
 2. Logout, buka ulang: tetap di halaman login.
 3. Mode pesawat: layar menampilkan "Coba lagi"; jaringan pulih memuat ulang.
 4. Order QRIS menunggu: QR tetap tampil, lalu berubah Lunas.

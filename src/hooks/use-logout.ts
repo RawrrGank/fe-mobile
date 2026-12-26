@@ -6,7 +6,7 @@ import { confirmDialog } from "@/components/ui/organisms/dialog";
 import { auth } from "@/services/auth";
 import { cartTotals, useCart } from "@/store/cart-store";
 import { useOnboarding } from "@/store/onboarding-store";
-import { useSession, withSession } from "@/store/session-store";
+import { useAuthStore, withSession } from "@/store/session-store";
 
 /** T-7: keluar membuang keranjang Kasir (juga yang tersimpan di perangkat). Tanyakan dulu bila berisi. */
 function confirmDiscardCart(count: number) {
@@ -35,9 +35,9 @@ export function useLogout() {
       return;
     }
     try {
-      if (useSession.getState().tokens) {
+      if (useAuthStore.getState().token) {
         await withSession(async (token) => {
-          const tokens = useSession.getState().tokens;
+          const tokens = useAuthStore.getState().token;
           if (all) await auth.logoutAll(token);
           else if (tokens) await auth.logout(tokens);
         });
@@ -46,7 +46,7 @@ export function useLogout() {
       Alert.alert("Keluar", all ? "Sesi di perangkat lain belum berhasil dicabut." : "Sesi belum berhasil dicabut di server.");
     } finally {
       try {
-        await useSession.getState().logout();
+        await useAuthStore.getState().logout();
       } catch {
         Alert.alert("Keluar", "Sesi tersimpan belum berhasil dihapus dari perangkat.");
       }

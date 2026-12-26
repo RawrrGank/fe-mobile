@@ -3,7 +3,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import NoteTemplates from "@/app/kasir/templates";
 import { noteTemplates, watchNoteTemplates, type NoteTemplate } from "@/services/note-templates";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("expo-router", () => {
@@ -31,7 +31,7 @@ beforeEach(async () => {
     onItems([]);
     return () => undefined;
   });
-  await useSession.getState().login({ id: "u1", fullName: "A", email: "a@b.c", role: "OWNER" });
+  await useAuthStore.getState().login({ id: "u1", fullName: "A", email: "a@b.c", role: "OWNER" });
   await render(<SafeAreaProvider initialMetrics={metrics}><NoteTemplates /></SafeAreaProvider>, { wrapper: createQueryWrapper().wrapper });
 });
 

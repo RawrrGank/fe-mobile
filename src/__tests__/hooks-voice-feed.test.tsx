@@ -6,7 +6,7 @@ import { ApiError } from "@/services/http";
 import { showPaymentBanner, speakPayment } from "@/services/payment-voice";
 import { confirmVoicePayment, recentVoicePayments } from "@/services/payment-voice-feed";
 import { usePaymentVoice } from "@/store/payment-voice-store";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 jest.mock("@/services/http", () => {
   const actual = jest.requireActual("@/services/http");
@@ -33,7 +33,7 @@ beforeEach(() => {
   jest.setSystemTime(new Date("2026-01-01T00:00:00Z"));
   jest.clearAllMocks();
   usePaymentVoice.setState({ enabled: true, banner: true, speakAmount: true });
-  useSession.setState({ user });
+  useAuthStore.setState({ user });
   Object.defineProperty(AppState, "currentState", { value: "active", configurable: true });
   jest.spyOn(AppState, "addEventListener").mockImplementation(((_: string, cb: (s: string) => void) => {
     appStateHandler = cb;
@@ -49,7 +49,7 @@ describe("usePaymentVoiceFeed", () => {
     usePaymentVoice.setState({ enabled: false, banner: false });
     await renderHook(() => usePaymentVoiceFeed(true));
     usePaymentVoice.setState({ enabled: true });
-    useSession.setState({ user: null });
+    useAuthStore.setState({ user: null });
     await renderHook(() => usePaymentVoiceFeed(true));
     await tick(3000);
     expect(recent).not.toHaveBeenCalled();
@@ -124,7 +124,7 @@ describe("usePaymentVoiceFeed", () => {
   });
 
   it("kasir: banner tanpa tautan paymentId", async () => {
-    useSession.setState({ user: { ...(user as object), role: "CASHIER" } as never });
+    useAuthStore.setState({ user: { ...(user as object), role: "CASHIER" } as never });
     await renderHook(() => usePaymentVoiceFeed(true));
     await tick(0);
     recent.mockResolvedValue([pay("n", Date.now() + 500)]);

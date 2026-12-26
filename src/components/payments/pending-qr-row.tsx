@@ -2,9 +2,9 @@ import { useQueries } from "@tanstack/react-query";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 
+import { useMoney } from "@/hooks/use-money";
 import { FlatRow } from "@/components/ui";
 import { paymentStatusQuery } from "@/hooks/use-payment-status";
-import { rupiah } from "@/lib/format";
 import { clock, secondsLeft, useActiveQr } from "@/store/active-qr-store";
 import { colors } from "@/theme";
 
@@ -13,6 +13,7 @@ import { colors } from "@/theme";
  * perangkat ini (memori sesi); QR dari perangkat lain muncul di bagian Menunggu pembayaran Riwayat.
  */
 export function PendingQrRow({ outletId }: { outletId?: string | null }) {
+  const money = useMoney();
   const items = useActiveQr((state) => state.items);
   const [now, setNow] = useState(Date.now);
 
@@ -41,7 +42,7 @@ export function PendingQrRow({ outletId }: { outletId?: string | null }) {
   if (!live.length) return null;
 
   const first = live[0];
-  const detail = [rupiah(first.item.amount), first.item.outlet?.name, `sisa ${clock(first.seconds)}`].filter(Boolean).join(" · ");
+  const detail = [money(first.item.amount), first.item.outlet?.name, `sisa ${clock(first.seconds)}`].filter(Boolean).join(" · ");
   return (
     <FlatRow dot={colors.warning} title={`${live.length} QR menunggu pembayaran`}
       subtitle={live.length > 1 ? `Berakhir lebih dulu: ${detail}` : detail} link="Buka" tone="alert"

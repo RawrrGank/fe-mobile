@@ -2,13 +2,15 @@ import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { ActiveChips, ControlRow, FilterButton, OutletChip, OutlineChip } from "@/components/pos/sales/controls";
 import { FilterSheet } from "@/components/pos/sales/filter-sheet";
 import { SalesOrders, type OrderFilter } from "@/components/pos/sales/sales-orders";
 import { SalesSummary } from "@/components/pos/sales/sales-summary";
-import { AppText, Icon, Screen, Segmented } from "@/components/ui";
+import { BalanceToggle, AppText, Icon, Screen, Segmented } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { methodLabel, orderStatusLabel } from "@/services/orders";
+import { queryClient } from "@/lib/query-client";
 import { refreshPosStatus, usePos } from "@/store/pos-store";
 import { colors, fonts } from "@/theme";
 
@@ -17,6 +19,9 @@ import { periodLabel, periodRanges, type Period } from "./period";
 import { PeriodSheet } from "./period-sheet";
 import { RecapSheet } from "./recap-sheet";
 import { SummaryTab } from "./summary-tab";
+
+/** Awalan kunci query milik halaman Laporan. */
+const reportKeys = ["reports", "low-stock", "sales-orders"];
 
 export type ReportsTab = "income" | "sales" | "orders";
 
@@ -48,7 +53,12 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
     filter.cashierId ? { key: "cashier", label: filter.cashierName ?? "Kasir", remove: () => setFilter((f) => ({ ...f, cashierId: undefined, cashierName: undefined })) } : null,
   ].filter((chip): chip is NonNullable<typeof chip> => !!chip);
 
-  const refresh = <RefreshControl refreshing={false} onRefresh={() => setRefreshKey((value) => value + 1)} tintColor={colors.tealDark} />;
+  // Indikator menunggu pemuatan ulang laporan yang sedang tampil; tab yang dipasang ulang menumpang permintaan yang sama.
+  const pull = usePullRefresh(
+    () => queryClient.refetchQueries({ type: "active", predicate: (query) => reportKeys.includes(String(query.queryKey[0])) }),
+    () => setRefreshKey((value) => value + 1),
+  );
+  const refresh = <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.tealDark} />;
 
   return (
     <Screen
@@ -56,10 +66,13 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
       scroll={false}
       back={() => (router.canGoBack() ? router.back() : router.replace("/home"))}
       headerRight={
+        <View style={styles.headerActions}>
+        <BalanceToggle />
         <Pressable onPress={() => setSheet("recap")} accessibilityRole="button" style={styles.download} testID="btn-open-recap">
           <Icon name="download" size={18} color={colors.link} />
           <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>{wide ? "Rekap bulanan" : "Rekap"}</AppText>
         </Pressable>
+        </View>
       }
       contentStyle={{ paddingBottom: 0, gap: 8 }}
     >
@@ -116,6 +129,7 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: "row", alignItems: "center" },
   controls: { gap: 8 },
   controlsWide: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16, marginTop: 4 },
   download: { minHeight: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6 },

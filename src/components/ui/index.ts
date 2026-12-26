@@ -1,4 +1,5 @@
 export { AppText, type AppTextProps } from "./molecules/app-text";
+export { BalanceToggle } from "./molecules/balance-toggle";
 export { Button } from "./molecules/button";
 export { Icon, type IconName } from "./molecules/icon";
 export { Logo } from "./molecules/logo";

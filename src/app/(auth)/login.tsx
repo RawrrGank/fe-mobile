@@ -14,14 +14,14 @@ import { auth } from "@/services/auth";
 import { ApiError, useMock } from "@/services/http";
 import { useDevice } from "@/store/device-store";
 import { useOnboarding } from "@/store/onboarding-store";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
 
 type Tab = "owner" | "cashier";
 
 /** Login with two tabs (AUTH-07): Pemilik (email + password) and Kasir (username + password, AUTH-08). */
 export default function Login() {
-  const login = useSession((s) => s.login);
+  const login = useAuthStore((s) => s.login);
   const resetOnboarding = useOnboarding((s) => s.reset);
   const [tab, setTab] = useState<Tab>("owner");
   const [outletCode, setOutletCode] = useState(() => useDevice.getState().outletCode);

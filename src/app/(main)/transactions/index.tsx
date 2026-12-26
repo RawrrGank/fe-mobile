@@ -2,13 +2,14 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { StatusText } from "@/components/payments/status-text";
-import { AppText, Button, EmptyState, FilterDropdown, FlatRow, Icon, Screen } from "@/components/ui";
+import { AppText, BalanceToggle, Button, EmptyState, FilterDropdown, FlatRow, Icon, Screen } from "@/components/ui";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { RANGE_OPTIONS, wibRange, type RangeKey } from "@/lib/date-range";
-import { dateLong, rupiah, timeWib, wibDay } from "@/lib/format";
+import { dateLong, timeWib, wibDay } from "@/lib/format";
 import { payments, sourceLabel, statusLabel, type PaymentDetail, type Source, type Status } from "@/services/payments";
 import { colors, fonts } from "@/theme";
 
@@ -51,7 +52,7 @@ export default function Transactions() {
   const reset = () => { setStatus("SUCCESS"); setPeriod("all"); setSource(undefined); };
 
   return (
-    <Screen title="Riwayat Transaksi" scroll={false} back={() => {
+    <Screen title="Riwayat Transaksi" headerRight={<BalanceToggle />} scroll={false} back={() => {
       if (router.canGoBack()) router.back();
       else router.replace("/home");
     }}>
@@ -90,6 +91,7 @@ export default function Transactions() {
 
 /** QR yang masih menunggu, disematkan di atas daftar tanpa mengganti filter Status (QR-10). */
 function PendingSection({ outletId, source, onAll }: { outletId: string | null; source?: Source; onAll: () => void }) {
+  const money = useMoney();
   const { value } = useApiQuery(["payments", "pending", outletId, source], () => payments.list({ outletId, page: 1, status: "PENDING", source }));
   if (!value?.data.length) return null;
   const more = value.meta.totalPages > 1;
@@ -98,7 +100,7 @@ function PendingSection({ outletId, source, onAll }: { outletId: string | null; 
     <View style={styles.pending}>
       <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }}>Menunggu pembayaran</AppText>
       {shown.map((item) => (
-        <FlatRow key={item.id} dot={colors.warning} title={rupiah(item.amount)}
+        <FlatRow key={item.id} dot={colors.warning} title={money(item.amount)}
           subtitle={[`${timeWib(item.createdAt)} WIB`, item.outlet?.name].filter(Boolean).join(" · ")}
           link="Buka" onPress={() => openPayment(item)} testID={`pending-${item.id}`} />
       ))}
@@ -169,10 +171,11 @@ function TransactionList({ outletId, source, status, dateFrom, dateTo, today, he
 }
 
 function TransactionRow({ item }: { item: PaymentDetail }) {
+  const money = useMoney();
   const meta = [`${timeWib(item.createdAt)} WIB`, item.outlet?.name ?? "—"].join(" · ");
   return (
     <Pressable accessibilityRole="button" onPress={() => openPayment(item)} testID={`trx-${item.id}`}
-      accessibilityLabel={`${sourceLabel[item.source]}, ${rupiah(item.amount)}, ${statusLabel[item.status]}, ${meta}`}
+      accessibilityLabel={`${sourceLabel[item.source]}, ${money(item.amount)}, ${statusLabel[item.status]}, ${meta}`}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
       <Icon name={item.source === "POS" ? "grid" : "qr"} size={20} color={colors.tealDeep} />
       <View style={{ flex: 1, gap: 2 }}>
@@ -180,7 +183,7 @@ function TransactionRow({ item }: { item: PaymentDetail }) {
         <AppText variant="caption" color={colors.muted} numberOfLines={2}>{meta}</AppText>
       </View>
       <View style={{ alignItems: "flex-end", gap: 2 }}>
-        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{rupiah(item.amount)}</AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(item.amount)}</AppText>
         <StatusText status={item.status} />
       </View>
     </Pressable>

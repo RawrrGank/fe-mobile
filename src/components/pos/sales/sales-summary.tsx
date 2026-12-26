@@ -1,16 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { useMoney } from "@/hooks/use-money";
 import { AppText, ErrorView, Icon, LoadingView, SummaryCard } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import type { DateRange } from "@/services/analytics";
-import { rupiah } from "@/lib/format";
 import { reports } from "@/services/reports";
 import { colors, fonts } from "@/theme";
 
 import { SectionBand } from "./controls";
-
-const money = (value?: number | null) => (value == null ? "—" : rupiah(value));
 
 /**
  * Penjualan (Part 6 Arah B, Part 10): summary card, folded breakdown, Perlu perhatian, cash per cashier,
@@ -26,6 +24,8 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
   attention?: ReactNode;
   wide?: boolean;
 }) {
+  const format = useMoney();
+  const money = (value?: number | null) => (value == null ? "—" : format(value));
   const [details, setDetails] = useState(false);
   const [allTop, setAllTop] = useState(false);
   const { value, error, retry } = useApiQuery(["reports", "sales-summary", range, outletId], () => {

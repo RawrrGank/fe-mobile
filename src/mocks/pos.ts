@@ -28,7 +28,8 @@ const nowIso = () => new Date().toISOString();
 const ago = (days: number, hour = 10) => {
   const date = new Date(Date.now() - days * DAY);
   date.setHours(hour, 15 + days * 3, 0, 0);
-  return date.toISOString();
+  // Data contoh tidak boleh bertanggal di masa depan (mis. dibuka sebelum jam `hour`); selisih menit menjaga urutannya.
+  return new Date(Math.min(date.getTime(), Date.now() - (24 - hour) * 60_000)).toISOString();
 };
 
 const notFound = (what = "Data") => new ApiError(404, `${what} tidak ditemukan.`, "NOT_FOUND");

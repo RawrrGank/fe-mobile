@@ -3,7 +3,7 @@ import * as barrel from "@/components/ui";
 const ui: Record<string, unknown> = { ...barrel };
 
 const expected = [
-  "AppText", "Button", "Icon", "Logo", "Badge", "Checkbox", "Divider", "EmptyState", "ErrorView", "Hero",
+  "AppText", "BalanceToggle", "Button", "Icon", "Logo", "Badge", "Checkbox", "Divider", "EmptyState", "ErrorView", "Hero",
   "LoadingView", "Notice", "OptionCard", "PasswordRules", "SelectField", "PhonePrefix", "TextField", "Segmented",
   "FlatRow", "ScheduleStepper", "SummaryCard", "Keypad", "QrisFab", "Card", "Chip", "ChipRow", "InfoRow",
   "ListItem", "PagedFooter", "Stat", "Stepper", "SwipeToDelete", "BottomSheet", "SheetOption", "RangeCalendar", "InAppBannerHost",

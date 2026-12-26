@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { useMerchant } from "@/hooks/use-reference";
 import { useMerchantStatus } from "@/store/merchant-status-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 
 /** OWNER area. CASHIER only gets the Kasir mode (AUTH-07). */
 export default function MainLayout() {
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   const enabled = !!user && !isCashier(user) && user.merchantAccess !== false;
   const { value: merchant, updatedAt, retry } = useMerchant(enabled);
 

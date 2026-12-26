@@ -15,11 +15,11 @@ import { cpmAttempt } from "@/services/cpm-attempt";
 import { payments } from "@/services/payments";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 
 export default function ReceiveCpm() {
   const { outletId: requestedOutlet, resume, amount: requestedAmount } = useLocalSearchParams<{ outletId?: string; resume?: string; amount?: string }>();
-  const user = useSession((state) => state.user);
+  const user = useAuthStore((state) => state.user);
   const cashier = isCashier(user);
   const userId = user?.id;
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
@@ -62,11 +62,11 @@ export default function ReceiveCpm() {
         await cpmAttempt.save(user.id, attempt);
         savedId = attempt.id;
       }
-      if (useSession.getState().user?.id !== userId) return;
+      if (useAuthStore.getState().user?.id !== userId) return;
       const result = await writes.createCpm({ amount: value, qrContent, outletId: cashier ? undefined : outlet.id, requestId: savedId });
-      if (useSession.getState().user?.id === userId) router.replace({ pathname: "/qris-cpm/[id]", params: { id: result.id } });
+      if (useAuthStore.getState().user?.id === userId) router.replace({ pathname: "/qris-cpm/[id]", params: { id: result.id } });
     } catch (error) {
-      if (useSession.getState().user?.id !== userId) return;
+      if (useAuthStore.getState().user?.id !== userId) return;
       if (savedId && user.id && (!(error instanceof ApiError) || error.status >= 500 || previous)) {
         router.replace({ pathname: "/qris-cpm/[id]", params: { id: savedId } });
         return;

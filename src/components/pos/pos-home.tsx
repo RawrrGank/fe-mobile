@@ -2,10 +2,11 @@ import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Button, Icon } from "@/components/ui";
+import { useMoney } from "@/hooks/use-money";
+import { BalanceToggle, AppText, Button, Icon } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { wibRange } from "@/lib/date-range";
-import { rupiah, timeWib } from "@/lib/format";
+import { timeWib } from "@/lib/format";
 import { cashiers as cashierService, type Cashier } from "@/services/cashiers";
 import { orders } from "@/services/orders";
 import { pos, type LowStock } from "@/services/pos";
@@ -24,6 +25,7 @@ const MAX_ATTENTION = 3;
  * "Perlu perhatian" (stok habis/menipis + kasir belum pernah login), menu Kelola, dan tautan Nonaktifkan.
  */
 export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => void; busy: boolean }) {
+  const money = useMoney();
   const outletId = useOutletStore((state) => state.selectedOutletId);
   const { dateFrom, dateTo } = wibRange("today");
   // Setiap sumber opsional: yang gagal hanya menyembunyikan bagiannya sendiri.
@@ -93,7 +95,10 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
     <View>
       <View style={{ paddingTop: 6, paddingBottom: 4 }}>
         <AppText variant="small" color={colors.muted}>Penjualan POS hari ini · semua outlet</AppText>
-        <AppText style={{ fontFamily: fonts.extrabold, fontSize: 28, lineHeight: 36 }}>{today ? rupiah(today.net) : "—"}</AppText>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <AppText style={{ fontFamily: fonts.extrabold, fontSize: 28, lineHeight: 36 }}>{today ? money(today.net) : "—"}</AppText>
+          <BalanceToggle />
+        </View>
         <AppText variant="small" color={colors.muted}>{todayLine}</AppText>
         {failed ? <Button title="Sebagian data gagal dimuat. Coba lagi" variant="link" size="sm" onPress={reload} /> : null}
       </View>

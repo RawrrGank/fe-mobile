@@ -6,7 +6,7 @@ import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-client";
 import { useMock } from "@/services/http";
 import { noteTemplatesAvailable, watchNoteTemplates, type NoteKind, type NoteTemplate } from "@/services/note-templates";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 /**
  * Template catatan satu outlet. Data datang lewat langganan (Firestore) sementara layar fokus, jadi
@@ -14,7 +14,7 @@ import { useSession } from "@/store/session-store";
  */
 export function useNoteTemplates(outletId: string | undefined, kind: NoteKind) {
   const client = useQueryClient();
-  const userId = useSession((state) => state.user?.id);
+  const userId = useAuthStore((state) => state.user?.id);
   const key = queryKeys.noteTemplates(outletId, kind);
   const enabled = !!outletId && noteTemplatesAvailable && (useMock || !!userId);
   // `skipToken`: query hanya membaca cache; isinya diisi langganan di bawah.

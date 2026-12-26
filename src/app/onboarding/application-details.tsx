@@ -6,11 +6,11 @@ import { Button, Notice, Screen, ScreenTitle } from "@/components/ui";
 import { useApplicationDraft } from "@/hooks/use-application-draft";
 import { useMock } from "@/services/http";
 import { useOnboarding } from "@/store/onboarding-store";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 export default function ApplicationDetails() {
   const o = useOnboarding();
-  const owner = useSession((s) => s.user?.fullName);
+  const owner = useAuthStore((s) => s.user?.fullName);
   const previous = draftValues(o.application ?? {});
   const [values, setValues] = useState(() => ({
     ...previous,

@@ -4,12 +4,12 @@ import { AppText, Button, EmptyState, FilterDropdown } from "@/components/ui";
 import { useOutlets } from "@/hooks/use-outlets";
 import { cartTotals, useCart } from "@/store/cart-store";
 import { useOutletStore } from "@/store/outlet-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 import { colors } from "@/theme";
 
 /** Outlet of Mode Kasir: fixed for a cashier, chosen for an owner (auto when there is only one). */
 export function useKasirOutlet() {
-  const user = useSession((state) => state.user);
+  const user = useAuthStore((state) => state.user);
   const cashier = isCashier(user);
   const selection = useOutletStore((state) => state.checkoutOutletId);
   const select = useOutletStore((state) => state.selectCheckout);

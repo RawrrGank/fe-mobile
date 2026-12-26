@@ -8,6 +8,7 @@ import { AppText, Button, EmptyState, FilterDropdown, Icon, LoadingView, PagedFo
 import { useStockOutlet } from "@/hooks/use-stock-outlet";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { rupiah } from "@/lib/format";
 import { bundlesEnabled, pos, productTypeLabel, type Product, type ProductType } from "@/services/pos";
 import { colors, fonts, radius } from "@/theme";
@@ -55,7 +56,7 @@ export default function Products() {
       throw failure;
     }
   }, [outletId, allLow, recover]);
-  const { value: low, error: lowError, retry: retryLow } = useApiQuery(["low-stock", allLow ? "all" : outletId], loadLow);
+  const { value: low, error: lowError, retry: retryLow, refresh: reloadLow } = useApiQuery(["low-stock", allLow ? "all" : outletId], loadLow);
   const load = useCallback(async (page: number) => {
     if (!outletId) return { data: [], meta: { page, perPage: 0, total: 0, totalPages: 0 } };
     try {
@@ -71,6 +72,8 @@ export default function Products() {
   }, [search, categoryId, status, type, outletId, recover]);
   const list = usePagedList(["products", outletId, search, categoryId, status, type], load, (item: Product) => item.id);
   const { refresh: refreshList } = list;
+  const lowPull = usePullRefresh(reloadLow);
+  const listPull = usePullRefresh(refreshList, reloadLow);
 
   // Stok dan katalog berubah di layar lain; muat ulang saat kembali ke sini.
   useFocusEffect(useCallback(() => {
@@ -149,8 +152,8 @@ export default function Products() {
         <FlatList
           data={low}
           keyExtractor={(item) => `${item.productId}:${item.outlet?.id ?? ""}`}
-          refreshing={false}
-          onRefresh={retryLow}
+          refreshing={lowPull.refreshing}
+          onRefresh={lowPull.onRefresh}
           ListEmptyComponent={lowError
             ? <PagedFooter error={lowError} loading={false} hasNext={false} onRetry={retryLow} onMore={retryLow} />
             : outletId ? low ? <EmptyState title="Tidak ada stok menipis" /> : <LoadingView /> : undefined}
@@ -175,8 +178,8 @@ export default function Products() {
       <FlatList
         data={list.items}
         keyExtractor={(item) => item.id}
-        refreshing={false}
-        onRefresh={() => { list.refresh(); retryLow(); }}
+        refreshing={listPull.refreshing}
+        onRefresh={listPull.onRefresh}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
           <Pressable

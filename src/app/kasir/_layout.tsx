@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ErrorView, LoadingView } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { refreshPosStatus, usePos } from "@/store/pos-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 
 /**
  * Mode Kasir for CASHIER and for OWNER without re-login (FEAT-01, AUTH-07).
@@ -13,7 +13,7 @@ import { isCashier, useSession } from "@/store/session-store";
  * A cashier with an initial password must change it first (AUTH-05, CSH-02).
  */
 export default function KasirLayout() {
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   const active = usePos((s) => s.active);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);

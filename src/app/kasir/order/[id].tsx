@@ -19,7 +19,7 @@ import { simulateMockPayment } from "@/mocks/payments";
 import { useMock } from "@/services/http";
 import { methodLabel, orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
 import { useMerchantStatus } from "@/store/merchant-status-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -35,7 +35,7 @@ const refundable = (order: Order) => {
 /** Order QRIS/tunai: QR menunggu bayar, status, struk, batal, dan refund (POS-04–06, POS-10, POS-14, POS-17). */
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   const logout = useLogout();
   const owner = !isCashier(user);
   const cashierOutletId = user?.outlet?.id;

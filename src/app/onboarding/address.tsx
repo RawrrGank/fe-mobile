@@ -1,12 +1,12 @@
 import { useState } from "react";
 
-import { LocationPicker } from "@/components/onboarding";
+import { LocationConsent, LocationPicker, LocationSettingsButton } from "@/components/onboarding";
 import { Button, Notice, Checkbox, Screen, ScreenTitle, SelectField, TextField } from "@/components/ui";
 import { DUMMY_ACCOUNT, REGIONS } from "@/mocks/fixtures";
 import { useApplicationDraft } from "@/hooks/use-application-draft";
 import { useCities } from "@/hooks/use-reference";
 import { useStepNav } from "@/hooks/use-step-nav";
-import { getDeviceLocation, type DeviceLocationFailure } from "@/lib/device-location";
+import { getDeviceLocation, needsLocationExplanation, type DeviceLocationFailure } from "@/lib/device-location";
 import { onlyDigits } from "@/lib/format";
 import { matchCity } from "@/lib/match-city";
 import { addressSchema, formatBusinessLocation, parseBusinessLocation, type AddressForm, type GeoPoint } from "@/lib/validation";
@@ -49,6 +49,8 @@ export default function AddressStep() {
   const [locationError, setLocationError] = useState<string>();
   const [locationHint, setLocationHint] = useState("");
   const [locating, setLocating] = useState(false);
+  const [explaining, setExplaining] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof AddressForm, string>>>({});
   const update = (p: Partial<AddressForm>) => {
@@ -84,12 +86,21 @@ export default function AddressStep() {
     setLocationHint(city || useMock ? "Alamat dari peta bisa disunting." : "Pilih kota/kabupaten yang sesuai dari daftar.");
   };
 
-  const fillFromCurrentLocation = async () => {
+  const fillFromCurrentLocation = async (explained = false) => {
+    setExplaining(false);
+    setBlocked(false);
     setLocating(true);
     setLocationError(undefined);
+    if (!explained && await needsLocationExplanation()) {
+      setLocating(false);
+      setExplaining(true);
+      return;
+    }
     const result = await getDeviceLocation();
-    if ("failure" in result) setLocationError(LOCATION_FAILURE[result.failure]);
-    else {
+    if ("failure" in result) {
+      setLocationError(LOCATION_FAILURE[result.failure]);
+      setBlocked(result.failure === "blocked");
+    } else {
       const place = await reverseGeocode(result.point).catch(() => undefined);
       applyLocation(result.point, place);
     }
@@ -190,7 +201,9 @@ export default function AddressStep() {
         error={locationError}
       />
       {locationHint ? <Notice tone="info">{locationHint}</Notice> : null}
-      <Button title="Gunakan lokasi saat ini" variant="outline" icon="pin" loading={locating} disabled={draft.busy} onPress={fillFromCurrentLocation} />
+      <Button title="Gunakan lokasi saat ini" variant="outline" icon="pin" loading={locating} disabled={draft.busy} onPress={() => void fillFromCurrentLocation()} />
+      {explaining ? <LocationConsent onAllow={() => void fillFromCurrentLocation(true)} onCancel={() => setExplaining(false)} /> : null}
+      {blocked ? <LocationSettingsButton /> : null}
       {mapOpen ? (
         <LocationPicker
           value={parseBusinessLocation(coordinates)}

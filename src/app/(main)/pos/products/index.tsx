@@ -103,7 +103,7 @@ export default function Products() {
         label="Outlet katalog" error={outletError} retry={retryOutlets} />
       {outlet && outlets && outlets.length > 1 ? (
         <>
-          <Button title="Salin katalog dari outlet lain" variant="link" size="sm" onPress={() => setCopyOpen(true)} />
+          <Button title="Salin katalog dari outlet lain" variant="link" size="sm" icon="copy" onPress={() => setCopyOpen(true)} />
           {copyOpen ? <CatalogCopySheet target={outlet} outlets={outlets} onClose={() => setCopyOpen(false)}
             onCopied={() => {
               setCopyOpen(false);

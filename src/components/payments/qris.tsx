@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
@@ -21,7 +21,6 @@ import { DEFAULT_QRIS_LIMITS, payments, type DynamicQr } from "@/services/paymen
 import { useActiveQr } from "@/store/active-qr-store";
 import { colors } from "@/theme";
 
-import { TabContent } from "./tab-content";
 import { iPadQrColumn } from "./ipad-qr-layout";
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
@@ -67,12 +66,10 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
     <Screen title="QRIS" back={leave}
       contentStyle={iPadQrColumn}>
       {tabs}
-      <TabContent>
-        {useMock && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
-        {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} /> : null}
-        <AppText variant="h2">QRIS Statis</AppText>
-        <StaticQrPanel key={staticId} outletId={staticId} cashier={cashier} />
-      </TabContent>
+      {useMock && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
+      {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} /> : null}
+      <AppText variant="h2">QRIS Statis</AppText>
+      <StaticQrPanel key={staticId} outletId={staticId} cashier={cashier} />
     </Screen>
   );
 }
@@ -212,7 +209,6 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   );
 
   const inTab = tabs !== undefined;
-  const Content = inTab ? TabContent : Fragment;
 
   return embedded ? (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -235,17 +231,15 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
     <Screen title={tabs !== undefined ? "QRIS" : "Terima Pembayaran"} scroll={false} back={() => { if (!locked.current) onBack?.(); }} footer={footer}
       contentStyle={iPadQrColumn}>
       {tabs}
-      <Content>
-        {inTab && !cashier
-          ? <OutletSelect items={active} value={outletId ?? null} error={outletError} retry={retry} disabled={busy}
-              onChange={(id) => { if (!id) return; select(id); onOutletChange?.(id); }} />
-          : outletRow}
-        {notice}
-        <View style={styles.middle}>{amountBlock}</View>
-        {noteField}
-        {errorText}
-        {keypad}
-      </Content>
+      {inTab && !cashier
+        ? <OutletSelect items={active} value={outletId ?? null} error={outletError} retry={retry} disabled={busy}
+            onChange={(id) => { if (!id) return; select(id); onOutletChange?.(id); }} />
+        : outletRow}
+      {notice}
+      <View style={styles.middle}>{amountBlock}</View>
+      {noteField}
+      {errorText}
+      {keypad}
       {sheet}
     </Screen>
   );

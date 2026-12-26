@@ -82,7 +82,8 @@ export function RangeCalendar({ value, min, max, onChange }: {
                 {inside || (span && (start || end)) ? (
                   <View style={[styles.band, start && { left: "50%" }, end && { right: "50%" }]} />
                 ) : null}
-                <View style={[styles.day, edge && styles.dayOn]}>
+                {/* Android can drop the radius when the fill is added to a mounted view; the key remounts it. */}
+                <View key={edge ? "edge" : "plain"} style={[styles.day, edge && styles.dayOn]}>
                   <AppText style={[styles.dayText, edge && { color: colors.white, fontFamily: fonts.bold }, disabled && { color: colors.disabledText }]}>
                     {Number(date.slice(8))}
                   </AppText>
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
   weekday: { flex: 1, textAlign: "center", paddingVertical: 6 },
   cell: { flex: 1, height: 42, alignItems: "center", justifyContent: "center" },
   band: { position: "absolute", left: 0, right: 0, top: 3, bottom: 3, backgroundColor: colors.tealSoft },
-  day: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  day: { width: 40, height: 40, borderRadius: 20, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   dayOn: { backgroundColor: colors.tealDeep },
   dayText: { fontSize: 14, fontFamily: fonts.medium, color: colors.ink },
 });

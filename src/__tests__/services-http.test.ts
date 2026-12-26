@@ -57,7 +57,7 @@ beforeEach(() => {
 });
 
 function signIn(mods: ReturnType<typeof load>, role: "OWNER" | "CASHIER" = "OWNER") {
-  mods.session.useSession.setState({ user: { fullName: "Rina", email: "r@x.id", role }, tokens: { ...OWNER_TOKENS } });
+  mods.session.useAuthStore.setState({ user: { fullName: "Rina", email: "r@x.id", role }, token: { ...OWNER_TOKENS } });
 }
 
 describe("http: konfigurasi", () => {
@@ -221,7 +221,7 @@ describe("withSession: 401 -> refresh -> retry", () => {
     expect(call(1)[1].headers.Authorization).toBeUndefined();
     expect(call(2)[0]).toBe(`${BASE}/pos/orders/ord-1`);
     expect(call(2)[1].headers.Authorization).toBe("Bearer access-2");
-    expect(mods.session.useSession.getState().tokens).toEqual(NEW_TOKENS);
+    expect(mods.session.useAuthStore.getState().token).toEqual(NEW_TOKENS);
   });
 
   it("retry hanya satu kali: 401 kedua dilempar apa adanya tanpa refresh lagi", async () => {
@@ -255,9 +255,9 @@ describe("withSession: 401 -> refresh -> retry", () => {
       .mockResolvedValueOnce(reply(401, { error: { code: "REFRESH_TOKEN_INVALID", message: "Token tidak valid" } }));
     await expect(mods.orders.detail("ord-1")).rejects.toThrow("Sesi berakhir. Silakan masuk kembali.");
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    const state = mods.session.useSession.getState();
+    const state = mods.session.useAuthStore.getState();
     expect(state.user).toBeNull();
-    expect(state.tokens).toBeNull();
+    expect(state.token).toBeNull();
   });
 
   it("pesan sesi berakhir untuk CASHIER menyebut perangkat lain", async () => {
@@ -267,7 +267,7 @@ describe("withSession: 401 -> refresh -> retry", () => {
       .mockResolvedValueOnce(reply(401, { error: { code: "X", message: "x" } }))
       .mockResolvedValueOnce(reply(401, { error: { code: "REFRESH_TOKEN_INVALID", message: "x" } }));
     await expect(mods.orders.detail("ord-1")).rejects.toThrow(/perangkat lain/);
-    expect(mods.session.useSession.getState().user).toBeNull();
+    expect(mods.session.useAuthStore.getState().user).toBeNull();
   });
 
   it("refresh gagal karena server (500) tidak melakukan logout dan melempar error aslinya", async () => {
@@ -277,7 +277,7 @@ describe("withSession: 401 -> refresh -> retry", () => {
       .mockResolvedValueOnce(reply(401, { error: { code: "X", message: "x" } }))
       .mockResolvedValueOnce(reply(500, { error: { code: "INTERNAL", message: "Server error" } }));
     await expect(mods.orders.detail("ord-1")).rejects.toMatchObject({ status: 500 });
-    expect(mods.session.useSession.getState().tokens).toEqual(OWNER_TOKENS);
+    expect(mods.session.useAuthStore.getState().token).toEqual(OWNER_TOKENS);
   });
 
   it("error non-401 tidak memicu refresh", async () => {
@@ -305,6 +305,6 @@ describe("withSession: 401 -> refresh -> retry", () => {
     signIn(mods, "CASHIER");
     fetchMock.mockResolvedValueOnce(reply(403, { error: { code: "OUTLET_INACTIVE", message: "Outlet tidak aktif" } }));
     await expect(mods.orders.detail("ord-1")).rejects.toMatchObject({ code: "OUTLET_INACTIVE" });
-    expect(mods.session.useSession.getState().user).toBeNull();
+    expect(mods.session.useAuthStore.getState().user).toBeNull();
   });
 });

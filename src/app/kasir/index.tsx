@@ -21,7 +21,7 @@ import { kasirSummary } from "@/services/kasir-summary";
 import { orders, orderStatusLabel, type OrderStatus, type OrderSummary } from "@/services/orders";
 import { pos, type Product } from "@/services/pos";
 import { cartTotals, useCart } from "@/store/cart-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 import { colors, fonts, radius, shadow } from "@/theme";
 
 type View_ = "catalog" | "amount" | "history";
@@ -30,7 +30,7 @@ const TABLET = 768;
 
 /** Mode Kasir — prototype `M.khome` + `M.dyncat` (POS-01/02/13/15/16). Part 5 Arah A. */
 export default function Kasir() {
-  const user = useSession((s) => s.user);
+  const user = useAuthStore((s) => s.user);
   const cashier = isCashier(user);
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED") && !cashier;
   const logout = useLogout();

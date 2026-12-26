@@ -8,7 +8,7 @@ import { errorMessage, fieldErrors } from "@/lib/errors";
 import { passwordRules } from "@/lib/validation";
 import { auth } from "@/services/auth";
 import { showBanner } from "@/store/in-app-banner-store";
-import { isCashier, useSession, withSession } from "@/store/session-store";
+import { isCashier, useAuthStore, withSession } from "@/store/session-store";
 import { colors, fonts } from "@/theme";
 
 type Field = "oldPassword" | "newPassword" | "confirm";
@@ -18,8 +18,8 @@ type Field = "oldPassword" | "newPassword" | "confirm";
  * first error focused, success as a banner on the next screen. Kasir with an initial password must pass here first (AUTH-05, CSH-02).
  */
 export default function ChangePassword() {
-  const user = useSession((s) => s.user);
-  const update = useSession((s) => s.update);
+  const user = useAuthStore((s) => s.user);
+  const update = useAuthStore((s) => s.update);
   const [oldPassword, setOld] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");

@@ -1,10 +1,10 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 
 import { CashierStock } from "@/components/pos";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 
 export default function CashierStockRoute() {
-  const user = useSession((state) => state.user);
+  const user = useAuthStore((state) => state.user);
   const { productId } = useLocalSearchParams<{ productId?: string }>();
   if (!isCashier(user) || !user?.outlet) return <Redirect href="/kasir" />;
 

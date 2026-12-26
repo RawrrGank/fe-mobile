@@ -2,16 +2,16 @@ import { clock, secondsLeft, useActiveQr, type ActiveQr } from "@/store/active-q
 import { hideBanner, showBanner, useInAppBanner } from "@/store/in-app-banner-store";
 import { useMerchantStatus, suspendedMessage } from "@/store/merchant-status-store";
 import { usePaymentVoice } from "@/store/payment-voice-store";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
-jest.mock("@/lib/session-storage", () => ({ readRefreshToken: jest.fn(), writeRefreshToken: jest.fn(async () => undefined) }));
+jest.mock("@/lib/session-storage", () => ({ expoSecureAdapter: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() } }));
 
 const qr = (id: string, amount = 1000): ActiveQr => ({
   paymentId: id, outlet: null, amount, qrString: `qr-${id}`, validityPeriod: "2026-12-23T10:00:00Z",
 });
 
 beforeEach(async () => {
-  await useSession.getState().logout();
+  await useAuthStore.getState().logout();
   useActiveQr.getState().reset();
   useInAppBanner.setState({ current: undefined });
   useMerchantStatus.setState({ status: undefined, businessName: undefined });
@@ -57,15 +57,15 @@ describe("active-qr-store", () => {
   });
 
   it("logout mengosongkan QR aktif", async () => {
-    await useSession.getState().login({ fullName: "B", email: "b@x.id" });
+    await useAuthStore.getState().login({ fullName: "B", email: "b@x.id" });
     useActiveQr.getState().add(qr("a"));
-    await useSession.getState().logout();
+    await useAuthStore.getState().logout();
     expect(useActiveQr.getState().items).toEqual([]);
   });
 
   it("login tidak mengosongkan QR aktif", async () => {
     useActiveQr.getState().add(qr("a"));
-    await useSession.getState().login({ fullName: "B", email: "b@x.id" });
+    await useAuthStore.getState().login({ fullName: "B", email: "b@x.id" });
     expect(useActiveQr.getState().items).toHaveLength(1);
   });
 

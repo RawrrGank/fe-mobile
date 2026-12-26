@@ -10,12 +10,12 @@ import { useCategoryPick, useOnboarding } from "@/store/onboarding-store";
 import { useOutletStore } from "@/store/outlet-store";
 import { usePaymentVoice } from "@/store/payment-voice-store";
 import { setPosActive, usePos } from "@/store/pos-store";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 
 /** Harus kembali ke awal saat logout. */
 const accountStores = [useCart, useOutletStore, useOnboarding, useActiveQr, usePaymentVoice, usePos, useMerchantStatus, useCategoryPick, useInAppBanner, useFormDraft];
 /** Sengaja bertahan: penanda perangkat, idempotensi CPM; token dihapus lewat session-storage/clearSecureData. */
-const keptPersisted = ["device-store.ts", "cpm-attempt-store.ts", "refresh-token-store.ts"];
+const keptPersisted = ["device-store.ts", "cpm-attempt-store.ts", "session-store.ts"];
 const accountPersisted = ["active-qr-store.ts", "cart-store.ts", "form-draft-store.ts", "onboarding-store.ts", "outlet-store.ts", "payment-voice-store.ts"];
 
 const snapshot = () => accountStores.map((store) => JSON.parse(JSON.stringify(store.getState())));
@@ -28,7 +28,7 @@ it("setiap store persist sudah diklasifikasikan untuk logout", () => {
 
 it("setiap data akun kembali ke awal setelah logout", async () => {
   const initial = snapshot();
-  await useSession.getState().login({ fullName: "A", email: "a@b.c" });
+  await useAuthStore.getState().login({ fullName: "A", email: "a@b.c" });
   useCart.getState().add({ productId: "p1", name: "Kopi", price: 1000 });
   useOutletStore.getState().select("o1");
   useOnboarding.getState().set({ email: "a@b.c" });
@@ -41,7 +41,7 @@ it("setiap data akun kembali ke awal setelah logout", async () => {
   useFormDraft.getState().setOutlet({ name: "Kemang", qrisName: "", address: "", city: "", coordinates: "", accountId: "" });
   snapshot().forEach((state, index) => expect(state).not.toEqual(initial[index]));
 
-  await useSession.getState().logout();
+  await useAuthStore.getState().logout();
 
   expect(snapshot()).toEqual(initial);
 });

@@ -13,7 +13,7 @@ import { stepRoute } from "@/lib/routing";
 import { qrisDisplayNameSchema } from "@/lib/validation";
 import { ApiError, useMock } from "@/services/http";
 import { bankAccountError, documentTitles, isDocumentType, onboarding, photoTypes, type Summary } from "@/services/onboarding";
-import { useSession, withSession } from "@/store/session-store";
+import { useAuthStore, withSession } from "@/store/session-store";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, fonts, radius } from "@/theme";
 
@@ -25,7 +25,7 @@ export default function ReviewStep() {
 function MockReview() {
   const o = useOnboarding();
   useFocusEffect(useCallback(() => { useOnboarding.getState().set({ returnToReview: false }); }, []));
-  const ownerName = useSession((s) => s.user?.fullName);
+  const ownerName = useAuthStore((s) => s.user?.fullName);
   const [agree1, setAgree1] = useState(false);
   const [agree2, setAgree2] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);

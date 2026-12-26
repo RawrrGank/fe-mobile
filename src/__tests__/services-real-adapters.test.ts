@@ -72,9 +72,9 @@ function load(notesEnabled = false) {
       kasir: require("@/services/kasir-summary"),
     };
   });
-  m.session.useSession.setState({
+  m.session.useAuthStore.setState({
     user: { fullName: "Rina", email: "r@x.id", role: "OWNER" },
-    tokens: { accessToken: TOKEN, refreshToken: "refresh-1", tokenType: "Bearer", expiresIn: 900 },
+    token: { accessToken: TOKEN, refreshToken: "refresh-1", tokenType: "Bearer", expiresIn: 900 },
   });
   return m;
 }
@@ -105,7 +105,7 @@ beforeEach(() => {
 
 describe("auth (real)", () => {
   it("login dan cashierLogin tanpa bearer, membuka envelope data", async () => {
-    const session = { user: { role: "OWNER", name: "Rina" }, tokens: { accessToken: "a" } };
+    const session = { user: { role: "OWNER", name: "Rina" }, token: { accessToken: "a" } };
     fetchMock.mockResolvedValueOnce(ok(session));
     await expect(m.auth.login({ identifier: "r@x.id", password: "P" })).resolves.toEqual(session);
     expectReq(0, "POST", "/auth/login", { identifier: "r@x.id", password: "P" }, null);

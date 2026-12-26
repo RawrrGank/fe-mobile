@@ -2,7 +2,7 @@ import type { FirebaseApp } from "firebase/app";
 import type { Firestore } from "firebase/firestore";
 
 import { data } from "@/services/http";
-import { useSession, withSession } from "@/store/session-store";
+import { useAuthStore, withSession } from "@/store/session-store";
 
 const config = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -21,7 +21,7 @@ type Lease = {
 const leases = new Map<string, Lease>();
 let nextApp = 0;
 
-useSession.subscribe((current, previous) => {
+useAuthStore.subscribe((current, previous) => {
   if (current.user?.id === previous.user?.id) return;
   const apps = Array.from(leases.values(), ({ app }) => app).filter((app) => app !== undefined);
   leases.clear();
@@ -32,7 +32,7 @@ useSession.subscribe((current, previous) => {
 /** Satu autentikasi Firebase in-memory per outlet, diberi akses sementara oleh API merchant. */
 export function getDb(outletId: string): Promise<Firestore> {
   if (!firebaseConfigured) return Promise.reject(new Error("Firebase belum dikonfigurasi."));
-  const userId = useSession.getState().user?.id;
+  const userId = useAuthStore.getState().user?.id;
   if (!userId) return Promise.reject(new Error("Masuk untuk membuka template."));
   const lease = leases.get(outletId) ?? { expiresAt: 0 };
   leases.set(outletId, lease);

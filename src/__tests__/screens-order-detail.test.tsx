@@ -4,7 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import OrderDetail from "@/app/kasir/order/[id]";
 import { account } from "@/services/account";
 import { orders } from "@/services/orders";
-import { useSession } from "@/store/session-store";
+import { useAuthStore } from "@/store/session-store";
 import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("expo-router", () => ({
@@ -29,7 +29,7 @@ const open = async () => {
 beforeEach(async () => {
   jest.restoreAllMocks();
   jest.spyOn(account, "merchant").mockResolvedValue({ businessName: "Kopi", status: "ACTIVE" } as never);
-  await useSession.getState().login({ id: "u1", fullName: "A", email: "a@b.c", role: "OWNER" });
+  await useAuthStore.getState().login({ id: "u1", fullName: "A", email: "a@b.c", role: "OWNER" });
 });
 
 it("menampilkan error lalu memuat ulang saat Coba lagi ditekan", async () => {

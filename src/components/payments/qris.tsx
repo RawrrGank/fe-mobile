@@ -7,7 +7,7 @@ import { AppText, BottomSheet, Button, FlatRow, Icon, Keypad, Screen, SheetOptio
 import { DynamicPayment } from "@/components/payments/dynamic-payment";
 import { OutletSelect } from "@/components/outlets";
 import { useOutlets } from "@/hooks/use-outlets";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
 import { exportQr, exportQrPdf } from "@/components/payments/export-qr";
@@ -26,7 +26,7 @@ const STATIC_DEMO_AMOUNT = 22_000;
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
 
 export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmount }: { kasir?: boolean; initialOutletId?: string; startDynamic?: boolean; initialAmount?: string }) {
-  const user = useSession((state) => state.user);
+  const user = useAuthStore((state) => state.user);
   const cashier = isCashier(user);
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
   const dashboardOutletId = useOutletStore((state) => state.selectedOutletId);

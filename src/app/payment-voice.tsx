@@ -8,14 +8,14 @@ import { OUTLETS } from "@/mocks/fixtures";
 import { useMock } from "@/services/http";
 import { showPaymentBanner, speakPayment } from "@/services/payment-voice";
 import { usePaymentVoice } from "@/store/payment-voice-store";
-import { isCashier, useSession } from "@/store/session-store";
+import { isCashier, useAuthStore } from "@/store/session-store";
 import { colors } from "@/theme";
 
 const outlets = [{ id: "all", name: "Semua outlet" }, ...OUTLETS];
 
 /** Notifikasi Pembayaran (Part 7B): one flat list of switches and a single "Coba notifikasi". */
 export default function PaymentVoice() {
-  const user = useSession((session) => session.user);
+  const user = useAuthStore((session) => session.user);
   const cashier = isCashier(user);
   const { enabled, banner, speakAmount, outletId } = usePaymentVoice();
   const [choosing, setChoosing] = useState(false);

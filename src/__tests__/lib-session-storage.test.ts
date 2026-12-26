@@ -1,5 +1,6 @@
 
-const KEY = "wondr-refresh-token";
+const KEY = "wondr-auth-secure";
+const OLD = "wondr-refresh-token";
 
 function load(opts: { useMock: boolean; apiBaseUrl: string; os: string }) {
   jest.resetModules();
@@ -21,39 +22,58 @@ describe("session-storage", () => {
     expect(load({ ...real, os: "android" }).mod.canRestoreSession).toBe(true);
   });
 
-  it("tidak menyentuh secure-store bila tidak bisa memulihkan sesi", async () => {
+  const session = (refreshToken: string | null) =>
+    JSON.stringify({ state: { token: refreshToken ? { refreshToken } : null, user: null }, version: 0 });
+  const saved = (refreshToken: string, url = real.apiBaseUrl) => JSON.stringify({ ...JSON.parse(session(refreshToken)), apiBaseUrl: url });
+
+  it("demo dan web tidak menyentuh secure-store", async () => {
     const { store, mod } = load({ ...real, useMock: true });
-    await mod.writeRefreshToken("abc");
-    expect(await mod.readRefreshToken()).toBeNull();
+    await mod.expoSecureAdapter.setItem(KEY, session("abc"));
+    expect(await mod.expoSecureAdapter.getItem(KEY)).toBeNull();
     expect(store.setItemAsync).not.toHaveBeenCalled();
     expect(store.getItemAsync).not.toHaveBeenCalled();
   });
 
-  it("menulis token beserta apiBaseUrl dan menghapus saat null", async () => {
+  it("menyimpan sesi beserta apiBaseUrl dan menghapusnya saat token kosong", async () => {
     const { store, mod } = load(real);
-    await mod.writeRefreshToken("rt-1");
-    expect(store.setItemAsync).toHaveBeenCalledWith(KEY,
-      JSON.stringify({ state: { apiBaseUrl: "https://api.test", refreshToken: "rt-1" }, version: 1 }));
-    await mod.writeRefreshToken(null);
+    await mod.expoSecureAdapter.setItem(KEY, session("rt-1"));
+    expect(store.setItemAsync).toHaveBeenCalledWith(KEY, saved("rt-1"));
+    await mod.expoSecureAdapter.setItem(KEY, session(null));
     expect(store.deleteItemAsync).toHaveBeenCalledWith(KEY);
   });
 
-  it("membaca token format lama yang cocok dengan apiBaseUrl", async () => {
+  it("hanya membaca sesi milik apiBaseUrl yang sama", async () => {
     const { store, mod } = load(real);
-    store.getItemAsync.mockResolvedValueOnce(JSON.stringify({ apiBaseUrl: "https://api.test", refreshToken: "rt-2" }));
-    expect(await mod.readRefreshToken()).toBe("rt-2");
+    store.getItemAsync.mockResolvedValueOnce(saved("rt-2"));
+    expect(await mod.expoSecureAdapter.getItem(KEY)).toBe(saved("rt-2"));
+    store.getItemAsync.mockResolvedValueOnce(saved("x", "https://lain"));
+    expect(await mod.expoSecureAdapter.getItem(KEY)).toBeNull();
   });
 
-  it("menolak token milik apiBaseUrl lain atau bentuk tidak valid", async () => {
+  it("memindahkan token lama lalu menghapus key lama setelah tersimpan", async () => {
+    for (const old of [{ apiBaseUrl: real.apiBaseUrl, refreshToken: "lama" }, { state: { apiBaseUrl: real.apiBaseUrl, refreshToken: "lama" }, version: 1 }]) {
+      const { store, mod } = load(real);
+      store.getItemAsync.mockImplementation(async (key: string) => (key === OLD ? JSON.stringify(old) : null));
+      const value = await mod.expoSecureAdapter.getItem(KEY);
+      expect(JSON.parse(value!).state).toEqual({ token: { refreshToken: "lama" }, user: null });
+      await mod.expoSecureAdapter.setItem(KEY, value!);
+      expect(store.deleteItemAsync).toHaveBeenCalledWith(OLD);
+    }
+  });
+
+  it("gagal baca sesaat tidak menghapus sesi tersimpan saat hidrasi", async () => {
     const { store, mod } = load(real);
-    store.getItemAsync.mockResolvedValueOnce(JSON.stringify({ apiBaseUrl: "https://lain", refreshToken: "x" }));
-    expect(await mod.readRefreshToken()).toBeNull();
-    store.getItemAsync.mockResolvedValueOnce(JSON.stringify({ apiBaseUrl: "https://api.test", refreshToken: 5 }));
-    expect(await mod.readRefreshToken()).toBeNull();
-    store.getItemAsync.mockResolvedValueOnce("null");
-    expect(await mod.readRefreshToken()).toBeNull();
-    store.getItemAsync.mockResolvedValueOnce(null);
-    expect(await mod.readRefreshToken()).toBeNull();
+    store.getItemAsync.mockRejectedValue(new Error("decrypt"));
+    expect(await mod.expoSecureAdapter.getItem(KEY)).toBeNull();
+    await mod.expoSecureAdapter.setItem(KEY, session(null));
+    expect(store.deleteItemAsync).not.toHaveBeenCalled();
+  });
+
+  it("nilai rusak dihapus lalu dianggap tidak ada sesi", async () => {
+    const { store, mod } = load(real);
+    store.getItemAsync.mockResolvedValueOnce("{rusak");
+    expect(await mod.expoSecureAdapter.getItem(KEY)).toBeNull();
+    expect(store.deleteItemAsync).toHaveBeenCalledWith(KEY);
   });
 
   it("menjalankan penulisan secara berurutan agar logout tidak tertimpa", async () => {
@@ -62,43 +82,18 @@ describe("session-storage", () => {
     let release!: () => void;
     store.setItemAsync.mockImplementationOnce(() => new Promise<void>((r) => { release = () => { order.push("set"); r(); }; }));
     store.deleteItemAsync.mockImplementationOnce(async () => { order.push("delete"); });
-    const a = mod.writeRefreshToken("rt");
-    const b = mod.writeRefreshToken(null);
-    await Promise.resolve();
-    expect(store.deleteItemAsync).not.toHaveBeenCalled();
+    const a = mod.expoSecureAdapter.setItem(KEY, session("rt"));
+    const b = mod.expoSecureAdapter.setItem(KEY, session(null));
     await new Promise((r) => setImmediate(r));
+    expect(store.deleteItemAsync).not.toHaveBeenCalled();
     release();
     await Promise.all([a, b]);
     expect(order).toEqual(["set", "delete"]);
   });
 
-  it("rantai penulisan tetap jalan setelah satu penulisan gagal", async () => {
+  it("gagal menyimpan tidak melempar, agar login dan refresh tetap jalan", async () => {
     const { store, mod } = load(real);
     store.setItemAsync.mockRejectedValueOnce(new Error("disk"));
-    await expect(mod.writeRefreshToken("a")).rejects.toThrow("disk");
-    await mod.writeRefreshToken(null);
-    expect(store.deleteItemAsync).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("session-storage: simpanan rusak dan format persist", () => {
-  it("nilai rusak dihapus lalu dianggap tidak ada sesi", async () => {
-    const { store, mod } = load(real);
-    store.getItemAsync.mockResolvedValueOnce("{rusak");
-    expect(await mod.readRefreshToken()).toBeNull();
-    expect(store.deleteItemAsync).toHaveBeenCalledWith(KEY);
-  });
-
-  it("gagal membaca keystore tidak melempar", async () => {
-    const { store, mod } = load(real);
-    store.getItemAsync.mockRejectedValueOnce(new Error("decrypt"));
-    expect(await mod.readRefreshToken()).toBeNull();
-  });
-
-  it("membaca kembali token yang ditulis persist", async () => {
-    const { store, mod } = load(real);
-    await mod.writeRefreshToken("rt-9");
-    store.getItemAsync.mockResolvedValueOnce(store.setItemAsync.mock.calls[0][1]);
-    expect(await mod.readRefreshToken()).toBe("rt-9");
+    await expect(mod.expoSecureAdapter.setItem(KEY, session("rt"))).resolves.toBeUndefined();
   });
 });

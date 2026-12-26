@@ -31,7 +31,7 @@ describe("notifikasi settlement", () => {
 describe("persist preferensi suara dan draf QR", () => {
   const { usePaymentVoice } = require("@/store/payment-voice-store");
   const { useActiveQr } = require("@/store/active-qr-store");
-  const { useSession } = require("@/store/session-store");
+  const { useAuthStore } = require("@/store/session-store");
 
   it("menyimpan preferensi suara dan hanya draf nominal dari QR aktif", async () => {
     usePaymentVoice.setState({ enabled: true, outletId: "o9" });
@@ -43,9 +43,9 @@ describe("persist preferensi suara dan draf QR", () => {
   });
 
   it("logout mengembalikan preferensi suara ke bawaan", async () => {
-    await useSession.getState().login({ fullName: "A", email: "a@b.c" });
+    await useAuthStore.getState().login({ fullName: "A", email: "a@b.c" });
     usePaymentVoice.setState({ enabled: true });
-    await useSession.getState().logout();
+    await useAuthStore.getState().logout();
     expect(usePaymentVoice.getState()).toEqual({ enabled: false, banner: true, speakAmount: true, outletId: "all" });
     expect(useActiveQr.getState().draft).toEqual({ amount: "", note: "" });
   });

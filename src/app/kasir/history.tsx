@@ -5,11 +5,12 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { OrderDateFilter, type OrderDateFilterValue } from "@/components/pos/order-date-filter";
 import { OrderRow } from "@/components/pos/order-row";
 import { KasirOutletChip, useKasirOutlet } from "@/components/pos/kasir-outlet";
-import { AppText, EmptyState, FilterDropdown, FlatRow, Icon, PagedFooter, Screen, SummaryCard } from "@/components/ui";
+import { AppText, BalanceToggle, EmptyState, FilterDropdown, FlatRow, Icon, PagedFooter, Screen, SummaryCard } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
+import { useMoney } from "@/hooks/use-money";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { wibRange } from "@/lib/date-range";
-import { rupiah } from "@/lib/format";
 import { kasirSummary } from "@/services/kasir-summary";
 import { orders, orderStatusLabel, type OrderStatus, type OrderSummary } from "@/services/orders";
 import { colors, fonts } from "@/theme";
@@ -62,7 +63,8 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
   );
   const list = usePagedList(["kasir-orders", outletId, dateFilter, status], load, (item: OrderSummary) => item.id);
   const refreshOrders = list.refresh;
-  const { retry: refreshSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(!showCashier, outletId));
+  const money = useMoney();
+  const { retry: refreshSummary, refresh: reloadSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(!showCashier, outletId));
 
   useFocusEffect(useCallback(() => {
     if (seen.current) {
@@ -72,10 +74,7 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
     seen.current = true;
   }, [refreshSummary, refreshOrders]));
 
-  function refresh() {
-    list.refresh();
-    refreshSummary();
-  }
+  const ordersPull = usePullRefresh(refreshOrders, reloadSummary);
 
   const pending = summary?.pending ?? 0;
   const mine = summary?.mine;
@@ -87,8 +86,8 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
         data={list.items}
         contentContainerStyle={styles.list}
         keyExtractor={(item) => item.id}
-        refreshing={false}
-        onRefresh={refresh}
+        refreshing={ordersPull.refreshing}
+        onRefresh={ordersPull.onRefresh}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.historyHeader}>
@@ -96,7 +95,8 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
               top={
                 <>
                   <AppText variant="small">{showCashier ? "Hari ini · semua kasir" : "Hari ini · transaksimu"}</AppText>
-                  <AppText variant="h1">{summary ? rupiah(summary.today.amount) : "—"}</AppText>
+                  <BalanceToggle style={styles.balanceToggle} />
+                  <AppText variant="h1">{summary ? money(summary.today.amount) : "—"}</AppText>
                   <View style={styles.okLine}>
                     <Icon name="check" size={14} color={colors.ink} strokeWidth={3} />
                     <AppText variant="caption" weight="semibold">
@@ -110,7 +110,7 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
                   {mine ? (
                     <View style={[styles.splitCell, pending > 0 && styles.splitDivider]}>
                       <AppText variant="caption" color={colors.muted}>Kamu · QRIS</AppText>
-                      <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{rupiah(mine.amount)} · {mine.count} trx</AppText>
+                      <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(mine.amount)} · {mine.count} trx</AppText>
                     </View>
                   ) : null}
                   {pending > 0 ? (
@@ -146,6 +146,7 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
 
 const styles = StyleSheet.create({
   list: { paddingBottom: 16 },
+  balanceToggle: { position: "absolute", top: 0, right: 0 },
   historyHeader: { gap: 10, paddingBottom: 6 },
   okLine: { flexDirection: "row", alignItems: "center", gap: 4 },
   split: { flexDirection: "row" },

@@ -1,12 +1,19 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { useRef } from "react";
-import { Linking, StyleSheet } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Button } from "@/components/ui";
+import { AppText, Button, Icon } from "@/components/ui";
+import { colors, radius } from "@/theme";
 
-export function CpmScan({ onScan }: { onScan: (value: string) => void }) {
+import { CpmScanOverlay } from "./cpm-scan-overlay";
+
+export function CpmScan({ detected, onScan }: { detected: boolean; onScan: (value: string) => void }) {
   const [permission, request] = useCameraPermissions();
   const scanned = useRef(false);
+  const [torch, setTorch] = useState(false);
+  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  // "Pindai ulang" mengembalikan detected ke false: buka kunci pembacaan.
+  useEffect(() => { if (!detected) scanned.current = false; }, [detected]);
 
   if (!permission) return <AppText>Memeriksa izin kamera…</AppText>;
   if (!permission.granted) return (
@@ -18,17 +25,34 @@ export function CpmScan({ onScan }: { onScan: (value: string) => void }) {
   );
 
   return (
-    <CameraView
-      style={styles.camera}
-      facing="back"
-      barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-      onBarcodeScanned={({ data }) => {
-        if (scanned.current || !data.trim() || data.length > 512) return;
-        scanned.current = true;
-        onScan(data);
-      }}
-    />
+    // Overlay jadi saudara CameraView: CameraView tidak mendukung children.
+    <View style={[styles.box, detected ? styles.boxLocked : styles.boxScanning]} onLayout={(event) => setFrame(event.nativeEvent.layout)}>
+      <CameraView
+        style={StyleSheet.absoluteFill}
+        facing="back"
+        enableTorch={torch && !detected}
+        barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+        onBarcodeScanned={({ data }) => {
+          if (scanned.current || !data.trim() || data.length > 512) return;
+          scanned.current = true;
+          onScan(data);
+        }}
+      />
+      {frame.width ? <CpmScanOverlay width={frame.width} height={frame.height} detected={detected} /> : null}
+      {detected ? null : (
+        <Pressable accessibilityRole="button" accessibilityLabel={torch ? "Matikan senter" : "Nyalakan senter"}
+          accessibilityState={{ selected: torch }} onPress={() => setTorch((on) => !on)}
+          style={[styles.torch, torch && { backgroundColor: colors.teal }]}>
+          <Icon name="torch" size={22} color={torch ? colors.ink : colors.white} />
+        </Pressable>
+      )}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({ camera: { aspectRatio: 1, width: "100%", maxWidth: 420, alignSelf: "center" } });
+const styles = StyleSheet.create({
+  box: { width: "100%", maxWidth: 420, alignSelf: "center", overflow: "hidden", borderRadius: radius.xl, backgroundColor: colors.cameraBg },
+  boxScanning: { aspectRatio: 3 / 4 },
+  boxLocked: { height: 240 },
+  torch: { position: "absolute", top: 12, right: 12, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.scrimStrong },
+});

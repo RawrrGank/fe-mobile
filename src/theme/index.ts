@@ -61,6 +61,10 @@ export const colors = {
   sceneGray: "#C3D0CE",
   sceneGlass: "#2A8A85",
   overlay: "rgba(18,48,45,0.45)",
+  // QR scanner: camera backdrop, dim area around the frame, and controls on top of the preview
+  cameraBg: "#232A29",
+  scrim: "rgba(10,28,26,0.62)",
+  scrimStrong: "rgba(10,28,26,0.8)",
 } as const;
 
 export const fonts = {

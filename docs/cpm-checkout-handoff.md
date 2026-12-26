@@ -88,7 +88,7 @@ Perubahan lain, semuanya aditif:
 |---|---|---|
 | Service & tipe | `src/services/orders.ts` | `checkoutCpm(body: Checkout & { qrContent: string; requestId: string })` lewat `withMerchantWrite`. **Wajib lewat `checkoutBody()`** agar `note` per item tidak terkirim (ditolak 422). `Order.payment` tambah `qrMode?: QrMode \| null` |
 | Checkout | `src/app/kasir/checkout.tsx` | Tombol "Pindai QR pelanggan", nonaktif bila total < `min`, > `cpmMax`, atau `cpmMax` tidak ada. Alurnya: `revalidate()` → `CpmScan` → konfirmasi nominal → kirim. Panggil `clear()` hanya untuk PAID/PENDING |
-| Pemindai | `src/components/payments/cpm-scan.tsx` | Dipakai ulang tanpa perubahan |
+| Pemindai | `src/components/payments/cpm-scan.tsx` | Dipakai ulang. Kirim prop `detected` (true setelah QR terbaca) selain `onScan` |
 | Pemulihan | `src/services/cpm-attempt.ts` | Simpan percobaan POS di **kunci terpisah**; lihat bagian berikut |
 | Detail order | `src/app/kasir/order/[id].tsx` | Untuk `payment.qrMode === "CPM"`: saat PENDING jangan panggil `orders.reopen`, tampilkan pesan menunggu konfirmasi, dan "Cek status" cukup `load()`. Saat CANCELLED dengan `payment.status === "FAILED"`, tampilkan "Pembayaran ditolak" |
 | Mode Kasir | `src/app/kasir/index.tsx` | Tombol "Pindai QR pelanggan" di katalog membuka alur nominal bebas yang **tidak memotong stok**. Ganti namanya, misalnya "Pindai QR (nominal bebas)", agar tidak tertukar |

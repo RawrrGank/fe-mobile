@@ -13,10 +13,10 @@ export function ProfileHead({ name, role, sub }: { name: string; role: string; s
   return (
     <View style={styles.head}>
       <View style={styles.avatar}>
-        <AppText style={{ fontFamily: fonts.extrabold, fontSize: 18 }}>{initials(name)}</AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 18 }}>{initials(name)}</AppText>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText style={{ fontFamily: fonts.extrabold, fontSize: 18, lineHeight: 24 }}>{name}</AppText>
+        <AppText style={{ fontFamily: fonts.bold, fontSize: 18, lineHeight: 24 }}>{name}</AppText>
         <AppText variant="caption" color={colors.muted}>{role}</AppText>
         {sub ? <AppText variant="caption" color={colors.muted} numberOfLines={1}>{sub}</AppText> : null}
       </View>

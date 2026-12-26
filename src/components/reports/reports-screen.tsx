@@ -69,8 +69,8 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
         <View style={styles.headerActions}>
         <BalanceToggle />
         <Pressable onPress={() => setSheet("recap")} accessibilityRole="button" style={styles.download} testID="btn-open-recap">
-          <Icon name="download" size={18} color={colors.tealDeep} />
-          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{wide ? "Rekap bulanan" : "Rekap"}</AppText>
+          <Icon name="download" size={18} color={colors.link} />
+          <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>{wide ? "Rekap bulanan" : "Rekap"}</AppText>
         </Pressable>
         </View>
       }

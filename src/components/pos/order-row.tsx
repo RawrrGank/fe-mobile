@@ -11,7 +11,7 @@ export const ORDER_STATUS_COLOR: Record<OrderStatus, string> = {
   PAID: colors.success,
   EXPIRED: colors.danger,
   CANCELLED: colors.subtle,
-  REFUNDED: colors.info,
+  REFUNDED: colors.tealDeep,
 };
 
 /** One order in POS history lists (POS-07/13). */
@@ -26,7 +26,7 @@ export function OrderRow({ order, onPress, showCashier }: { order: OrderSummary;
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}
     >
       <View style={styles.av}>
-        <Icon name={order.method === "CASH" ? "cash" : "qr"} size={18} color={colors.tealDark} />
+        <Icon name={order.method === "CASH" ? "cash" : "qr"} size={18} color={colors.ink} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
         <AppText variant="bodyStrong" numberOfLines={1}>{order.orderNumber}</AppText>
@@ -34,12 +34,12 @@ export function OrderRow({ order, onPress, showCashier }: { order: OrderSummary;
           {[order.outlet?.name ?? "—", dateTime(order.createdAt), methodLabel[order.method], showCashier ? order.cashierName : null].filter(Boolean).join(" · ")}
         </AppText>
       </View>
-      <View style={{ alignItems: "flex-end", gap: 1 }}>
+      <View style={{ alignItems: "flex-end", gap: 1, maxWidth: 104 }}>
         <AppText variant="bodyStrong" weight="bold" color={muted ? colors.disabledText : colors.ink}
           style={muted && { textDecorationLine: "line-through" }}>
           {money(order.netTotal)}
         </AppText>
-        <AppText variant="caption" weight="semibold" color={ORDER_STATUS_COLOR[order.status]}>{orderStatusLabel[order.status]}</AppText>
+        <AppText variant="caption" weight="semibold" color={ORDER_STATUS_COLOR[order.status]} style={{ textAlign: "right" }}>{orderStatusLabel[order.status]}</AppText>
       </View>
     </Pressable>
   );

@@ -7,7 +7,7 @@ import { Alert, Modal, Pressable, Share, StyleSheet, View } from "react-native";
 import { iPadQrColumn, QrCode, useIPadQrFrame, useQrGraphic } from "@/components/payments";
 import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
 import { Receipt, receiptHtml, receiptText } from "@/components/pos/receipt";
-import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField } from "@/components/ui";
+import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField, confirmDialog } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { useOrderWrites, usePaymentWrites } from "@/hooks/use-mutations";
 import { useApiQuery } from "@/hooks/use-api-query";
@@ -129,7 +129,7 @@ export default function OrderDetail() {
     }, "Gagal cek status");
 
   const cancel = () =>
-    Alert.alert("Batalkan order?", "QR tidak bisa dibayar lagi dan stok yang direservasi dilepas.", [
+    confirmDialog("Batalkan order?", "QR tidak bisa dibayar lagi dan stok yang direservasi dilepas.", [
       { text: "Kembali", style: "cancel" },
       { text: "Batalkan", style: "destructive", onPress: () => void run(async () => setOrder(await writes.cancel(id)), "Gagal membatalkan") },
     ]);

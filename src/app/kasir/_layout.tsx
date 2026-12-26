@@ -1,4 +1,4 @@
-import { Redirect, Stack } from "expo-router";
+import { Redirect, Stack, useSegments } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { ErrorView, LoadingView } from "@/components/ui";
@@ -8,6 +8,8 @@ import { isCashier, useAuthStore } from "@/store/session-store";
 
 /**
  * Mode Kasir for CASHIER and for OWNER without re-login (FEAT-01, AUTH-07).
+ * The main /kasir screen (QRIS) and the profile stay open for an owner without the POS module;
+ * every other POS route still redirects to /pos.
  * A cashier with an initial password must change it first (AUTH-05, CSH-02).
  */
 export default function KasirLayout() {
@@ -15,6 +17,8 @@ export default function KasirLayout() {
   const active = usePos((s) => s.active);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const segments = useSegments() as string[];
+  const posRoute = segments[0] === "kasir" && !!segments[1] && !["index", "profile"].includes(segments[1]);
   const owner = !!user && !isCashier(user) && user.merchantAccess !== false;
 
   useEffect(() => {
@@ -30,7 +34,7 @@ export default function KasirLayout() {
   if (owner) {
     if (error) return <ErrorView message={error} onRetry={() => { setError(""); setAttempt((n) => n + 1); }} />;
     if (active === undefined) return <LoadingView />;
-    if (!active) return <Redirect href="/pos" />;
+    if (!active && posRoute) return <Redirect href="/pos" />;
   }
   return <Stack screenOptions={{ headerShown: false }} />;
 }

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
-import { AppText, Button, Card, ErrorView, LoadingView, Notice, Screen, Segmented, SwipeToDelete, TextField } from "@/components/ui";
+import { AppText, Button, Card, ErrorView, LoadingView, Notice, Screen, Segmented, SwipeToDelete, TextField, confirmDialog } from "@/components/ui";
 import { useNoteTemplates } from "@/hooks/use-note-templates";
 import { errorMessage } from "@/lib/errors";
 import { itemNotesEnabled } from "@/services/orders";
@@ -82,7 +82,7 @@ function TemplateEditor({ outletId, kind }: { outletId: string; kind: NoteKind }
   };
 
   const remove = (item: NoteTemplate) =>
-    Alert.alert("Hapus template?", `"${item.text}" tidak akan muncul lagi di checkout.`, [
+    confirmDialog("Hapus template?", `"${item.text}" tidak akan muncul lagi di checkout.`, [
       { text: "Batal", style: "cancel" },
       {
         text: "Hapus",
@@ -134,7 +134,7 @@ function TemplateEditor({ outletId, kind }: { outletId: string; kind: NoteKind }
             <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 16, backgroundColor: colors.white }}>
               <AppText variant="bodyStrong" style={{ flex: 1 }}>{item.text}</AppText>
               <Pressable onPress={() => { setEditing(item); setText(item.text); setFormError(""); }} hitSlop={8} accessibilityRole="button">
-                <AppText variant="small" color={colors.tealDark} weight="bold">Ubah</AppText>
+                <AppText variant="small" color={colors.link} weight="bold">Ubah</AppText>
               </Pressable>
               <Pressable onPress={() => remove(item)} hitSlop={8} accessibilityRole="button">
                 <AppText variant="small" color={colors.danger} weight="bold">Hapus</AppText>

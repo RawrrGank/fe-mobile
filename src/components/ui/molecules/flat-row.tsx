@@ -54,7 +54,7 @@ export function FlatRow({
         <AppText style={{ fontFamily: tone === "quiet" ? fonts.semibold : fonts.bold, fontSize: 14 }} color={disabled ? colors.disabledText : danger ? colors.danger : colors.ink}>{title}</AppText>
         {subtitle ? <AppText variant="caption" color={disabled ? colors.disabledText : colors.muted}>{subtitle}</AppText> : null}
       </View>
-      {link ? <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{link}</AppText> : null}
+      {link ? <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>{link}</AppText> : null}
       {right}
       {chevron ? <Icon name="chev" size={18} color={disabled ? colors.disabledText : colors.muted} /> : null}
     </>

@@ -18,11 +18,11 @@ describe("OutletChip", () => {
     filter.mockReturnValue(base);
   });
 
-  it("menampilkan nama outlet pada chip dan membuka sheet dengan pilihan", async () => {
+  it("menampilkan nama outlet pada chip dan membuka dropdown pilihan", async () => {
     await wrap(<OutletChip />);
     expect(screen.getByText("Semua outlet")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("chip-outlet"));
-    expect(screen.getByText("Outlet")).toBeTruthy();
+    expect(screen.getByLabelText("Outlet")).toBeTruthy();
     expect(screen.getByText("Cabang A")).toBeTruthy();
     expect(screen.getByText("Cabang B (Nonaktif)")).toBeTruthy();
   });

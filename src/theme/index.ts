@@ -1,38 +1,49 @@
 /**
- * Design tokens taken from the "wondr merchant prototipe" artifact.
+ * Design tokens taken from the "wondr merchant mobile" design file.
  * Keep every color / radius / font here so screens never hard-code values.
  */
 
 export const colors = {
   // brand
-  teal: "#3DD5D0",
-  tealDark: "#0F7F7A",
+  teal: "#3FD8D5",
+  tealDark: "#3AA8A0",
+  /** active category tab and its underline */
+  army: "#3AA8A0",
+  /** background of the icon box on shortcut cards */
+  iconBg: "#F0FCFC",
   tealDeep: "#0F6E6A",
-  tealSoft: "#E9F7F6",
+  tealSoft: "#DCF8F7",
   ink: "#12302D",
-  lime: "#D7E84A",
+  lime: "#E0EE59",
   limeInk: "#2B3300",
-  orange: "#E2600F",
-  link: "#B4500A",
+  orange: "#FF8500",
+  link: "#FF8500",
   dark: "#1F2D2B",
 
   // neutrals
   white: "#FFFFFF",
   text: "#12302D",
-  muted: "#4E605E",
+  muted: "#4D6461",
   subtle: "#6B7C7A",
-  placeholder: "#A3B1AF",
-  border: "#CFDCDA",
+  placeholder: "#94A2A0",
+  border: "#CDD4D3",
   /** 3:1 against white: control outlines that must stay visible (WCAG 1.4.11). */
   borderStrong: "#7F9592",
-  borderSoft: "#DCE5E4",
-  divider: "#EDF2F1",
-  surface: "#F1F6F5",
+  borderSoft: "#E5E8E8",
+  divider: "#ECEEEE",
+  surface: "#F1F3F2",
   surfaceAlt: "#F6F9F8",
 
+  /** outline of pill controls (outlet chip, filter dropdown) */
+  chipBorder: "#DBE0DF",
+  /** selected row inside a filter dropdown */
+  menuSelected: "rgba(63,216,213,0.5)",
+
   // states
-  disabledBg: "#E6ECEB",
-  disabledText: "#8A9A98",
+  successBorder: "#A9DCC3",
+  dangerBorderSoft: "#E3BDB7",
+  disabledBg: "#E7EAEA",
+  disabledText: "#94A2A0",
   success: "#0C7A52",
   successBg: "#E2F4EB",
   danger: "#9E2A20",
@@ -40,8 +51,8 @@ export const colors = {
   dangerBg: "#FBE9E7",
   warning: "#8A5A00",
   warningBg: "#FFF2D6",
-  info: "#0F6E6A",
-  infoBg: "#DDF6F5",
+  info: "#12302D",
+  infoBg: "#DCF8F7",
   promoBg: "#FFF6EE",
   promoBorder: "#F7D9C0",
   // storefront scene on the application status screen
@@ -71,6 +82,20 @@ export const radius = {
 export const spacing = (n: number) => n * 4;
 
 export const shadow = {
+  menu: {
+    shadowColor: "#12302D",
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 18 },
+    elevation: 12,
+  },
+  snackbar: {
+    shadowColor: "#12302D",
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
   floating: {
     shadowColor: "#12302D",
     shadowOpacity: 0.3,

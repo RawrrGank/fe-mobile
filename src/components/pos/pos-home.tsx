@@ -140,7 +140,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
                 <AppText style={{ fontFamily: fonts.semibold, fontSize: 12 }} color={item.subColor}>{item.sub}</AppText>
               </Pressable>
               <Pressable onPress={item.act} accessibilityRole="button" accessibilityLabel={`${item.action} ${item.title}`} hitSlop={6} style={styles.attnAct}>
-                <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.tealDeep}>{item.action}</AppText>
+                <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.link}>{item.action}</AppText>
               </Pressable>
             </View>
           ))}

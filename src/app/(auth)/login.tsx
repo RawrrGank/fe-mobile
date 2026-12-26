@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useRef, useState } from "react";
@@ -9,10 +10,10 @@ import { AppText, Button, Logo, TextField } from "@/components/ui";
 import { useKeyboardVisible } from "@/hooks/use-keyboard-visible";
 import { errorMessage } from "@/lib/errors";
 import { isEmail, outletCodePattern } from "@/lib/validation";
-import { useDevice } from "@/store/device-store";
-import { useOnboarding } from "@/store/onboarding-store";
 import { auth } from "@/services/auth";
 import { ApiError, useMock } from "@/services/http";
+import { useDevice } from "@/store/device-store";
+import { useOnboarding } from "@/store/onboarding-store";
 import { useAuthStore } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
 
@@ -38,6 +39,7 @@ export default function Login() {
   const keyboardOpen = useKeyboardVisible();
   // Short phones and an open keyboard get the slim brand header so the form keeps its room.
   const compact = keyboardOpen || height < 640;
+  const artSize = Math.min(128, Math.round(width * 0.32));
 
   const submit = async () => {
     if (submitting.current) return;
@@ -120,16 +122,18 @@ export default function Login() {
               </Animated.View>
             ) : (
               <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={{ flex: 1 }}>
-                <View style={styles.bars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <View style={[styles.bar, { width: 96 }]} />
-                  <View style={[styles.bar, { width: 64, opacity: 0.7 }]} />
-                  <View style={[styles.bar, { width: 36, opacity: 0.45 }]} />
-                </View>
-                <View style={styles.chip} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
                 <Logo variant="white" width={156} />
-                <AppText style={[styles.tagline, { maxWidth: Math.min(236, width - 48 - 96 - 12) }]} color={colors.white}>
-                  Terima QRIS dan pantau penjualan tokomu.
-                </AppText>
+                <View style={styles.taglineRow}>
+                  <AppText style={styles.tagline} color={colors.white}>
+                    Terima QRIS dan Pantau Penjualan Tokomu.
+                  </AppText>
+                  <Image
+                    source={require("../../../assets/images/login-illustration.svg")}
+                    style={{ width: artSize, height: artSize }}
+                    contentFit="contain"
+                    accessible={false}
+                  />
+                </View>
               </Animated.View>
             )}
           </Animated.View>
@@ -218,18 +222,15 @@ const SHEET_OVERLAP = 30;
 
 // Positions follow the approved mockup (canvas "Konsep 2"), measured from the logo's top edge.
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.tealDeep },
+  root: { flex: 1, backgroundColor: "#3AA8A1" },
   band: { height: 276, paddingHorizontal: 24, paddingTop: 16, overflow: "hidden" },
   bandCompact: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 12 + SHEET_OVERLAP, overflow: "hidden" },
   logoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  // Teal bars from the logo's underline, stacked beside the tagline.
-  bars: { position: "absolute", right: 0, top: 64, alignItems: "flex-end", gap: 10 },
-  bar: { height: 12, borderRadius: 3, backgroundColor: colors.teal },
   smallBars: { flexDirection: "row", alignItems: "center", gap: 6 },
   smallBar: { height: 8, borderRadius: 2, backgroundColor: colors.teal },
-  // Lime "merchant" chip from the logo, scaled up and bleeding off the right edge.
-  chip: { position: "absolute", right: -60, top: 154, width: 150, height: 56, borderRadius: radius.lg, backgroundColor: colors.lime },
-  tagline: { marginTop: 26, fontFamily: fonts.extrabold, fontSize: 26, lineHeight: 32, letterSpacing: -0.4 },
+  // Tagline and illustration side by side; `gap` is the space between them.
+  taglineRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 20, marginRight: -12 },
+  tagline: { flex: 1, fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   sheet: {
     flex: 1,
     marginTop: -SHEET_OVERLAP,

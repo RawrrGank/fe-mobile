@@ -88,7 +88,7 @@ export default function SettlementList() {
                     {`${money(item.netAmount)} · ${isToday ? "ikut jadwal berikutnya setelah rekening diperbaiki" : "cek rekening outlet"}`}
                   </AppText>
                 </View>
-                <AppText variant="small" style={{ fontFamily: fonts.bold }} color={colors.tealDeep}>Lihat</AppText>
+                <AppText variant="small" style={{ fontFamily: fonts.bold }} color={colors.link}>Lihat</AppText>
               </Pressable>
             ))}
 

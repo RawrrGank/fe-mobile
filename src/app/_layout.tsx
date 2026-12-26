@@ -17,7 +17,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { HydrationGate } from "@/components/hydration-gate";
 import { PrivacyGuard } from "@/components/privacy-guard";
 import { PushNotifications } from "@/components/push";
-import { AppText, Button, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
+import { AppText, Button, DialogHost, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
 import { queryClient } from "@/lib/query-client";
 import { useQueryLifecycle } from "@/lib/query-lifecycle";
@@ -101,6 +101,7 @@ export default function RootLayout() {
         <Stack.Screen name="kasir" options={{ animation: "fade" }} />
         <Stack.Screen name="change-password" />
       </Stack>
+      <DialogHost />
       <InAppBannerHost />
       <PrivacyGuard />
     </SafeAreaProvider>

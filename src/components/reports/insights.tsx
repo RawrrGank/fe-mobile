@@ -110,8 +110,8 @@ export function LowStockSection({ outletId, band }: { outletId: string | null; b
 export function TextLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={styles.link} testID={testID}>
-      <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.tealDeep}>{label}</AppText>
-      <Icon name="chev" size={16} color={colors.tealDeep} />
+      <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>{label}</AppText>
+      <Icon name="chev" size={16} color={colors.link} />
     </Pressable>
   );
 }

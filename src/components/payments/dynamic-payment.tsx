@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { router, useIsFocused } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import { AppText, Button, FlatRow, Icon, Screen } from "@/components/ui";
+import { AppText, Button, FlatRow, Icon, Screen, confirmDialog } from "@/components/ui";
 import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
 import { StatusText } from "@/components/payments/status-text";
 import { usePaymentWrites } from "@/hooks/use-mutations";
@@ -110,7 +110,7 @@ export function DynamicPayment({ qr, onBack, onNew, kasir = false, visible = tru
     }
   }
 
-  const confirmCancel = () => Alert.alert(
+  const confirmCancel = () => confirmDialog(
     "Batalkan QR?",
     "Pelanggan tidak akan bisa membayar dengan kode ini setelah dibatalkan.",
     [

@@ -1,90 +1,141 @@
-# Welcome to your Expo app 👋
+# wondr Merchant Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Satu aplikasi untuk merchant: daftar, terima pembayaran QRIS, pantau uang masuk dan pencairan, serta kelola kasir dan stok.
 
-## Project context
+> **Status: prototipe.** Dikembangkan sebagai capstone bootcamp untuk mengeksplorasi fitur POS yang tertanam di aplikasi merchant. Aplikasi ini berdiri sendiri, **tidak terhubung** ke wondr Merchant atau wondr by BNI yang sudah berjalan, dan tidak memproses uang sungguhan.
 
-For the app overview, current flows, architecture, and API/mock boundaries, see [Project Context](docs/project-context.md). AI assistants should read it before planning changes. API contracts are documented in [the full API reference](docs/apidog/wondr-merchant-api.md) and [the Phase 2 mobile API notes](docs/phase-2-mobile-api.md).
+| | |
+| --- | --- |
+| Versi | 0.1.11 |
+| Platform utama | Android (APK internal) |
+| Mode | Demo (data mock) dan staging (API backend) |
+| Stack | Expo SDK 58, React Native, TypeScript |
 
-## Get started
+## Masalah yang diselesaikan
 
-1. Install dependencies
+Merchant kecil dan menengah sering memakai alat terpisah untuk menerima pembayaran, mencatat penjualan, dan menghitung stok. Akibatnya:
 
-   ```bash
-   npm install
-   ```
+- pemilik sulit tahu berapa uang yang sudah masuk dan kapan cair;
+- catatan penjualan dan stok tidak cocok;
+- usaha dengan lebih dari satu cabang tidak bisa dibandingkan;
+- kasir butuh akses jualan tanpa bisa melihat keuangan pemilik.
 
-2. Start the app
+**Proposisi nilai:** pembayaran QRIS dan POS ada di satu aplikasi, dengan akses yang dipisah per peran dan data yang dipisah per outlet.
 
-   ```bash
-   npx expo start
-   ```
+## Pengguna
 
-In the output, you'll find options to open the app in a
+| Persona | Kebutuhan utama | Akses |
+| --- | --- | --- |
+| **Calon merchant** | Mendaftar tanpa datang ke cabang dan tahu status pengajuannya | Registrasi, onboarding, status |
+| **Pemilik (OWNER)** | Memantau uang masuk, mengelola outlet, katalog, dan kasir | Seluruh fitur merchant; POS setelah diaktifkan |
+| **Kasir (CASHIER)** | Menyelesaikan transaksi dengan cepat | Mode Kasir di satu outlet |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Alur utama
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+1. **Bergabung:** cek rekening dan nomor HP → buat akun → OTP email → isi data dan berkas KYC/KYB → pantau status → revisi bila diminta.
+2. **Terima pembayaran:** pilih outlet → tampilkan QRIS statis, buat QR bernominal, atau pindai QR pelanggan → status lunas → notifikasi.
+3. **Berjualan:** aktifkan POS → isi katalog dan stok → buat akun kasir → checkout tunai atau QRIS → struk → laporan.
 
-## Menjalankan emulator Android dari command line
+## Fitur
 
-Panduan ini memakai lokasi Android SDK bawaan di macOS dan AVD `Pixel_4_API_35` yang sudah dibuat. Untuk melihat nama AVD yang tersedia, jalankan `"$HOME/Library/Android/sdk/emulator/emulator" -list-avds`.
+### Akun dan onboarding
+- Login terpisah untuk Pemilik dan Kasir, lupa password dengan OTP email, dan ubah password.
+- Onboarding bertahap dengan draft tersimpan, pemilihan lokasi di peta, unggah berkas, timeline status, revisi, dan pengajuan ulang.
 
-1. Di terminal pertama, nyalakan emulator dan tunggu sampai layar utama Android muncul. Jika emulator sudah aktif, lanjut ke langkah berikutnya.
+### Pembayaran dan keuangan
+- QRIS statis per outlet, QRIS dinamis bernominal, dan pindai QR pelanggan (CPM).
+- Beranda dengan grafik 7 hari, riwayat transaksi, dan settlement termasuk alasan bila gagal.
+- Laporan uang masuk dan penjualan, dengan rekap PDF/CSV.
+- Notifikasi pembayaran (banner, suara, push Android) dan sembunyikan saldo.
 
-   ```bash
-   "$HOME/Library/Android/sdk/emulator/emulator" -avd Pixel_4_API_35
-   ```
+### Outlet
+- Tambah, ubah, ganti rekening pencairan, dan nonaktifkan outlet, dengan konfirmasi OTP email.
 
-2. Pastikan `.env` berisi `EXPO_PUBLIC_API_BASE_URL` dengan URL backend lengkap, termasuk prefix API yang berlaku. Di terminal kedua, dari root repo, jalankan Metro dan buka aplikasi di Expo Go dengan API asli.
+### POS dan Mode Kasir
+- Kategori, produk, foto, paket produk, stok per outlet, dan salin katalog antar-outlet.
+- Akun kasir, keranjang, checkout tunai/QRIS, catatan pesanan, struk, dan refund.
 
-   ```bash
-   "$HOME/Library/Android/sdk/platform-tools/adb" wait-for-device
-   EXPO_PUBLIC_USE_MOCK=false npm run android
-   ```
+## Kesiapan rilis
 
-   Jika Metro masih berjalan dalam mode mock, hentikan Metro dengan **Ctrl+C** sebelum menjalankan perintah di atas.
+Fitur di atas tersedia di aplikasi. Sebagian belum terbukti dengan backend sungguhan:
 
-### Menghentikan emulator
+| Area | Kondisi |
+| --- | --- |
+| Demo | Semua alur memakai data di memori yang hilang saat aplikasi dimuat ulang. QR tidak bisa dibayar. |
+| Paket produk dan catatan per produk | Di mode real butuh migrasi backend dan feature flag. |
+| Stok per outlet | Menunggu uji staging. |
+| CPM | Butuh penyedia QRIS CPM yang dikonfigurasi di backend. |
+| Push Android | Butuh Firebase dan verifikasi di APK staging. |
+| QR bernominal untuk Kasir | Hanya di demo; kontrak API real membatasinya ke Pemilik. |
+| iOS | Belum didistribusikan. |
 
-Tekan **Ctrl+C** di terminal yang menjalankan emulator. Jika terminal itu sudah tertutup atau muncul pesan `Another emulator instance is running`, lihat ID emulator aktif dan hentikan instance tersebut.
+Daftar lengkap: [gap backend dan keputusan PM](docs/backend-gaps.md).
+
+## Di luar cakupan
+
+- Backoffice verifikator dan aplikasi pembeli.
+- Integrasi produksi e-KYC, Dukcapil/OSS, switching QRIS, dan settlement dana sungguhan.
+- Varian produk, promo, mode offline, printer thermal, dan kas per shift.
+- Refund sebagian, transfer stok antaroutlet, dan peran manajer outlet.
+
+## Ukuran keberhasilan (usulan)
+
+PRD belum menetapkan metrik produk. Berikut usulan yang perlu divalidasi; instrumentasinya belum ada di aplikasi.
+
+| Tujuan | Metrik |
+| --- | --- |
+| Aktivasi | Persentase pendaftar yang sampai mengirim pengajuan, dan titik putus per langkah |
+| Nilai pertama | Waktu dari merchant disetujui sampai pembayaran pertama |
+| Adopsi POS | Persentase merchant aktif yang mengaktifkan POS dan bertransaksi dalam 7 hari |
+| Keterlibatan | Merchant dengan transaksi per minggu (**usulan North Star**) |
+| Kualitas | Persentase checkout berhasil dan sesi tanpa crash |
+
+## Yang berikutnya
+
+1. Menutup gap kontrak backend dan menjalankan verifikasi staging.
+2. Menetapkan teks resmi Syarat & Ketentuan, persetujuan data, dan kontak bantuan.
+3. Memvalidasi usulan P1 di [backlog](docs/BACKLOG.md): nominal favorit, cari nomor referensi, produk tersemat, dan salin produk.
+
+## Mencoba aplikasi
+
+**Penguji:** pasang APK dari link/QR yang dibagikan tim. Pembaruan JavaScript terunduh saat aplikasi dibuka; tutup lalu buka lagi untuk menerapkannya. Akun demo ada di [docs/mock-accounts.md](docs/mock-accounts.md).
+
+**Developer:**
 
 ```bash
-"$HOME/Library/Android/sdk/platform-tools/adb" devices
-"$HOME/Library/Android/sdk/platform-tools/adb" -s emulator-5554 emu kill
+npm install
+cp -n .env.example .env   # EXPO_PUBLIC_USE_MOCK=true untuk demo
+npx expo start
 ```
 
-Ganti `emulator-5554` jika daftar perangkat menampilkan ID lain. Tunggu hingga ID emulator hilang dari daftar sebelum menjalankannya kembali.
+Untuk API real, set `EXPO_PUBLIC_USE_MOCK=false` dan `EXPO_PUBLIC_API_BASE_URL` (berakhiran `/api/v1`), lalu jalankan ulang Metro.
 
-## Get a fresh project
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run android` | Buka di emulator atau perangkat Android |
+| `npm run lint` | Lint |
+| `npm run typecheck` | Cek tipe |
+| `npm test` | Tes |
+| `bash scripts/eas-build.sh` | Build APK demo |
+| `bash scripts/eas-build.sh staging` | Build APK dengan API real |
 
-When you're ready, run:
+### Emulator Android (macOS)
 
 ```bash
-npm run reset-project
+"$HOME/Library/Android/sdk/emulator/emulator" -list-avds
+"$HOME/Library/Android/sdk/emulator/emulator" -avd <nama-avd>
+# di terminal lain
+npm run android
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Untuk menghentikan: `"$HOME/Library/Android/sdk/platform-tools/adb" -s emulator-5554 emu kill` (cek ID dengan `adb devices`).
 
-### Other setup steps
+## Dokumentasi
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Dokumen | Isi |
+| --- | --- |
+| [PRD](<docs/PRD - wondr Merchant.md>) | Kebutuhan dan business constraint |
+| [Konteks proyek](docs/project-context.md) | Alur dan arsitektur saat ini |
+| [Referensi API](docs/apidog/wondr-merchant-api.md) | Kontrak endpoint |
+| [Distribusi testing](docs/eas-testing.md) | APK, OTA, Firebase, dan uji staging |
+| [AGENTS.md](AGENTS.md) | Aturan kontribusi untuk developer dan AI agent |

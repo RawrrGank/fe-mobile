@@ -26,7 +26,7 @@ export function CpmScan({ detected, onScan }: { detected: boolean; onScan: (valu
 
   return (
     // Overlay jadi saudara CameraView: CameraView tidak mendukung children.
-    <View style={[styles.box, detected ? styles.boxLocked : styles.boxScanning]} onLayout={(event) => setFrame(event.nativeEvent.layout)}>
+    <View style={styles.box} onLayout={(event) => setFrame(event.nativeEvent.layout)}>
       <CameraView
         style={StyleSheet.absoluteFill}
         facing="back"
@@ -51,8 +51,6 @@ export function CpmScan({ detected, onScan }: { detected: boolean; onScan: (valu
 }
 
 const styles = StyleSheet.create({
-  box: { width: "100%", maxWidth: 420, alignSelf: "center", overflow: "hidden", borderRadius: radius.xl, backgroundColor: colors.cameraBg },
-  boxScanning: { aspectRatio: 3 / 4 },
-  boxLocked: { height: 240 },
+  box: { width: "100%", maxWidth: 420, aspectRatio: 3 / 4, alignSelf: "center", overflow: "hidden", borderRadius: radius.xl, backgroundColor: colors.cameraBg },
   torch: { position: "absolute", top: 12, right: 12, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.scrimStrong },
 });

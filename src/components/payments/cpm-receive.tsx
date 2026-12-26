@@ -1,12 +1,16 @@
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useIsFocused } from "expo-router";
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { usePaymentWrites } from "@/hooks/use-mutations";
 import { OutletSelect } from "@/components/outlets";
+import { AmountDisplay, typeAmount } from "@/components/payments/amount-entry";
+import { iPadQrColumn } from "@/components/payments/ipad-qr-layout";
 import { CpmScan } from "@/components/payments/cpm-scan";
 import { CpmConfirm, CpmSummary } from "@/components/payments/cpm-confirm";
-import { AppText, Button, Notice, Screen, TextField } from "@/components/ui";
+import { AppText, Button, FlatRow, Keypad, Notice, Screen } from "@/components/ui";
+import { TabContent } from "@/components/payments/tab-content";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
@@ -38,7 +42,7 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tabs, onOut
   const { value: previous, error: attemptError, retry: reloadAttempt } = useApiQuery(["cpm-attempt", userId],
     () => !useMock && userId ? cpmAttempt.read(userId) : Promise.resolve(null));
   const [outletId, setOutletId] = useState<string | null>(initialOutletId ?? selectedOutlet);
-  const [amount, setAmount] = useState(() => onlyDigits(initialAmount ?? "").slice(0, 10));
+  const [amount, setAmount] = useState(() => onlyDigits(initialAmount ?? "").slice(0, 9));
   const [scanning, setScanning] = useState(false);
   const [qrContent, setQrContent] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,9 +65,7 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tabs, onOut
   // Only what the user can fix; loading and server problems have their own notices.
   const problem = !tried || previous || !limits || max == null ? undefined
     : !outlet ? "Pilih outlet dulu."
-    : !value ? "Isi nominal dulu."
-    : value < limits.min ? `Nominal minimal ${rupiah(limits.min)}.`
-    : value > max ? `Nominal maksimal ${rupiah(max)}.` : undefined;
+    : !value ? "Isi nominal dulu." : undefined;
   const start = (action: () => void) => () => {
     setTried(true);
     if (valid) action();
@@ -71,6 +73,7 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tabs, onOut
   // Kamera atau hasil scan sedang tampil: form diringkas supaya pratinjau kamera lega.
   const compact = scanning || !!qrContent;
   const closeScanner = () => { setScanning(false); setQrContent(""); };
+  const Content = tabs !== undefined ? TabContent : Fragment;
   const confirm = async () => {
     if (locked.current || !valid || !qrContent) return;
     locked.current = true;
@@ -105,45 +108,65 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tabs, onOut
     }
   };
 
+  const amountHint = !limits || max == null ? null
+    : value > 0 && value < limits.min ? <AppText color={colors.danger}>Minimal {rupiah(limits.min)} per transaksi QRIS.</AppText>
+    : value > max ? <AppText color={colors.danger}>Maksimal {rupiah(max)} per transaksi QRIS.</AppText>
+    : <AppText variant="caption" color={colors.muted}>Maksimal {rupiah(max)}</AppText>;
+  const unavailable = !limits || max == null || suspended;
+  const footer = compact ? undefined : (
+    <>
+      {problem ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">{problem}</AppText> : null}
+      <Button title="Buka kamera" icon="scan" disabled={unavailable} onPress={start(() => { setFailure(""); setScanning(true); })} />
+      {useMock ? <Button title="Pakai QR demo" variant="outline" disabled={unavailable} onPress={start(() => setQrContent("DEMO-CPM-SUCCESS"))} /> : null}
+    </>
+  );
+
   return (
-    <Screen title={tabs !== undefined ? "QRIS" : "Pindai QR pelanggan"} back={busy ? undefined : () => {
+    <Screen scroll={compact} footer={footer} contentStyle={iPadQrColumn} title={tabs !== undefined ? "QRIS" : "Pindai QR pelanggan"} back={busy ? undefined : () => {
       if (scanning) closeScanner();
       else if (router.canGoBack()) router.back();
       else router.replace(cashier ? "/kasir" : "/home");
     }}>
       {compact ? null : tabs}
-      {compact ? (
-        <CpmSummary outletName={outlet?.name} amount={value} onEdit={closeScanner} disabled={busy} />
-      ) : (
-        <>
-          {cashier ? <AppText>{outlet?.name ?? "Outlet kasir belum tersedia"}</AppText> : (
-            <OutletSelect items={outlets} value={outlet?.id ?? null} onChange={(id) => { setOutletId(id); if (id) onOutletChange?.(id); }}
-              error={outletError} retry={retry} disabled={busy || !!previous} />
-          )}
-          <TextField label="Nominal (Rp)" value={previous ? String(previous.amount) : amount}
-            onChangeText={(text) => setAmount(onlyDigits(text).slice(0, 10))}
-            hint={max ? `Maksimal ${rupiah(max)}` : undefined}
-            keyboardType="number-pad" disabled={busy || !!previous} />
-        </>
-      )}
-      {attemptError || limitsError ? <Button title="Coba muat ulang" variant="outline" onPress={() => { reloadAttempt(); retryLimits(); }} /> : null}
-      {limits && max == null ? <Notice tone="warn">Pindai QR pelanggan belum tersedia di server ini.</Notice> : null}
-      {previous && !valid && limits ? <Notice tone="warn">Pembayaran ini harus dipulihkan dari outlet asal dengan batas nominal yang berlaku.</Notice> : null}
-      {suspended ? <Notice tone="warn">Merchant sedang dinonaktifkan sementara.</Notice> : null}
-      {failure ? <Notice tone="warn">{failure}</Notice> : null}
-      {scanning && focused ? (
-        <CpmScan detected={!!qrContent} onScan={setQrContent} />
-      ) : null}
-      {qrContent ? (
-        <CpmConfirm outletName={outlet?.name} amount={value} busy={busy} disabled={!valid}
-          onConfirm={() => void confirm()} onRescan={() => { setQrContent(""); setScanning(true); }} />
-      ) : !scanning ? (
-        <>
-          {problem ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">{problem}</AppText> : null}
-          <Button title="Buka kamera" icon="qr" disabled={!limits || max == null || suspended} onPress={start(() => { setFailure(""); setScanning(true); })} />
-          {useMock ? <Button title="Pakai QR demo" variant="outline" disabled={!limits || max == null || suspended} onPress={start(() => setQrContent("DEMO-CPM-SUCCESS"))} /> : null}
-        </>
-      ) : null}
+      <Content>
+        {compact ? (
+          <CpmSummary outletName={outlet?.name} amount={value} onEdit={closeScanner} disabled={busy} />
+        ) : (
+          <>
+            {cashier ? <FlatRow icon="store" title={outlet ? `Outlet ${outlet.name}` : "Outlet kasir belum tersedia"} /> : (
+              <OutletSelect items={outlets} value={outlet?.id ?? null} onChange={(id) => { setOutletId(id); if (id) onOutletChange?.(id); }}
+                error={outletError} retry={retry} disabled={busy || !!previous} />
+            )}
+            <View style={styles.middle}>
+              <AmountDisplay value={value} disabled={busy} testID="cpm-amount" onClear={previous ? undefined : () => setAmount("")}>
+                {amountHint}
+              </AmountDisplay>
+            </View>
+          </>
+        )}
+        {attemptError || limitsError ? <Button title="Coba muat ulang" variant="outline" onPress={() => { reloadAttempt(); retryLimits(); }} /> : null}
+        {limits && max == null ? <Notice tone="warn">Pindai QR pelanggan belum tersedia di server ini.</Notice> : null}
+        {previous && !valid && limits ? <Notice tone="warn">Pembayaran ini harus dipulihkan dari outlet asal dengan batas nominal yang berlaku.</Notice> : null}
+        {suspended ? <Notice tone="warn">Merchant sedang dinonaktifkan sementara.</Notice> : null}
+        {failure ? <Notice tone="warn">{failure}</Notice> : null}
+        {scanning && focused ? (
+          <CpmScan detected={!!qrContent} onScan={setQrContent} />
+        ) : null}
+        {qrContent ? (
+          <CpmConfirm busy={busy} disabled={!valid}
+            onConfirm={() => void confirm()} onRescan={() => { setQrContent(""); setScanning(true); }} />
+        ) : null}
+        {compact ? null : (
+          <View style={styles.keypad}>
+            <Keypad disabled={busy || !!previous} onKey={(key) => setAmount((current) => typeAmount(current, key))} />
+          </View>
+        )}
+      </Content>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  middle: { flex: 1, justifyContent: "center" },
+  keypad: { marginHorizontal: -16 },
+});

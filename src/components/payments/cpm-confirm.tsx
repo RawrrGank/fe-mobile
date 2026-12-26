@@ -25,9 +25,9 @@ export function CpmSummary({ outletName, amount, onEdit, disabled }: {
   );
 }
 
-/** Kartu konfirmasi yang naik setelah QR pelanggan terbaca. */
-export function CpmConfirm({ outletName, amount, busy, disabled, onConfirm, onRescan }: {
-  outletName?: string; amount: number; busy: boolean; disabled: boolean; onConfirm: () => void; onRescan: () => void;
+/** Konfirmasi di bawah kamera. Nominal dan outlet sudah tampil di ringkasan atas. */
+export function CpmConfirm({ busy, disabled, onConfirm, onRescan }: {
+  busy: boolean; disabled: boolean; onConfirm: () => void; onRescan: () => void;
 }) {
   const reduce = useReduceMotion();
   const [enter] = useState(() => new Animated.Value(0));
@@ -45,8 +45,6 @@ export function CpmConfirm({ outletName, amount, busy, disabled, onConfirm, onRe
       <View style={styles.badge}>
         <AppText style={styles.badgeText} color={colors.tealDeep}>QR pelanggan terbaca</AppText>
       </View>
-      <AppText style={styles.amount}>{rupiah(amount)}</AppText>
-      {outletName ? <AppText variant="caption" color={colors.muted}>{`Diterima di ${outletName}`}</AppText> : null}
       <View style={styles.actions}>
         <Button title="Proses pembayaran" loading={busy} disabled={busy || disabled} onPress={onConfirm} />
         <Button title="Pindai ulang" variant="outline" disabled={busy} onPress={onRescan} />
@@ -60,9 +58,8 @@ const styles = StyleSheet.create({
   summaryAmount: { fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 30 },
   edit: { minHeight: 44, justifyContent: "center", paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.white },
   editText: { fontFamily: fonts.bold, fontSize: 14 },
-  card: { alignItems: "center", gap: 4, padding: 16, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderSoft, backgroundColor: colors.white },
+  card: { alignItems: "center", gap: 10 },
   badge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.tealSoft },
   badgeText: { fontFamily: fonts.bold, fontSize: 13 },
-  amount: { fontFamily: fonts.extrabold, fontSize: 34, lineHeight: 44 },
-  actions: { alignSelf: "stretch", gap: 8, marginTop: 10 },
+  actions: { alignSelf: "stretch", gap: 8 },
 });

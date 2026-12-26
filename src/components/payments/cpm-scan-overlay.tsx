@@ -92,10 +92,10 @@ export function CpmScanOverlay({ width, height, detected }: { width: number; hei
             }}>
               {/* Jejak selalu berada di belakang arah gerak garis. */}
               <Animated.View style={[styles.trail, { bottom: 3, opacity: sweep.interpolate({ inputRange: [0, 0.48, 0.52, 1], outputRange: [1, 1, 0, 0] }) }]}>
-                <Trail id="scan-down" from={0} to={0.45} />
+                <Trail id="scan-down" width={size - 24} from={0} to={0.45} />
               </Animated.View>
               <Animated.View style={[styles.trail, { top: 3, opacity: sweep.interpolate({ inputRange: [0, 0.48, 0.52, 1], outputRange: [0, 0, 1, 1] }) }]}>
-                <Trail id="scan-up" from={0.45} to={0} />
+                <Trail id="scan-up" width={size - 24} from={0.45} to={0} />
               </Animated.View>
               <View style={styles.line} />
             </Animated.View>
@@ -128,16 +128,16 @@ function Corners({ size, stroke }: { size: number; stroke: number }) {
   );
 }
 
-function Trail({ id, from, to }: { id: string; from: number; to: number }) {
+function Trail({ id, width, from, to }: { id: string; width: number; from: number; to: number }) {
   return (
-    <Svg width="100%" height={TRAIL}>
+    <Svg width={width} height={TRAIL}>
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={colors.teal} stopOpacity={from} />
           <Stop offset="1" stopColor={colors.teal} stopOpacity={to} />
         </LinearGradient>
       </Defs>
-      <Rect width="100%" height={TRAIL} fill={`url(#${id})`} />
+      <Rect width={width} height={TRAIL} fill={`url(#${id})`} />
     </Svg>
   );
 }

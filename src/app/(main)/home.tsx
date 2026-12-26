@@ -108,12 +108,12 @@ export default function Home() {
   const posActive = storedPos ?? current?.posActive;
   const posOff = posActive === false;
 
-  /** Buka Mode Kasir dengan outlet yang sedang dipilih di Beranda. */
-  function openKasir(view: "catalog" | "amount") {
+  /** Buka katalog Mode Kasir dengan outlet yang sedang dipilih di Beranda. */
+  function openKasir() {
     const active = outletList?.filter((item) => item.status === "ACTIVE") ?? [];
     const target = active.find((item) => item.id === outletId)?.id;
     const { checkoutOutletId, selectCheckout } = useOutletStore.getState();
-    const go = () => router.push({ pathname: "/kasir", params: { view } });
+    const go = () => router.push({ pathname: "/kasir", params: { view: "catalog" } });
     // Dengan satu outlet aktif, Mode Kasir memilihnya sendiri.
     if (!target || active.length < 2 || target === checkoutOutletId) return go();
     const apply = () => {
@@ -329,14 +329,14 @@ export default function Home() {
       </ScrollView>
       <View style={styles.actions}>
         {posActive && !suspended ? (
-          <Pressable style={({ pressed }) => [styles.action, styles.actionAlt, pressed && styles.pressed]} onPress={() => openKasir("catalog")}
+          <Pressable style={({ pressed }) => [styles.action, styles.actionAlt, pressed && styles.pressed]} onPress={openKasir}
             accessibilityRole="button" accessibilityLabel="Kasir" testID="shortcut-Kasir">
             <Icon name="store" size={20} />
             <AppText style={styles.actionText}>Kasir</AppText>
           </Pressable>
         ) : null}
-        {/* Akun ditangguhkan: hanya QRIS statis, seperti sebelumnya. */}
-        <Pressable style={({ pressed }) => [styles.action, styles.actionMain, pressed && styles.pressed]} onPress={() => suspended ? router.push("/qris") : openKasir("amount")}
+        {/* Pemilik membuka QRIS statisnya sendiri; nominal lewat Terima Pembayaran, tanpa perlu POS. */}
+        <Pressable style={({ pressed }) => [styles.action, styles.actionMain, pressed && styles.pressed]} onPress={() => router.push("/qris")}
           accessibilityRole="button" accessibilityLabel="QRIS" testID="fab-qris">
           <Icon name="qr" size={20} color={colors.white} />
           <AppText style={styles.actionText} color={colors.white}>QRIS</AppText>

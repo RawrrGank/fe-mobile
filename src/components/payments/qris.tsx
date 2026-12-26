@@ -3,13 +3,14 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSh
 import { router } from "expo-router";
 
 import { usePaymentWrites } from "@/hooks/use-mutations";
-import { AppText, BottomSheet, Button, FlatRow, Icon, Keypad, Screen, SheetOption, TextField, type KeypadKey } from "@/components/ui";
+import { AppText, BottomSheet, Button, FlatRow, Icon, Keypad, Screen, Segmented, SheetOption, TextField, type KeypadKey } from "@/components/ui";
 import { DynamicPayment } from "@/components/payments/dynamic-payment";
 import { OutletSelect } from "@/components/outlets";
 import { useOutlets } from "@/hooks/use-outlets";
 import { isCashier, useAuthStore } from "@/store/session-store";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
+import { usePos } from "@/store/pos-store";
 import { StaticQrPanel } from "@/components/payments/static-qr";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { rupiah } from "@/lib/format";
@@ -26,6 +27,7 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   const user = useAuthStore((state) => state.user);
   const cashier = isCashier(user);
   const suspended = useMerchantStatus((state) => state.status === "SUSPENDED");
+  const posOn = usePos((state) => state.active) === true;
   const dashboardOutletId = useOutletStore((state) => state.selectedOutletId);
   const checkoutOutletId = useOutletStore((state) => state.checkoutOutletId);
   const [selected, select] = useState(initialOutletId ?? (kasir ? checkoutOutletId : dashboardOutletId));
@@ -33,19 +35,27 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   const active = outlets?.filter((outlet) => outlet.status === "ACTIVE");
   const staticId = cashier ? user?.outlet?.id : outlets?.find((outlet) => outlet.id === selected)?.id ?? outlets?.find((outlet) => outlet.isPrimary)?.id;
   const activeId = active?.find((outlet) => outlet.id === selected)?.id ?? (active?.length === 1 ? active[0].id : null);
-  const [mode, setMode] = useState<"static" | "amount">(startDynamic ? "amount" : "static");
   // T-8: satu aturan Back. Header dan Back sistem sama-sama kembali ke layar asal.
   const leave = () => {
     if (router.canGoBack()) router.back();
     else router.replace(kasir ? "/kasir" : "/home");
   };
 
-  if (mode === "amount" && !suspended) return <ManualQris onBack={leave} initialOutletId={activeId} initialAmount={initialAmount} />;
+  if (startDynamic && !suspended) return <ManualQris onBack={leave} initialOutletId={activeId} initialAmount={initialAmount} />;
 
   return (
     <Screen title="QRIS" back={leave}
-      contentStyle={iPadQrColumn}
-      footer={!kasir && !suspended ? <Button title="Terima Pembayaran" style={iPadQrColumn} disabled={!active?.length} onPress={() => setMode("amount")} /> : undefined}>
+      contentStyle={iPadQrColumn}>
+      {/* Pilihan lain dibuka sebagai layar baru, jadi Back selalu kembali ke QR statis. */}
+      {!kasir && !suspended && active?.length ? (
+        <Segmented<"static" | "amount" | "cpm"> value="static" label="Cara menerima pembayaran"
+          options={[{ value: "static", label: "Statis" }, { value: "amount", label: "Nominal" }, ...(posOn ? [{ value: "cpm" as const, label: "Pindai QR" }] : [])]}
+          onChange={(next) => {
+            const outletId = activeId ?? "";
+            if (next === "amount") router.push({ pathname: "/qris", params: { mode: "amount", outletId } });
+            if (next === "cpm") router.push({ pathname: "/qris-cpm", params: { outletId } });
+          }} />
+      ) : null}
       {useMock && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
       {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} /> : null}
       <AppText variant="h2">QRIS Statis</AppText>
@@ -70,6 +80,10 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   initialAmount?: string;
 }) {
   const dashboardOutletId = useOutletStore((state) => state.selectedOutletId);
+  const cashier = useAuthStore((state) => isCashier(state.user));
+  const posActive = usePos((state) => state.active);
+  // Pindai QR pelanggan hanya untuk kasir dan Pemilik yang memakai POS.
+  const canScan = cashier || posActive === true;
   const [selected, select] = useState(initialOutletId ?? dashboardOutletId);
   const { value: active, error: outletError, retry } = useOutlets("ACTIVE", !embedded);
   const outletId = embedded ? lockedOutletId : active?.find((outlet) => outlet.id === selected)?.id ?? (active?.length === 1 ? active[0].id : null);
@@ -185,11 +199,6 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const errorText = error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText> : null;
   const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate || !outletId || invalid} loading={busy} onPress={() => void create()} testID="btn-create-qr" />;
 
-  const scanButton = (
-    <Button title="Pindai QR" icon="scan" variant="outline" disabled={!outletId || busy} testID="btn-scan-qr"
-      onPress={() => router.push({ pathname: "/qris-cpm", params: { outletId: outletId ?? "", ...(value ? { amount } : {}) } })} />
-  );
-
   const sheet = (
     <BottomSheet visible={outletSheet} onClose={() => setOutletSheet(false)} title="Pilih outlet">
       {active?.map((outlet) => (
@@ -210,12 +219,14 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
       </ScrollView>
       <View style={styles.footer}>
         {footer}
-        {scanButton}
+        {canScan ? (
+          <Button title="Pindai QR" icon="scan" variant="outline" disabled={!outletId || busy} testID="btn-scan-qr"
+            onPress={() => router.push({ pathname: "/qris-cpm", params: { outletId: outletId ?? "", ...(value ? { amount } : {}) } })} />
+        ) : null}
       </View>
     </KeyboardAvoidingView>
   ) : (
-    <Screen title="Terima Pembayaran" scroll={false} back={() => { if (!locked.current) onBack?.(); }}
-      footer={<View style={{ gap: 10 }}>{footer}{scanButton}</View>}>
+    <Screen title="Terima Pembayaran" scroll={false} back={() => { if (!locked.current) onBack?.(); }} footer={footer}>
       {outletRow}
       {notice}
       <View style={styles.middle}>{amountBlock}</View>

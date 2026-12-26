@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { AppText } from "@/components/ui";
@@ -37,7 +38,8 @@ export function TrendChart({
   short: (value: number) => string;
   height?: number;
 }) {
-  const showPrev = compare && !!previous && previous.length === bars.length;
+  const [axisWidth, setAxisWidth] = useState(360); // phone width until measured
+  const showPrev = compare &&!!previous && previous.length === bars.length;
   const max = Math.max(1, ...bars.map((bar) => bar.value), ...(showPrev ? previous!.map((bar) => bar.value) : []));
   const current = bars[picked];
   if (!current) return null;
@@ -46,6 +48,10 @@ export function TrendChart({
   // Value labels only fit over the band when columns are wide enough (or the labels are a few digits).
   const labelOnBar = bars.length <= 16 || bars.every((bar) => short(bar.value).length <= 3);
   const thin = bars.length > 20;
+  // The picked bar's label always shows; a regular tick too close to it would overlap, so it is hidden.
+  const column = axisWidth / bars.length;
+  const collides = (index: number) =>
+    Math.abs(index - picked) * column < ((bars[index].axis.length + current.axis.length) / 2) * CHAR_WIDTH + 4;
 
   return (
     <View>
@@ -120,10 +126,11 @@ export function TrendChart({
         })}
       </View>
       {/* Axis labels sit in their own row: a thin bar's column is narrower than its label. */}
-      <View style={styles.axis} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={styles.axis} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
+        onLayout={(event) => setAxisWidth(event.nativeEvent.layout.width)} testID="chart-axis">
         {bars.map((bar, index) => (
           <View key={bar.key} style={styles.tick}>
-            {bar.tick || index === picked ? (
+            {index === picked || (bar.tick && !collides(index)) ? (
               <AppText numberOfLines={1} style={[styles.tickText, index === picked && { fontFamily: fonts.extrabold }]}>
                 {bar.axis}
               </AppText>
@@ -135,7 +142,10 @@ export function TrendChart({
   );
 }
 
-const barHeight = (value: number, max: number, height: number) => (value > 0 ? Math.max(3, (value / max) * height) : 0);
+/** Rough width of one character of 12px axis text. */
+const CHAR_WIDTH = 7;
+
+const barHeight =(value: number, max: number, height: number) => (value > 0 ? Math.max(3, (value / max) * height) : 0);
 
 function Legend({ color, label }: { color: string; label: string }) {
   return (

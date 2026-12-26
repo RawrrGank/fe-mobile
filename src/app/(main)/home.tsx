@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -215,11 +216,11 @@ export default function Home() {
               // HOME-02: pintasan POS setelah modul aktif. Kasir ada di tombol bawah.
               <View style={styles.shortcuts}>
                 {([
-                  ["box", "Produk", "/pos/products"],
-                  ["chart", "Laporan", "/reports?tab=sales"],
+                  [require("../../../assets/images/menu/produk.svg"), "Produk", "/pos/products"],
+                  [require("../../../assets/images/menu/laporan.svg"), "Laporan", "/reports?tab=sales"],
                 ] as const).map(([icon, label, href]) => (
                   <Pressable key={label} style={styles.shortcut} onPress={() => router.push(href)} accessibilityRole="button" testID={`shortcut-${label}`}>
-                    <View style={styles.shortcutIcon}><Icon name={icon} size={20} /></View>
+                    <Image source={icon} style={styles.shortcutIcon} contentFit="contain" />
                     <AppText style={{ fontFamily: fonts.bold, fontSize: 14, flex: 1 }} numberOfLines={1}>{label}</AppText>
                     <Icon name="chev" size={16} color={colors.muted} />
                   </Pressable>
@@ -458,7 +459,7 @@ const styles = StyleSheet.create({
   sectionDivided: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 20 },
   shortcuts: { flexDirection: "row", gap: 12 },
   shortcut: { flex: 1, height: 60, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSoft },
-  shortcutIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.iconBg, alignItems: "center", justifyContent: "center" },
+  shortcutIcon: { width: 40, height: 40 },
   b12: { fontFamily: fonts.bold, fontSize: 12 },
   sth: { flexDirection: "row", alignItems: "center", gap: 2 },
   kvs: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },

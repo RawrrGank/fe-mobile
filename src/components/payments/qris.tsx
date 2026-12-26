@@ -87,6 +87,9 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const { min, max } = limitRequest.value ?? DEFAULT_QRIS_LIMITS;
   const overLimit = value > max;
   const invalid = value < min || overLimit;
+  const [tried, setTried] = useState(false);
+  // Below the minimum and above the maximum already show under the amount.
+  const missing = !tried ? undefined : !outletId ? "Pilih outlet dulu." : !value ? "Isi nominal tagihan dulu." : undefined;
 
   const writes = usePaymentWrites();
 
@@ -100,7 +103,9 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   };
 
   async function create() {
-    if (locked.current || !canCreate || !outletId || invalid) return;
+    if (locked.current || !canCreate) return;
+    setTried(true);
+    if (!outletId || invalid) return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -182,8 +187,9 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
     ? <TextField label="Catatan (opsional)" value={note} onChangeText={changeNote} placeholder="Contoh: meja 4" maxLength={40} disabled={busy} />
     : <FlatRow icon="edit" title="Tambah catatan" chevron onPress={() => setShowNote(true)} bottomBorder={false} />;
   const keypad = <View style={styles.keypad}><Keypad disabled={busy} onKey={(key) => changeAmount(digits(amount, key))} /></View>;
-  const errorText = error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText> : null;
-  const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate || !outletId || invalid} loading={busy} onPress={() => void create()} testID="btn-create-qr" />;
+  const message = error || missing;
+  const errorText = message ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{message}</AppText> : null;
+  const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate} loading={busy} onPress={() => void create()} testID="btn-create-qr" />;
 
   const scanButton = (
     <Button title="Pindai QR" icon="scan" variant="outline" disabled={!outletId || busy} testID="btn-scan-qr"

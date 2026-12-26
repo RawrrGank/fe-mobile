@@ -119,7 +119,7 @@ function TemplateEditor({ outletId, kind }: { outletId: string; kind: NoteKind }
       <View style={{ flexDirection: "row", gap: 10 }}>
         {editing ? <View style={{ flex: 1 }}><Button title="Batal" variant="outline" onPress={reset} disabled={busy} /></View> : null}
         <View style={{ flex: 1 }}>
-          <Button title={editing ? "Simpan" : "Tambah"} onPress={() => void save()} loading={busy} disabled={!text.trim() || full} />
+          <Button title={editing ? "Simpan" : "Tambah"} onPress={() => void save()} loading={busy} disabled={full} />
         </View>
       </View>
 

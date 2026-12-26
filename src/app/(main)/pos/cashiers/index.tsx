@@ -28,6 +28,7 @@ export default function Cashiers() {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<{ username: string; password: string }>();
   const locked = useRef(false);
+  const [tried, setTried] = useState(false);
 
   const { value: items, error, retry: retryList, refresh } = useApiQuery(["cashiers", "list", outletFilter], () => cashiers.list(outletFilter), { enabled: focused });
   const pull = usePullRefresh(refresh);
@@ -35,8 +36,10 @@ export default function Cashiers() {
   const { create: createCashier } = useCashierWrites();
 
   const create = async () => {
-    if (locked.current || !outletId) return;
-    if (!name.trim()) return setNameError("Isi nama kasir");
+    if (locked.current) return;
+    setTried(true);
+    if (!name.trim()) setNameError("Isi nama kasir");
+    if (!outletId || !name.trim()) return;
     locked.current = true;
     setBusy(true);
     try {
@@ -57,7 +60,7 @@ export default function Cashiers() {
       title="Akun Kasir"
       back={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}
       headerRight={
-        <Pressable onPress={() => { setCreating(true); setNameError(""); }} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        <Pressable onPress={() => { setCreating(true); setNameError(""); setTried(false); }} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
           accessibilityRole="button" accessibilityLabel="Tambah kasir" testID="btn-cashier-new">
           <Icon name="plus" size={22} />
         </Pressable>
@@ -87,7 +90,7 @@ export default function Cashiers() {
         </>
       ) : (
         <EmptyState icon="users" title="Belum ada akun kasir" subtitle="Kasir login dengan kode outlet dan username sendiri dan hanya bisa membuka mode Kasir."
-          action={<Button title="Buat akun kasir" size="sm" onPress={() => setCreating(true)} />} />
+          action={<Button title="Buat akun kasir" size="sm" onPress={() => { setTried(false); setCreating(true); }} />} />
       )}
 
       <BottomSheet visible={creating} onClose={() => setCreating(false)} title="Akun kasir baru">
@@ -95,7 +98,8 @@ export default function Cashiers() {
           maxLength={50} autoFocus placeholder="Contoh: Andi Pratama" />
         <OutletSelect inline items={active} value={outletId} onChange={setAssignment} error={outletError} retry={retry} disabled={busy} />
         <AppText variant="caption" color={colors.muted}>Sistem membuat username dan password awal. Kasir wajib menggantinya saat login pertama.</AppText>
-        <Button title="Buat Akun" disabled={!outletId} loading={busy} onPress={() => void create()} testID="btn-cashier-create" />
+        {tried && !outletId ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Pilih outlet untuk kasir ini.</AppText> : null}
+        <Button title="Buat Akun" loading={busy} onPress={() => void create()} testID="btn-cashier-create" />
       </BottomSheet>
 
       <PasswordReveal visible={!!created} onClose={() => setCreated(undefined)} title="Akun kasir dibuat"

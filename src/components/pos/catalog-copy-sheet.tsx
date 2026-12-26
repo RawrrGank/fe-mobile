@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 
 import { OutletSelect } from "@/components/outlets";
 import { AppText, BottomSheet, Button, Notice } from "@/components/ui";
+import { colors } from "@/theme";
 import { errorMessage } from "@/lib/errors";
 import type { Outlet } from "@/types";
 import { useCatalogWrites } from "@/hooks/use-mutations";
@@ -18,6 +19,7 @@ export function CatalogCopySheet({ target, outlets, onCopied, onClose }: Props) 
   const [sourceId, setSourceId] = useState<string | null>(null);
   const { copyCatalog } = useCatalogWrites();
   const [busy, setBusy] = useState(false);
+  const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const locked = useRef(false);
   const sources = outlets.filter((outlet) => outlet.id !== target.id);
@@ -49,7 +51,8 @@ export function CatalogCopySheet({ target, outlets, onCopied, onClose }: Props) 
         Produk tujuan yang pernah terjual akan dinonaktifkan dan riwayatnya tetap tersimpan. Produk tanpa riwayat akan dihapus. Foto produk dari outlet sumber tidak ikut disalin.
       </Notice>
       {error ? <Notice tone="err">{error}</Notice> : null}
-      <Button title="Ganti katalog tujuan" variant="danger" disabled={!source} loading={busy} onPress={() => void copy()} />
+      {tried && !source ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Pilih outlet sumber dulu.</AppText> : null}
+      <Button title="Ganti katalog tujuan" variant="danger" loading={busy} onPress={() => { setTried(true); void copy(); }} />
     </BottomSheet>
   );
 }

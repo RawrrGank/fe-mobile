@@ -15,6 +15,7 @@ import { cpmAttempt } from "@/services/cpm-attempt";
 import { payments } from "@/services/payments";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { useOutletStore } from "@/store/outlet-store";
+import { colors } from "@/theme";
 import { isCashier, useAuthStore } from "@/store/session-store";
 
 export default function ReceiveCpm() {
@@ -35,6 +36,7 @@ export default function ReceiveCpm() {
   const [qrContent, setQrContent] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const [tried, setTried] = useState(false);
   const locked = useRef(false);
   const writes = usePaymentWrites();
 
@@ -49,6 +51,16 @@ export default function ReceiveCpm() {
   const max = limits?.cpmMax;
   const valid = previous !== undefined && !!limits && max != null && !!outlet
     && (!previous || previous.outletId === outlet.id) && Number.isSafeInteger(value) && value >= limits.min && value <= max && !suspended;
+  // Only what the user can fix; loading and server problems have their own notices.
+  const problem = !tried || previous || !limits || max == null ? undefined
+    : !outlet ? "Pilih outlet dulu."
+    : !value ? "Isi nominal dulu."
+    : value < limits.min ? `Nominal minimal ${rupiah(limits.min)}.`
+    : value > max ? `Nominal maksimal ${rupiah(max)}.` : undefined;
+  const start = (action: () => void) => () => {
+    setTried(true);
+    if (valid) action();
+  };
   const confirm = async () => {
     if (locked.current || !valid || !qrContent) return;
     locked.current = true;
@@ -112,8 +124,9 @@ export default function ReceiveCpm() {
         </>
       ) : !scanning ? (
         <>
-          <Button title="Buka kamera" icon="qr" disabled={!valid} onPress={() => { setFailure(""); setScanning(true); }} />
-          {useMock ? <Button title="Pakai QR demo" variant="outline" disabled={!valid} onPress={() => setQrContent("DEMO-CPM-SUCCESS")} /> : null}
+          {problem ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">{problem}</AppText> : null}
+          <Button title="Buka kamera" icon="qr" disabled={!limits || max == null || suspended} onPress={start(() => { setFailure(""); setScanning(true); })} />
+          {useMock ? <Button title="Pakai QR demo" variant="outline" disabled={!limits || max == null || suspended} onPress={start(() => setQrContent("DEMO-CPM-SUCCESS"))} /> : null}
         </>
       ) : null}
     </Screen>

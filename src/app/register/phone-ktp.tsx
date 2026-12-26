@@ -18,6 +18,8 @@ export default function PhoneKtp() {
   const [name, setName] = useState(ktp?.name ?? "");
   const [errors, setErrors] = useState<{ nik?: string; name?: string }>({});
 
+  const [tried, setTried] = useState(false);
+
   async function takePhoto() {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
@@ -39,6 +41,8 @@ export default function PhoneKtp() {
   }
 
   const next = () => {
+    setTried(true);
+    if (!ktpPhoto) return;
     const r = ktpSchema.safeParse({ nik, name });
     if (!r.success) {
       const f = r.error.flatten().fieldErrors;
@@ -51,7 +55,7 @@ export default function PhoneKtp() {
   const done = !!ktpPhoto;
 
   return (
-    <Screen back step={1} footer={<Button title="Lanjut ke verifikasi wajah" disabled={!done} onPress={next} testID="btn-next" />}>
+    <Screen back step={1} footer={<Button title="Lanjut ke verifikasi wajah" onPress={next} testID="btn-next" />}>
       <ScreenTitle title="Foto KTP pemilik rekening" subtitle="Pastiin seluruh sisi KTP terlihat jelas, tidak buram, dan tanpa pantulan cahaya." />
 
       <Pressable
@@ -71,6 +75,8 @@ export default function PhoneKtp() {
           </AppText>
         </View>
       </Pressable>
+
+      {tried && !done ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Ambil foto KTP dulu.</AppText> : null}
 
       {done ? (
         <>

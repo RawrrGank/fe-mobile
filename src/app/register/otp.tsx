@@ -25,9 +25,12 @@ export default function OtpStep() {
   const left = useCountdown(resendAt);
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [tried, setTried] = useState(false);
 
   const submitOtp = async (resend: boolean) => {
-    if (submitting.current || (resend ? left > 0 : code.length !== 6)) return;
+    if (submitting.current || (resend && left > 0)) return;
+    setTried(!resend);
+    if (!resend && code.length !== 6) return;
     submitting.current = true;
     setBusy(true);
     try {
@@ -64,7 +67,7 @@ export default function OtpStep() {
   }
 
   return (
-    <Screen back step={4} footer={<Button title="Verifikasi" loading={busy} disabled={code.length !== 6} onPress={() => void submitOtp(false)} testID="btn-next" />}>
+    <Screen back step={4} footer={<Button title="Verifikasi" loading={busy} onPress={() => void submitOtp(false)} testID="btn-next" />}>
       <ScreenTitle
         title="Cek email kamu"
         subtitle={
@@ -77,6 +80,7 @@ export default function OtpStep() {
 
       {useMock ? <AppText variant="caption">Kode demo {mockRegistrationCode(email) ?? "–"}</AppText> : null}
       <OtpInput value={code} onChange={(value) => setCode(onlyDigits(value).slice(0, 6))} />
+      {tried && code.length !== 6 ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Masukkan 6 digit kode OTP.</AppText> : null}
 
       <View style={{ alignItems: "center", gap: 4 }}>
         <AppText variant="small" center>

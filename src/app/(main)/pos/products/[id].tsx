@@ -205,6 +205,6 @@ export default function ProductDetail() {
 }
 
 const styles = StyleSheet.create({
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   stockCard: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14 },
 });

@@ -118,7 +118,7 @@ export default function AccountStep() {
             .{" "}
             <AppText
               style={{ fontSize: 12.5, fontFamily: fonts.bold, textDecorationLine: "underline" }}
-              color={colors.orange}
+              color={colors.link}
               onPress={() => Alert.alert("Ketentuan jenis rekening", "Gunakan rekening BNI wondr simulasi yang didaftarkan admin, masih aktif, belum dipakai merchant lain, dan atas nama pemilik sesuai KTP.")}
             >
               Cek ketentuan jenis rekening

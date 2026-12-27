@@ -153,8 +153,8 @@ export function Stat({ label, value, hint }: { label: string; value: string; hin
 export function Stepper({ value, onDec, onInc, incDisabled, label }: { value: number; onDec: () => void; onInc: () => void; incDisabled?: boolean; label: string }) {
   return (
     <View style={styles.qty}>
-      <Pressable onPress={onDec} style={styles.qtyBtn} accessibilityRole="button" accessibilityLabel={`Kurangi ${label}`} hitSlop={4}>
-        <Icon name="minus" size={16} />
+      <Pressable onPress={onDec} style={styles.qtyBtn} accessibilityRole="button" accessibilityLabel={`Kurangi ${label}`}>
+        <View style={styles.qtyDot}><Icon name="minus" size={16} /></View>
       </Pressable>
       <AppText style={{ fontFamily: fonts.bold, minWidth: 22, textAlign: "center" }}>{value}</AppText>
       <Pressable
@@ -164,9 +164,8 @@ export function Stepper({ value, onDec, onInc, incDisabled, label }: { value: nu
         accessibilityRole="button"
         accessibilityLabel={`Tambah ${label}`}
         accessibilityState={{ disabled: !!incDisabled }}
-        hitSlop={4}
       >
-        <Icon name="plus" size={16} />
+        <View style={styles.qtyDot}><Icon name="plus" size={16} /></View>
       </Pressable>
     </View>
   );
@@ -175,15 +174,17 @@ export function Stepper({ value, onDec, onInc, incDisabled, label }: { value: nu
 const styles = StyleSheet.create({
   wrappedChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, flexShrink: 0 },
   chip: { minHeight: 40, maxWidth: "100%", paddingVertical: 6, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft, justifyContent: "center", backgroundColor: colors.white },
-  chipDrop: { flexDirection: "row", alignItems: "center", gap: 6, borderColor: colors.chipBorder },
+  chipDrop: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, borderColor: colors.chipBorder },
   chipOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
   av: { width: 38, height: 38, borderRadius: 11, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   kv: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
   card: { borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 6 },
   stat: { flexGrow: 1, flexBasis: "45%", borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.md, padding: 12, gap: 2 },
-  qty: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.pill, padding: 3 },
-  qtyBtn: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
+  qty: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.borderSoft, borderRadius: radius.pill },
+  // Area sentuh 48dp; lingkaran di dalamnya hanya tampilan.
+  qtyBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  qtyDot: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
 });
 
 /** Footer for paged lists: spinner, error with retry, and "load more". */

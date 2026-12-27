@@ -8,7 +8,7 @@ export const colors = {
   teal: "#3FD8D5",
   tealDark: "#3AA8A0",
   /** active category tab and its underline */
-  army: "#3AA8A0",
+  army: "#0F6E6A",
   /** background of the icon box on shortcut cards */
   iconBg: "#F0FCFC",
   tealDeep: "#0F6E6A",
@@ -17,7 +17,8 @@ export const colors = {
   lime: "#E0EE59",
   limeInk: "#2B3300",
   orange: "#FF8500",
-  link: "#FF8500",
+  /** Teks tautan. `orange` tidak cukup kontras untuk teks, pakai hanya untuk hiasan. */
+  link: "#B4500A",
   dark: "#1F2D2B",
 
   // poster QRIS siap cetak (selaras dengan PDF)
@@ -29,7 +30,9 @@ export const colors = {
   text: "#12302D",
   muted: "#4D6461",
   subtle: "#6B7C7A",
-  placeholder: "#94A2A0",
+  placeholder: "#5F706D",
+  /** batang pembanding di grafik, bukan untuk teks */
+  chartPrevious: "#94A2A0",
   border: "#CDD4D3",
   /** 3:1 against white: control outlines that must stay visible (WCAG 1.4.11). */
   borderStrong: "#7F9592",

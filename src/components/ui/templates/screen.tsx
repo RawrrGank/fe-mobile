@@ -140,7 +140,7 @@ export function ScreenTitle({ title, subtitle }: { title: string; subtitle?: Rea
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
   header: { height: 52, flexDirection: "row", alignItems: "center", paddingLeft: 6, paddingRight: 12 },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   bar: { height: 4, backgroundColor: colors.divider, marginHorizontal: 16, borderRadius: 2 },
   barFill: { height: "100%", backgroundColor: colors.teal, borderRadius: 2 },
   content: { padding: 16, gap: 14, flexGrow: 1 },

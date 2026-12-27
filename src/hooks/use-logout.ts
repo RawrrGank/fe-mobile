@@ -23,14 +23,17 @@ function confirmDiscardCart(count: number) {
   });
 }
 
-/** Ends the session on this device (and optionally on all devices, AUTH-10). */
+/**
+ * Ends the session on this device (and optionally on all devices, AUTH-10).
+ * `force` skips the cart question: the app lock covers the screen, so its dialog could not be answered.
+ */
 export function useLogout() {
   const busy = useRef(false);
-  return useCallback(async (all = false) => {
+  return useCallback(async (all = false, force = false) => {
     if (busy.current) return;
     busy.current = true;
     const items = cartTotals(useCart.getState().items).count;
-    if (items > 0 && !(await confirmDiscardCart(items))) {
+    if (!force && items > 0 && !(await confirmDiscardCart(items))) {
       busy.current = false;
       return;
     }

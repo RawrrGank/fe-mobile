@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store";
 
 import { queryClient } from "@/lib/query-client";
 import { useActiveQr } from "@/store/active-qr-store";
+import { useAppLock } from "@/store/app-lock-store";
 import { useCart } from "@/store/cart-store";
 import { useFormDraft } from "@/store/form-draft-store";
 import { useInAppBanner, showBanner } from "@/store/in-app-banner-store";
@@ -20,10 +21,10 @@ import { ApiError } from "@/services/http";
 jest.mock("@/services/auth", () => ({ auth: { refresh: jest.fn(), me: jest.fn() } }));
 
 /** Harus kembali ke awal saat logout. */
-const accountStores = [useCart, useOutletStore, useOnboarding, useActiveQr, usePaymentVoice, usePos, useMerchantStatus, useCategoryPick, useInAppBanner, useFormDraft];
+const accountStores = [useCart, useOutletStore, useOnboarding, useActiveQr, usePaymentVoice, usePos, useMerchantStatus, useCategoryPick, useInAppBanner, useFormDraft, useAppLock];
 /** Sengaja bertahan: penanda perangkat, idempotensi CPM; token dihapus lewat session-storage/clearSecureData. */
 const keptPersisted = ["device-store.ts", "ui-store.ts", "cpm-attempt-store.ts", "session-store.ts"];
-const accountPersisted = ["active-qr-store.ts", "cart-store.ts", "form-draft-store.ts", "onboarding-store.ts", "outlet-store.ts", "payment-voice-store.ts"];
+const accountPersisted = ["active-qr-store.ts", "app-lock-store.ts", "cart-store.ts", "form-draft-store.ts", "onboarding-store.ts", "outlet-store.ts", "payment-voice-store.ts"];
 
 const snapshot = () => accountStores.map((store) => JSON.parse(JSON.stringify(store.getState())));
 
@@ -43,6 +44,7 @@ function fillAccountData() {
   setPosActive(true);
   useMerchantStatus.setState({ status: "SUSPENDED", businessName: "X" });
   useCategoryPick.getState().pick({ code: "c", mcc: "m", name: "n" });
+  useAppLock.setState({ record: { owner: "a@b.c", salt: "s", hash: "h", failed: 0, biometric: true }, locked: false });
   showBanner({ title: "Pembayaran" });
   useFormDraft.getState().setOutlet({ name: "Kemang", qrisName: "", address: "", city: "", coordinates: "", accountId: "" });
 }

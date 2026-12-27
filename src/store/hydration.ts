@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { useActiveQr } from "./active-qr-store";
+import { useAppLock } from "./app-lock-store";
 import { useCart } from "./cart-store";
 import { useDevice } from "./device-store";
 import { useFormDraft } from "./form-draft-store";
@@ -10,7 +11,7 @@ import { usePaymentVoice } from "./payment-voice-store";
 import { useUiStore } from "./ui-store";
 
 /** Store yang harus selesai dibaca dari perangkat sebelum UI dibuka. */
-const stores = [useCart, useOutletStore, useOnboarding, useActiveQr, usePaymentVoice, useDevice, useFormDraft, useUiStore];
+const stores = [useCart, useOutletStore, useOnboarding, useActiveQr, usePaymentVoice, useDevice, useFormDraft, useUiStore, useAppLock];
 
 const allHydrated = () => stores.every((store) => store.persist.hasHydrated());
 

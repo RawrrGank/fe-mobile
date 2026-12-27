@@ -1,15 +1,19 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { CopyRow, MenuSection, ProfileHead, SuspendedRow } from "@/components/account";
 import { AppText, Button, FlatRow, Screen, Segmented } from "@/components/ui";
+import { VoiceSwitch } from "@/components/payment-voice";
 import { useLogout } from "@/hooks/use-logout";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useApiQuery } from "@/hooks/use-api-query";
+import { authenticateBiometric, biometricLabel } from "@/lib/biometrics";
+import { secureStoreAvailable } from "@/lib/secure-storage";
 import { account } from "@/services/account";
 import { auth } from "@/services/auth";
+import { useAppLock, verifyOwner } from "@/store/app-lock-store";
 import { usePos } from "@/store/pos-store";
 import { useAuthStore, withSession } from "@/store/session-store";
 import { colors, fonts } from "@/theme";
@@ -108,6 +112,7 @@ export default function Account() {
         <View>
           <MenuSection band={false}>
             <FlatRow title="Ubah password" chevron onPress={() => router.push("/change-password")} testID="menu-change-password" />
+            {secureStoreAvailable ? <AppLockRows /> : null}
             <FlatRow
               title="Keluar dari semua perangkat"
               subtitle="Pakai bila HP hilang atau dipinjam"
@@ -122,6 +127,33 @@ export default function Account() {
         </View>
       )}
     </Screen>
+  );
+}
+
+/** Kunci aplikasi: ganti PIN dan sakelar biometrik. Keduanya meminta verifikasi pemilik lebih dulu. */
+function AppLockRows() {
+  const enabled = useAppLock((s) => !!s.record?.biometric);
+  const [label, setLabel] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void biometricLabel().then((value) => { if (alive) setLabel(value); });
+    return () => { alive = false; };
+  }, []);
+
+  const changePin = async () => {
+    if (await verifyOwner("Ubah PIN aplikasi.")) useAppLock.setState({ changing: true });
+  };
+  const toggle = async (next: boolean) => {
+    if (!(await verifyOwner(`${next ? "Aktifkan" : "Matikan"} ${label}.`))) return;
+    if (next && !(await authenticateBiometric("Aktifkan untuk wondr merchant"))) return;
+    useAppLock.getState().setBiometric(next);
+  };
+
+  return (
+    <>
+      <FlatRow title="Ubah PIN aplikasi" subtitle="Untuk membuka aplikasi, refund, dan ganti rekening" chevron onPress={() => void changePin()} testID="menu-change-pin" />
+      {label ? <VoiceSwitch title={`Pakai ${label}`} subtitle="Pengganti PIN di HP ini" value={enabled} onChange={(next) => void toggle(next)} testID="switch-biometric" /> : null}
+    </>
   );
 }
 

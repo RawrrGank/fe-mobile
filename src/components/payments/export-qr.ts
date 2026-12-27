@@ -2,11 +2,23 @@ import { Directory, File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 import { Platform } from "react-native";
 
-import { qrSvg, type QrGraphic } from "./qr-code";
+import type Svg from "react-native-svg";
 
-export async function exportQr(graphic: QrGraphic, download: boolean) {
-  const filename = "qris-statis.svg";
-  const mimeType = "image/svg+xml";
+import { POSTER_PNG_WIDTH, type QrPoster } from "./qr-poster";
+
+/** PNG base64 dari kartu QRIS yang dirender di luar layar. */
+function capturePng({ width, height }: QrPoster, svg: Svg) {
+  return new Promise<string>((resolve, reject) => {
+    svg.toDataURL((data) => {
+      if (data) resolve(data);
+      else reject(new Error("Gambar QRIS gagal dibuat. Silakan coba lagi."));
+    }, { width: POSTER_PNG_WIDTH, height: Math.round(POSTER_PNG_WIDTH * height / width) });
+  });
+}
+
+export async function exportQr(poster: QrPoster, svg: Svg, download: boolean) {
+  const filename = "qris-statis.png";
+  const mimeType = "image/png";
   if (download && Platform.OS === "android") {
     let folder: Directory;
     try {
@@ -15,14 +27,14 @@ export async function exportQr(graphic: QrGraphic, download: boolean) {
       if ((error as { code?: string }).code === "ERR_PICKER_CANCELLED") return;
       throw error;
     }
-    await folder.createFile(filename, mimeType).write(qrSvg(graphic));
+    await folder.createFile(filename, mimeType).write(await capturePng(poster, svg), { encoding: "base64" });
     return;
   }
 
   const file = new File(Paths.cache, filename);
   file.create({ overwrite: true });
-  await file.write(qrSvg(graphic));
-  await shareAsync(file.uri, { mimeType, UTI: "public.svg-image", dialogTitle: download ? "Simpan QRIS" : "Bagikan QRIS" });
+  await file.write(await capturePng(poster, svg), { encoding: "base64" });
+  await shareAsync(file.uri, { mimeType, UTI: "public.png", dialogTitle: download ? "Simpan QRIS" : "Bagikan QRIS" });
 }
 
 export async function exportQrPdf(bytes: Uint8Array) {

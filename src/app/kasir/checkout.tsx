@@ -145,9 +145,9 @@ export default function Checkout() {
     try {
       if (!(await revalidate())) return;
       confirmDialog("Tagih lewat Pindai QR?",
-        `${rupiah(total)} dicatat sebagai pembayaran QRIS biasa, bukan pesanan. Stok tidak berkurang, keranjang tidak dikosongkan, dan tidak masuk Riwayat Kasir.`, [
+        `${rupiah(total)} dicatat sebagai pembayaran QRIS biasa, bukan pesanan. Stok tidak berkurang, dan tidak masuk Riwayat Kasir. Keranjang dikosongkan setelah pembayaran berhasil.`, [
           { text: "Batal", style: "cancel" },
-          { text: "Lanjut pindai", onPress: () => router.push({ pathname: "/qris-cpm", params: { outletId: outlet.id, amount: String(total) } }) },
+          { text: "Lanjut pindai", onPress: () => router.push({ pathname: "/qris-cpm", params: { outletId: outlet.id, amount: String(total), fromCart: "1" } }) },
         ]);
     } catch (error) {
       Alert.alert("Pindai QR belum bisa dibuka", errorMessage(error));

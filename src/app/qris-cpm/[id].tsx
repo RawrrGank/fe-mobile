@@ -10,10 +10,12 @@ import { useApiQuery } from "@/hooks/use-api-query";
 import { cpmAttempt } from "@/services/cpm-attempt";
 import { ApiError, useMock } from "@/services/http";
 import { payments } from "@/services/payments";
+import { discountAmount } from "@/services/orders";
+import { cartTotals, useCart } from "@/store/cart-store";
 import { isCashier, useAuthStore } from "@/store/session-store";
 
 export default function CpmStatus() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, fromCart } = useLocalSearchParams<{ id: string; fromCart?: string }>();
   const user = useAuthStore((state) => state.user);
   const focused = useIsFocused();
   const cashier = isCashier(user);
@@ -29,6 +31,16 @@ export default function CpmStatus() {
   const item = result.data;
   const queryClient = useQueryClient();
   const finished = item?.qrMode === "CPM" && item.status !== "PENDING";
+  const paidFromCart = fromCart === "1" && finished && item.status === "SUCCESS";
+  const paidAmount = item?.amount;
+  // Pindai QR dari checkout tidak membuat order, jadi keranjang dikosongkan di sini.
+  // Nominal dicocokkan agar keranjang yang sudah diubah selama menunggu tidak ikut terhapus.
+  useEffect(() => {
+    if (!paidFromCart) return;
+    const { items, discount, clear } = useCart.getState();
+    const { gross } = cartTotals(items);
+    if (gross - discountAmount(gross, discount) === paidAmount) clear();
+  }, [paidFromCart, paidAmount]);
   // Status akhir: percobaan dibersihkan, lalu Pemilik pindah ke Detail Transaksi. Kasir tidak punya akses ke sana.
   useEffect(() => {
     if (!finished || !userId) return;
@@ -46,7 +58,9 @@ export default function CpmStatus() {
   if (cashier && user.mustChangePassword) return <Redirect href="/change-password" />;
 
   const back = () => {
-    if (router.canGoBack()) router.back();
+    // Keranjang sudah kosong: langsung ke katalog, bukan ke checkout.
+    if (paidFromCart) router.dismissTo({ pathname: "/kasir", params: { view: "catalog" } });
+    else if (router.canGoBack()) router.back();
     else router.replace(cashier ? "/kasir" : "/transactions");
   };
   return (
@@ -68,7 +82,7 @@ export default function CpmStatus() {
           <Button title="Cek status lagi" loading={result.isFetching} onPress={() => void result.refetch()} />
           {result.error instanceof ApiError && result.error.status === 404 ? (
             <Button title="Lanjutkan percobaan yang sama" variant="outline"
-              onPress={() => router.replace({ pathname: "/qris-cpm", params: { resume: id } })} />
+              onPress={() => router.replace({ pathname: "/qris-cpm", params: { resume: id, fromCart } })} />
           ) : null}
         </>
       ) : (

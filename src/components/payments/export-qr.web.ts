@@ -1,10 +1,8 @@
 import type Svg from "react-native-svg";
 
-import { colors } from "@/theme";
-
 import { POSTER_PNG_WIDTH, type QrPoster } from "./qr-poster";
 
-async function renderPng({ width, height, header, divider, qr, graphic, lines }: QrPoster) {
+async function renderPng({ width, height, shapes, qr, graphic, lines }: QrPoster) {
   // Canvas tidak menunggu font sendiri.
   await Promise.all(lines.map((item) => document.fonts.load(`${item.size}px ${item.font}`)));
   const scale = POSTER_PNG_WIDTH / width;
@@ -13,18 +11,30 @@ async function renderPng({ width, height, header, divider, qr, graphic, lines }:
   canvas.height = Math.round(height * scale);
   const context = canvas.getContext("2d")!;
   context.scale(scale, scale);
-  const rect = (y: number, rectHeight: number, color: string) => {
-    context.fillStyle = color;
-    context.fillRect(0, y, width, rectHeight);
-  };
-  rect(0, height, colors.white);
-  rect(0, header, colors.teal);
-  rect(divider, 1, colors.borderSoft);
-  context.textAlign = "center";
+  for (const shape of shapes) {
+    context.save();
+    if (shape.transform) {
+      context.translate(shape.transform.x, shape.transform.y);
+      context.scale(shape.transform.scale, shape.transform.scale);
+    }
+    const path = new Path2D(shape.d);
+    if (shape.fill) {
+      context.fillStyle = shape.fill;
+      context.fill(path);
+    }
+    if (shape.stroke) {
+      context.strokeStyle = shape.stroke;
+      context.lineWidth = shape.strokeWidth ?? 1;
+      context.setLineDash(shape.dash ?? []);
+      context.stroke(path);
+    }
+    context.restore();
+  }
   for (const item of lines) {
+    context.textAlign = item.anchor === "middle" ? "center" : item.anchor;
     context.font = `${item.size}px ${item.font}`;
     context.fillStyle = item.color;
-    context.fillText(item.text, width / 2, item.y);
+    context.fillText(item.text, item.x, item.y);
   }
   context.translate(qr.x, qr.y);
   context.scale(qr.scale, qr.scale);

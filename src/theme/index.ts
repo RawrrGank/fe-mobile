@@ -20,6 +20,10 @@ export const colors = {
   link: "#FF8500",
   dark: "#1F2D2B",
 
+  // poster QRIS siap cetak (selaras dengan PDF)
+  posterShade: "#17766F",
+  posterDash: "#7FB5B1",
+
   // neutrals
   white: "#FFFFFF",
   text: "#12302D",

@@ -75,6 +75,8 @@ export function receiptHtml(order: Order, merchantName?: string) {
     row("Metode", methodLabel[order.method]),
     order.method === "CASH" && order.cashReceived != null ? row("Tunai", rupiah(order.cashReceived)) : "",
     order.method === "CASH" && order.change != null ? row("Kembalian", rupiah(order.change), true) : "",
+    order.status === "REFUNDED" && order.refundedAt ? row("Direfund", wib(order.refundedAt)) : "",
+    order.status === "REFUNDED" && order.refundReason ? row("Alasan refund", order.refundReason) : "",
     order.note ? row("Catatan", order.note) : "",
   ].join("");
   return `<html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"/><style>

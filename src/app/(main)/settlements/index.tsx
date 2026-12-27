@@ -8,7 +8,7 @@ import { OutletChip, SectionBand } from "@/components/pos/sales/controls";
 import { DEFAULT_SCHEDULE, dot, SettlementTimeline } from "@/components/settlements";
 import { BalanceToggle, AppText, Button, EmptyState, Notice, Screen, Segmented } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { timeWib, wibDay } from "@/lib/format";
+import { nextRunLabel, timeWib, wibDay } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { settlements, settlementsForDay } from "@/services/settlements";
 import { useOutletStore } from "@/store/outlet-store";
@@ -20,9 +20,9 @@ const DAY_MS = 86_400_000;
 /** Settlement — Part 3 Arah C: ringkasan cair/berikutnya, gagal di atas, lalu linimasa 5 jadwal per hari. */
 export default function SettlementList() {
   const money = useMoney();
-  const { scope } = useLocalSearchParams<{ scope?: string }>();
+  const { scope, day: initialDay } = useLocalSearchParams<{ scope?: string; day?: string }>();
   const outletId = useOutletStore((state) => state.selectedOutletId);
-  const [day, setDay] = useState<Day>("today");
+  const [day, setDay] = useState<Day>(initialDay === "yesterday" ? "yesterday" : "today");
   const focused = useIsFocused();
 
   useFocusEffect(useCallback(() => {
@@ -39,11 +39,11 @@ export default function SettlementList() {
       settlementsForDay(outletId, date, now),
       day === "today" ? settlements.upcoming(outletId, now) : undefined,
     ]);
-    return { items, upcoming };
+    return { items, upcoming, now };
   }, [day, outletId]);
   const { value, error, retry, refresh } = useApiQuery(["settlements", "day", outletId, day], load, { enabled: focused && scope !== "all" });
   const pull = usePullRefresh(refresh);
-  const { items, upcoming } = value ?? {};
+  const { items, upcoming, now = new Date() } = value ?? {};
   const dayItems = items ?? [];
   const paid = dayItems.filter((item) => item.status === "SUCCESS");
   const failed = dayItems.filter((item) => item.status === "FAILED");
@@ -64,13 +64,13 @@ export default function SettlementList() {
             <View style={styles.summary}>
               <View style={{ flex: 1 }}>
                 <AppText variant="small" color={colors.muted}>{isToday ? "Sudah cair hari ini" : "Cair kemarin"}</AppText>
-                <AppText style={styles.big}>{money(paid.reduce((sum, item) => sum + item.netAmount, 0))}</AppText>
+                <AppText style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{money(paid.reduce((sum, item) => sum + item.netAmount, 0))}</AppText>
                 <AppText variant="caption" color={colors.muted}>{`${paid.length} settlement berhasil`}</AppText>
               </View>
               {isToday && upcoming ? (
                 <View style={[styles.next, { flex: 1 }]}>
-                  <AppText variant="small" color={colors.muted}>{`Berikutnya ${dot(timeWib(upcoming.nextSettlementAt))} WIB`}</AppText>
-                  <AppText style={styles.big}>{money(upcoming.pendingNet)}</AppText>
+                  <AppText variant="small" color={colors.muted}>{`Berikutnya ${nextRunLabel(upcoming.nextSettlementAt, now)}`}</AppText>
+                  <AppText style={styles.big} numberOfLines={1} adjustsFontSizeToFit>{money(upcoming.pendingNet)}</AppText>
                   <AppText variant="caption" color={colors.muted}>{`${upcoming.pendingCount} transaksi menunggu`}</AppText>
                 </View>
               ) : null}
@@ -85,7 +85,7 @@ export default function SettlementList() {
                     {`Gagal cair · ${item.outlet?.name ?? "Outlet"} ${dot(timeWib(item.periodEnd))}`}
                   </AppText>
                   <AppText variant="caption" color={colors.danger}>
-                    {`${money(item.netAmount)} · ${isToday ? "ikut jadwal berikutnya setelah rekening diperbaiki" : "cek rekening outlet"}`}
+                    {`${money(item.netAmount)} · ikut jadwal berikutnya setelah rekening diperbaiki`}
                   </AppText>
                 </View>
                 <AppText variant="small" style={{ fontFamily: fonts.bold }} color={colors.link}>Lihat</AppText>
@@ -97,7 +97,7 @@ export default function SettlementList() {
             <AppText variant="caption" color={colors.muted} style={{ marginBottom: 12 }}>
               Pembayaran berhasil dicairkan 5× sehari ke rekening outlet.
             </AppText>
-            <SettlementTimeline items={dayItems} schedule={schedule} upcoming={upcoming} isToday={isToday} allOutlets={!outletId} />
+            <SettlementTimeline items={dayItems} schedule={schedule} upcoming={upcoming} isToday={isToday} now={now} allOutlets={!outletId} />
             {!dayItems.length && !isToday ? (
               <AppText variant="small" color={colors.muted}>Belum ada pencairan kemarin.</AppText>
             ) : null}

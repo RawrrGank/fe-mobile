@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useMoney } from "@/hooks/use-money";
 import type { Payment, PaymentSource, PaymentStatus } from "@/types";
 import { AppText, Icon } from "@/components/ui";
-import { timeWib } from "@/lib/format";
+import { dateShort, timeWib, wibDay } from "@/lib/format";
 import { colors } from "@/theme";
 
 const SOURCE_LABEL: Record<PaymentSource, string> = {
@@ -25,7 +25,10 @@ export function PaymentRow({ payment, fallbackTitle }: { payment: Payment; fallb
   const st = STATUS[payment.status];
   // prototype trxRowM: issuer when paid, otherwise the source label
   const title = ok && payment.payer ? payment.payer.issuer : (fallbackTitle ?? SOURCE_LABEL[payment.source]);
-  const sub = [timeWib(payment.paidAt ?? payment.createdAt), payment.outlet?.name ?? "—", SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
+  const at = payment.paidAt ?? payment.createdAt;
+  // Tanpa tanggal, transaksi kemarin terbaca seperti transaksi hari ini.
+  const day = wibDay(new Date(at)) === wibDay(new Date()) ? null : dateShort(at);
+  const sub = [day, timeWib(at), payment.outlet?.name ?? "—", SOURCE_LABEL[payment.source], ok && payment.payer ? payment.payer.name : null].filter(Boolean).join(" · ");
 
   return (
     <View style={styles.row} accessible accessibilityLabel={`${title}, ${money(payment.amount)}, ${st.text}`}>

@@ -128,7 +128,8 @@ const styles = StyleSheet.create({
   node: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, marginTop: 4 },
   line: { flex: 1, width: 2, backgroundColor: colors.divider, marginVertical: 2 },
   body: { flex: 1, paddingBottom: 18 },
-  head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8 },
+  // Membungkus ke baris berikutnya agar nominal tidak terpotong pada huruf besar.
+  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 8 },
   time: { fontFamily: fonts.extrabold, fontSize: 15 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.divider },
   rowTitle: { fontFamily: fonts.bold, fontSize: 14 },

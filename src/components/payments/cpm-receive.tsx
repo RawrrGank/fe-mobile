@@ -1,12 +1,13 @@
 import { randomUUID } from "expo-crypto";
 import { Redirect, router, useIsFocused } from "expo-router";
-import { useRef, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { useLayoutEffect, useRef, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { usePaymentWrites } from "@/hooks/use-mutations";
 import { OutletSelect } from "@/components/outlets";
 import { AmountDisplay, typeAmount } from "@/components/payments/amount-entry";
 import { iPadQrColumn } from "@/components/payments/ipad-qr-layout";
+import type { QrisTabPanel } from "@/components/payments/qris-tab";
 import { CpmScan } from "@/components/payments/cpm-scan";
 import { CpmConfirm, CpmSummary } from "@/components/payments/cpm-confirm";
 import { AppText, Button, FlatRow, Keypad, Notice, Screen } from "@/components/ui";
@@ -22,13 +23,15 @@ import { useOutletStore } from "@/store/outlet-store";
 import { colors } from "@/theme";
 import { isCashier, useAuthStore } from "@/store/session-store";
 
-export function CpmReceive({ initialOutletId, resume, initialAmount, tabs, onOutletChange }: {
+export function CpmReceive({ initialOutletId, resume, initialAmount, tab }: {
   initialOutletId?: string;
   resume?: string;
   initialAmount?: string;
   /** Diisi saat tampil sebagai tab di layar QRIS. */
-  tabs?: ReactNode;
-  onOutletChange?: (id: string) => void;
+  tab?: QrisTabPanel & {
+    setBack: (handler: (() => void) | null) => void;
+    onScanningChange: (scanning: boolean) => void;
+  };
 }) {
   const user = useAuthStore((state) => state.user);
   const cashier = isCashier(user);
@@ -40,7 +43,7 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tabs, onOut
   const { value: limits, error: limitsError, retry: retryLimits } = useApiQuery(["payments", "limits"], payments.limits, { staleTime: 60_000 });
   const { value: previous, error: attemptError, retry: reloadAttempt } = useApiQuery(["cpm-attempt", userId],
     () => !useMock && userId ? cpmAttempt.read(userId) : Promise.resolve(null));
-  const [outletId, setOutletId] = useState<string | null>(initialOutletId ?? selectedOutlet);
+  const [ownOutletId, setOutletId] = useState<string | null>(initialOutletId ?? selectedOutlet);
   const [amount, setAmount] = useState(() => onlyDigits(initialAmount ?? "").slice(0, 9));
   const [scanning, setScanning] = useState(false);
   const [qrContent, setQrContent] = useState("");
@@ -50,12 +53,24 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tabs, onOut
   const locked = useRef(false);
   const writes = usePaymentWrites();
 
+  // Layar QRIS menyembunyikan tab selama memindai, dan Back menutup kamera lebih dulu.
+  const tabActive = tab?.active;
+  const setBack = tab?.setBack;
+  const onScanningChange = tab?.onScanningChange;
+  const covered = scanning || !!qrContent;
+  useLayoutEffect(() => {
+    if (!tabActive || !setBack || !onScanningChange) return;
+    onScanningChange(covered);
+    setBack(busy ? () => undefined : scanning ? () => { setScanning(false); setQrContent(""); } : null);
+    return () => setBack(null);
+  }, [tabActive, setBack, onScanningChange, covered, scanning, busy]);
+
   if (!user) return <Redirect href="/login" />;
   if (user.merchantAccess === false) return <Redirect href="/onboarding/status" />;
   if (cashier && user.mustChangePassword) return <Redirect href="/change-password" />;
 
   if (previous && previous.id !== resume) return <Redirect href={{ pathname: "/qris-cpm/[id]", params: { id: previous.id } }} />;
-  const selected = previous?.outletId ?? outletId;
+  const selected = previous?.outletId ?? (tab ? tab.outletId : ownOutletId);
   const outlet = cashier ? user.outlet : outlets?.find((item) => item.id === selected) ?? (!previous && outlets?.length === 1 ? outlets[0] : undefined);
   const value = previous?.amount ?? Number(amount);
   const max = limits?.cpmMax;
@@ -119,50 +134,67 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tabs, onOut
     </>
   );
 
+  const body = (
+    <>
+    {compact ? (
+      <CpmSummary outletName={outlet?.name} amount={value} onEdit={closeScanner} disabled={busy} />
+    ) : (
+      <>
+        {cashier ? <FlatRow icon="store" title={outlet ? `Outlet ${outlet.name}` : "Outlet kasir belum tersedia"} /> : (
+          <OutletSelect items={outlets} value={outlet?.id ?? null} onChange={(id) => { setOutletId(id); if (id) tab?.onOutletChange(id); }}
+            error={outletError} retry={retry} disabled={busy || !!previous} />
+        )}
+        <View style={styles.middle}>
+          <AmountDisplay value={value} disabled={busy} testID="cpm-amount" onClear={previous ? undefined : () => setAmount("")} />
+        </View>
+        {/* Setinggi baris "Tambah catatan" di tab Nominal, supaya nominal tidak loncat antar tab. */}
+        <View style={styles.hint}>{amountHint}</View>
+      </>
+    )}
+    {attemptError || limitsError ? <Button title="Coba muat ulang" variant="outline" onPress={() => { reloadAttempt(); retryLimits(); }} /> : null}
+    {limits && max == null ? <Notice tone="warn">Pindai QR pelanggan belum tersedia di server ini.</Notice> : null}
+    {previous && !valid && limits ? <Notice tone="warn">Pembayaran ini harus dipulihkan dari outlet asal dengan batas nominal yang berlaku.</Notice> : null}
+    {suspended ? <Notice tone="warn">Merchant sedang dinonaktifkan sementara.</Notice> : null}
+    {failure ? <Notice tone="warn">{failure}</Notice> : null}
+    {scanning && focused ? (
+      <CpmScan detected={!!qrContent} onScan={setQrContent} />
+    ) : null}
+    {qrContent ? (
+      <CpmConfirm busy={busy} disabled={!valid}
+        onConfirm={() => void confirm()} onRescan={() => { setQrContent(""); setScanning(true); }} />
+    ) : null}
+    {compact ? null : (
+      <View style={styles.keypad}>
+        <Keypad disabled={busy || !!previous} onKey={(key) => setAmount((current) => typeAmount(current, key))} />
+      </View>
+    )}
+    </>
+  );
+
+  if (tab) return (
+    <>
+      {compact
+        ? <ScrollView style={styles.panel} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>{body}</ScrollView>
+        : <View style={[styles.panel, styles.content]}>{body}</View>}
+      {footer ? <View style={styles.footer}>{footer}</View> : null}
+    </>
+  );
+
   return (
-    <Screen scroll={compact} footer={footer} contentStyle={iPadQrColumn} title={tabs !== undefined ? "QRIS" : "Pindai QR pelanggan"} back={busy ? undefined : () => {
+    <Screen scroll={compact} footer={footer} contentStyle={iPadQrColumn} title="Pindai QR pelanggan" back={busy ? undefined : () => {
       if (scanning) closeScanner();
       else if (router.canGoBack()) router.back();
       else router.replace(cashier ? "/kasir" : "/home");
     }}>
-      {compact ? null : tabs}
-      {compact ? (
-        <CpmSummary outletName={outlet?.name} amount={value} onEdit={closeScanner} disabled={busy} />
-      ) : (
-        <>
-          {cashier ? <FlatRow icon="store" title={outlet ? `Outlet ${outlet.name}` : "Outlet kasir belum tersedia"} /> : (
-            <OutletSelect items={outlets} value={outlet?.id ?? null} onChange={(id) => { setOutletId(id); if (id) onOutletChange?.(id); }}
-              error={outletError} retry={retry} disabled={busy || !!previous} />
-          )}
-          <View style={styles.middle}>
-            <AmountDisplay value={value} disabled={busy} testID="cpm-amount" onClear={previous ? undefined : () => setAmount("")} />
-          </View>
-          {/* Setinggi baris "Tambah catatan" di tab Nominal, supaya nominal tidak loncat antar tab. */}
-          <View style={styles.hint}>{amountHint}</View>
-        </>
-      )}
-      {attemptError || limitsError ? <Button title="Coba muat ulang" variant="outline" onPress={() => { reloadAttempt(); retryLimits(); }} /> : null}
-      {limits && max == null ? <Notice tone="warn">Pindai QR pelanggan belum tersedia di server ini.</Notice> : null}
-      {previous && !valid && limits ? <Notice tone="warn">Pembayaran ini harus dipulihkan dari outlet asal dengan batas nominal yang berlaku.</Notice> : null}
-      {suspended ? <Notice tone="warn">Merchant sedang dinonaktifkan sementara.</Notice> : null}
-      {failure ? <Notice tone="warn">{failure}</Notice> : null}
-      {scanning && focused ? (
-        <CpmScan detected={!!qrContent} onScan={setQrContent} />
-      ) : null}
-      {qrContent ? (
-        <CpmConfirm busy={busy} disabled={!valid}
-          onConfirm={() => void confirm()} onRescan={() => { setQrContent(""); setScanning(true); }} />
-      ) : null}
-      {compact ? null : (
-        <View style={styles.keypad}>
-          <Keypad disabled={busy || !!previous} onKey={(key) => setAmount((current) => typeAmount(current, key))} />
-        </View>
-      )}
+      {body}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  panel: { flex: 1 },
+  content: { gap: 14 },
+  footer: { gap: 8 },
   middle: { flex: 1, justifyContent: "center" },
   hint: { minHeight: 52, alignItems: "center", justifyContent: "center" },
   keypad: { marginHorizontal: -16 },

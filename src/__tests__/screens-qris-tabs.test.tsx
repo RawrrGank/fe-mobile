@@ -20,7 +20,7 @@ jest.mock("@/components/payments/static-qr", () => {
 });
 jest.mock("@/components/payments/cpm-receive", () => {
   const { Text } = require("react-native");
-  return { CpmReceive: ({ tabs }: { tabs: React.ReactNode }) => <>{tabs}<Text>panel pindai</Text></> };
+  return { CpmReceive: () => <Text>panel pindai</Text> };
 });
 jest.mock("@/components/outlets", () => ({ OutletSelect: () => null }));
 
@@ -33,6 +33,18 @@ beforeEach(() => {
 });
 
 describe("QRIS: tab", () => {
+  it("tab yang sudah dibuka tidak dipasang ulang", async () => {
+    const { wrapper } = createQueryWrapper();
+    await render(<SafeAreaProvider initialMetrics={metrics}><Qris /><Text /></SafeAreaProvider>, { wrapper });
+    const header = screen.getByText("QRIS");
+    await fireEvent.press(screen.getByText("Nominal"));
+    await fireEvent.press(screen.getByText("1"));
+    await fireEvent.press(screen.getByText("Statis"));
+    await fireEvent.press(screen.getByText("Nominal"));
+    expect(screen.getByTestId("qris-amount").props.children).toMatch(/1/);
+    expect(screen.getByText("QRIS")).toBe(header);
+  });
+
   it("mengganti isi di layar yang sama tanpa navigasi", async () => {
     const { wrapper } = createQueryWrapper();
     await render(<SafeAreaProvider initialMetrics={metrics}><Qris /><Text /></SafeAreaProvider>, { wrapper });

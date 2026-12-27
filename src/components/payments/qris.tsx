@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 
 import { usePaymentWrites } from "@/hooks/use-mutations";
-import { AppText, BottomSheet, Button, FlatRow, Keypad, Screen, Segmented, SheetOption, TextField } from "@/components/ui";
+import { AppText, Button, FlatRow, Keypad, Screen, Segmented, TextField } from "@/components/ui";
 import { AmountDisplay, typeAmount } from "@/components/payments/amount-entry";
 import { CpmReceive } from "@/components/payments/cpm-receive";
 import { DynamicPayment } from "@/components/payments/dynamic-payment";
@@ -22,6 +22,7 @@ import { useActiveQr } from "@/store/active-qr-store";
 import { colors } from "@/theme";
 
 import { iPadQrColumn } from "./ipad-qr-layout";
+import type { QrisTabPanel } from "./qris-tab";
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
 
@@ -38,67 +39,91 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   const { value: outlets, error: outletError, retry } = useOutlets(undefined, !cashier);
   const active = outlets?.filter((outlet) => outlet.status === "ACTIVE");
   const staticId = cashier ? user?.outlet?.id : outlets?.find((outlet) => outlet.id === selected)?.id ?? outlets?.find((outlet) => outlet.isPrimary)?.id;
-  const activeId = active?.find((outlet) => outlet.id === selected)?.id ?? (active?.length === 1 ? active[0].id : null);
   // T-8: satu aturan Back. Header dan Back sistem sama-sama kembali ke layar asal.
   const leave = () => {
     if (router.canGoBack()) router.back();
     else router.replace(kasir ? "/kasir" : "/home");
   };
 
-  const [tab, setTab] = useState<QrisTab>(startDynamic ? "amount" : "static");
-  const [position] = useState(() => new Animated.Value(startDynamic ? 1 : 0));
-  const [width, setWidth] = useState(0);
+  const initialTab: QrisTab = startDynamic ? "amount" : "static";
+  const [tab, setTab] = useState<QrisTab>(initialTab);
+  // Tab yang sudah dibuka tetap terpasang, supaya pindah tab tidak memuat dan menggambar ulang.
+  const [opened, setOpened] = useState<QrisTab[]>([initialTab]);
+  const [scanning, setScanning] = useState(false);
+  const [created, setCreated] = useState<DynamicQr & { note: string }>();
+  const [prefill, setPrefill] = useState(initialAmount);
+  const backOverride = useRef<(() => void) | null>(null);
+  const setBack = useCallback((handler: (() => void) | null) => { backOverride.current = handler; }, []);
   const current = kasir || suspended || (tab === "cpm" && !posOn) ? "static" : tab;
-  // Tab hanya mengganti isi layar ini, tanpa membuka layar baru.
-  const tabs = !kasir && !suspended && active?.length ? (
-    <Segmented<QrisTab> value={current} label="Cara menerima pembayaran" onChange={setTab} slide={{ position, width, setWidth }}
-      options={[{ value: "static", label: "Statis" }, { value: "amount", label: "Nominal" }, ...(posOn ? [{ value: "cpm" as const, label: "Pindai QR" }] : [])]} />
-  ) : null;
+  const changeTab = (next: QrisTab) => {
+    setTab(next);
+    setOpened((list) => list.includes(next) ? list : [...list, next]);
+  };
+  const panel = (name: QrisTab): QrisTabPanel => ({ active: current === name, outletId: selected, onOutletChange: select });
 
-  if (current === "amount") {
-    return <ManualQris tabs={tabs} onBack={leave} initialOutletId={selected} initialAmount={initialAmount} onOutletChange={select} />;
-  }
-  if (current === "cpm") {
-    return <CpmReceive tabs={tabs} initialOutletId={activeId ?? undefined} onOutletChange={select} />;
+  if (created) {
+    return <DynamicPayment key={created.paymentId} qr={created} onBack={leave}
+      onNew={(sameAmount) => {
+        if (sameAmount) useActiveQr.getState().setDraft({ amount: String(created.amount), note: created.note });
+        setCreated(undefined);
+      }} />;
   }
 
   return (
-    <Screen title="QRIS" back={leave}
-      contentStyle={iPadQrColumn}>
-      {tabs}
-      {useMock && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
-      {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} /> : null}
-      <AppText variant="h2">QRIS Statis</AppText>
-      <StaticQrPanel key={staticId} outletId={staticId} cashier={cashier} />
+    <Screen title="QRIS" scroll={false} contentStyle={iPadQrColumn} back={() => (backOverride.current ?? leave)()}>
+      {!kasir && !suspended && active?.length && !scanning ? (
+        <Segmented<QrisTab> value={current} label="Cara menerima pembayaran" onChange={changeTab}
+          options={[{ value: "static", label: "Statis" }, { value: "amount", label: "Nominal" }, ...(posOn ? [{ value: "cpm" as const, label: "Pindai QR" }] : [])]} />
+      ) : null}
+      {useMock && !scanning && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
+      {opened.includes("static") || current === "static" ? (
+        <View style={[styles.panel, current !== "static" && styles.hidden]}>
+          <ScrollView style={styles.panel} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+            {!cashier ? <OutletSelect items={outlets} value={staticId ?? null} onChange={select} error={outletError} retry={retry} /> : null}
+            <AppText variant="h2">QRIS Statis</AppText>
+            <StaticQrPanel key={staticId} outletId={staticId} cashier={cashier} />
+          </ScrollView>
+        </View>
+      ) : null}
+      {opened.includes("amount") ? (
+        <View style={[styles.panel, current !== "amount" && styles.hidden]}>
+          <ManualQris tab={{ ...panel("amount"), setBack, leave, onCreated: (qr) => { setPrefill(undefined); setCreated(qr); } }} initialAmount={prefill} />
+        </View>
+      ) : null}
+      {opened.includes("cpm") ? (
+        <View style={[styles.panel, current !== "cpm" && styles.hidden]}>
+          <CpmReceive tab={{ ...panel("cpm"), setBack, onScanningChange: setScanning }} />
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
-export function ManualQris({ embedded = false, visible = true, canCreate = true, onBack, initialOutletId, lockedOutletId, initialAmount, tabs, onOutletChange }: {
+export function ManualQris({ embedded = false, visible = true, canCreate = true, lockedOutletId, initialAmount, tab }: {
   embedded?: boolean;
   canCreate?: boolean;
   visible?: boolean;
-  onBack?: () => void;
-  initialOutletId?: string | null;
   lockedOutletId?: string | null;
   initialAmount?: string;
-  /** Diisi saat tampil sebagai tab di layar QRIS. */
-  tabs?: ReactNode;
-  onOutletChange?: (id: string) => void;
+  /** Diisi saat tampil sebagai tab Nominal di layar QRIS. */
+  tab?: QrisTabPanel & {
+    setBack: (handler: (() => void) | null) => void;
+    leave: () => void;
+    onCreated: (qr: DynamicQr & { note: string }) => void;
+  };
 }) {
   const dashboardOutletId = useOutletStore((state) => state.selectedOutletId);
   const cashier = useAuthStore((state) => isCashier(state.user));
   const posActive = usePos((state) => state.active);
   // Pindai QR pelanggan hanya untuk kasir dan Pemilik yang memakai POS.
   const canScan = cashier || posActive === true;
-  const [selected, select] = useState(initialOutletId ?? dashboardOutletId);
+  const selected = tab ? tab.outletId : dashboardOutletId;
   const { value: active, error: outletError, retry } = useOutlets("ACTIVE", !embedded);
   const outletId = embedded ? lockedOutletId : active?.find((outlet) => outlet.id === selected)?.id ?? (active?.length === 1 ? active[0].id : null);
   // T-8: nominal yang belum dibuatkan QR disimpan sebagai draf sesi (hanya layar Terima Pembayaran).
   const [amount, setAmount] = useState(() => initialAmount ?? (embedded ? "" : useActiveQr.getState().draft.amount));
   const [note, setNote] = useState(() => embedded ? "" : useActiveQr.getState().draft.note);
   const [showNote, setShowNote] = useState(() => !!note);
-  const [outletSheet, setOutletSheet] = useState(false);
   const [dynamic, setDynamic] = useState<DynamicQr>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -113,6 +138,16 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const missing = !tried ? undefined : !outletId ? "Pilih outlet dulu." : !value ? "Isi nominal tagihan dulu." : undefined;
 
   const writes = usePaymentWrites();
+
+  // Back ditahan selama QR sedang dibuat.
+  const tabActive = tab?.active;
+  const setBack = tab?.setBack;
+  const leave = tab?.leave;
+  useEffect(() => {
+    if (!tabActive || !setBack || !leave) return;
+    setBack(() => { if (!locked.current) leave(); });
+    return () => setBack(null);
+  }, [tabActive, setBack, leave]);
 
   const changeAmount = (next: string) => {
     setAmount(next);
@@ -137,7 +172,8 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
         qrString: created.qrString, validityPeriod: created.validityPeriod, note: note.trim() || undefined,
       });
       if (!embedded) useActiveQr.getState().clearDraft();
-      setDynamic(created);
+      if (tab) tab.onCreated({ ...created, note: note.trim() });
+      else setDynamic(created);
     } catch (failure) {
       if (failure instanceof ApiError && ["OUTLET_INACTIVE", "OUTLET_NOT_FOUND"].includes(failure.code ?? "")) {
         useOutletStore.getState().invalidate();
@@ -161,19 +197,8 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
 
   if (dynamic) {
     return <DynamicPayment key={dynamic.paymentId} qr={{ ...dynamic, note: note.trim() }}
-      onBack={embedded ? () => reset() : onBack ?? (() => reset())} onNew={reset} kasir={embedded} visible={visible} />;
+      onBack={() => reset()} onNew={reset} kasir={embedded} visible={visible} />;
   }
-
-  const current = active?.find((outlet) => outlet.id === outletId);
-  const outletRow = embedded ? null : outletError ? (
-    <FlatRow dot={colors.danger} title={outletError} link="Coba lagi" onPress={retry} />
-  ) : !active ? <ActivityIndicator accessibilityLabel="Memuat outlet" /> : !active.length ? (
-    <FlatRow dot={colors.danger} title="Belum ada outlet aktif" />
-  ) : (
-    <FlatRow icon="store" title={current ? `Outlet ${current.name}` : "Pilih outlet"}
-      link={active.length > 1 ? (current ? "Ganti" : "Pilih") : undefined}
-      onPress={active.length > 1 ? () => setOutletSheet(true) : undefined} disabled={busy} testID="row-qris-outlet" />
-  );
 
   const amountBlock = (
     <AmountDisplay value={value} disabled={busy} testID="qris-amount" clearTestID="btn-clear-qris-amount"
@@ -189,7 +214,6 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   );
   const notice = <>
     {!canCreate && <AppText color={colors.muted}>Pembuatan QR nominal untuk akun kasir belum tersedia. Gunakan checkout dari Katalog.</AppText>}
-    {useMock && !embedded && <AppText color={colors.muted}>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText>}
   </>;
   const noteField = embedded || showNote
     ? <TextField label="Catatan (opsional)" value={note} onChangeText={changeNote} placeholder="Contoh: meja 4" maxLength={40} disabled={busy} />
@@ -199,18 +223,7 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
   const errorText = message ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{message}</AppText> : null;
   const footer = <Button title="Buat QR" icon="qr" disabled={!canCreate} loading={busy} onPress={() => void create()} testID="btn-create-qr" />;
 
-  const sheet = (
-    <BottomSheet visible={outletSheet} onClose={() => setOutletSheet(false)} title="Pilih outlet">
-      {active?.map((outlet) => (
-        <SheetOption key={outlet.id} label={`${outlet.name} · ${outlet.code}`} selected={outlet.id === outletId}
-          onPress={() => { select(outlet.id); onOutletChange?.(outlet.id); setOutletSheet(false); }} />
-      ))}
-    </BottomSheet>
-  );
-
-  const inTab = tabs !== undefined;
-
-  return embedded ? (
+  if (embedded) return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
         {notice}
@@ -227,25 +240,28 @@ export function ManualQris({ embedded = false, visible = true, canCreate = true,
         ) : null}
       </View>
     </KeyboardAvoidingView>
-  ) : (
-    <Screen title={tabs !== undefined ? "QRIS" : "Terima Pembayaran"} scroll={false} back={() => { if (!locked.current) onBack?.(); }} footer={footer}
-      contentStyle={iPadQrColumn}>
-      {tabs}
-      {inTab && !cashier
+  );
+
+  return (
+    <>
+      {!cashier
         ? <OutletSelect items={active} value={outletId ?? null} error={outletError} retry={retry} disabled={busy}
-            onChange={(id) => { if (!id) return; select(id); onOutletChange?.(id); }} />
-        : outletRow}
+            onChange={(id) => { if (id) tab?.onOutletChange(id); }} />
+        : null}
       {notice}
       <View style={styles.middle}>{amountBlock}</View>
       {noteField}
       {errorText}
       {keypad}
-      {sheet}
-    </Screen>
+      {footer}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  panel: { flex: 1, gap: 14 },
+  hidden: { display: "none" },
+  scroll: { flexGrow: 1, gap: 14 },
   embeddedAmount: { flexGrow: 1, justifyContent: "center" },
   middle: { flex: 1, justifyContent: "center" },
   form: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 12, gap: 16 },

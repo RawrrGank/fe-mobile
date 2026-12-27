@@ -29,8 +29,8 @@ export function OrderRow({ order, onPress, showCashier }: { order: OrderSummary;
         <Icon name={order.method === "CASH" ? "cash" : "qr"} size={18} color={colors.ink} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <AppText variant="bodyStrong" numberOfLines={1}>{order.orderNumber}</AppText>
-        <AppText variant="caption" color={colors.muted} numberOfLines={1}>
+        <AppText variant="bodyStrong" numberOfLines={2}>{order.orderNumber}</AppText>
+        <AppText variant="caption" color={colors.muted} numberOfLines={2}>
           {[dateTime(order.createdAt), methodLabel[order.method], showCashier ? order.cashierName : null, order.outlet?.name ?? "—"].filter(Boolean).join(" · ")}
         </AppText>
       </View>

@@ -109,8 +109,8 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
                   <View style={styles.split}>
                     {([["Tunai", summary.cash], ["QRIS", summary.qris]] as const).map(([label, total], index) => (
                       <View key={label} style={[styles.splitCell, index === 0 && styles.splitDivider]}>
-                        <AppText variant="caption" color={colors.muted}>{label}</AppText>
-                        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(total.amount)} · {total.count} trx</AppText>
+                        <AppText variant="caption" color={colors.muted}>{label} · {total.count} trx</AppText>
+                        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(total.amount)}</AppText>
                       </View>
                     ))}
                   </View>

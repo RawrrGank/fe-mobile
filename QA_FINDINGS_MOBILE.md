@@ -57,7 +57,7 @@ Berisi 11 temuan yang selesai di kode dan 3 yang selesai sebagian. **Belum ada y
 | S7 | Sebagian | Petunjuk "Dibuat otomatis jika kosong" dihapus. **Sisa: backend membuat SKU** | Unit test |
 | S9 | Selesai | "Kotor − diskon = bersih", refund ditulis terpisah "(sudah tidak termasuk)" | Unit test, browser (tanpa refund) |
 | S15 | Selesai | Kode outlet dan tombol Bagikan di akun kasir baru dan reset password, dengan peringatan. Login menandai kode dari login terakhir, dan pesan gagal menunjuk kode outlet | Unit test, browser (akun baru) |
-| S16 | Selesai | Jam ditulis sebelum metode dan outlet. Riwayat kasir merinci Tunai dan QRIS | Unit test, browser |
+| S16 | Selesai | Jam ditulis sebelum metode dan outlet, dan baris yang panjang turun ke baris kedua. Riwayat kasir merinci Tunai dan QRIS | Unit test, browser, emulator (360dp, font 1.3) |
 | S17 | Selesai | Pesanan yang belum lunas ditandai BELUM DIBAYAR, DIBATALKAN, atau KEDALUWARSA, tanpa barcode dan ucapan terima kasih, dan tidak bisa dibagikan. Struk refund bertanda DIREFUND, juga saat dicetak ulang | Unit test, browser (menunggu) |
 | S20 | Selesai | Semua kolom wajib di form outlet ditandai sekaligus, dan galat server ditaruh di kolomnya | Unit test, browser |
 | S25 | Selesai | Koreksi otomatis dimatikan untuk nama produk, kategori, outlet, dan QRIS | Unit test (nama produk) |
@@ -66,7 +66,7 @@ Berisi 11 temuan yang selesai di kode dan 3 yang selesai sebagian. **Belum ada y
 | S31 | Selesai | Warna tautan, tab aktif, dan placeholder digelapkan sampai minimal 4,5:1 | Unit test (rasio), browser |
 | S32 | Selesai | Tombol kurangi/tambah, tab, filter, dan ikon header minimal 48dp | Unit test (stepper), browser |
 
-R33 (Rendah) juga ditangani: baris daftar di Login turun ke baris baru bila tidak muat. Belum dicek ulang di font 2.0.
+R33 (Rendah) juga ditangani: baris daftar di Login turun ke baris baru bila tidak muat. Sudah dicek di emulator (360dp, font 2.0).
 
 **Riwayat PR:** #36 ter-merge saat CI-nya gagal, sehingga OTA-nya tidak terbit. Penyebabnya satu tes baru (S4) yang memeriksa layar sebelum selesai diperbarui, bukan kode aplikasi. #36 dibatalkan lewat #38, lalu dipasang kembali lewat #37 dengan tes yang sudah dibetulkan. OTA #37 terbit di channel `preview` (data mock). **APK staging tidak menerimanya**, jadi uji dengan API live perlu APK staging baru.
 

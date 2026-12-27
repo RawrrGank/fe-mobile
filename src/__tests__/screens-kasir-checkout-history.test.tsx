@@ -53,7 +53,7 @@ it("Riwayat kasir merinci tunai dan QRIS (S16)", async () => {
     ? { data: [], meta: { page: 1, perPage: 20, total: 2, totalPages: 1 } }
     : { data: [row("A", "CASH", 41_000), row("B", "QRIS", 12_500)], meta: { page: 1, perPage: 20, total: 2, totalPages: 1 } }) as never);
   await open(<KasirHistory />);
-  expect(await screen.findByText("Rp41.000 · 1 trx")).toBeTruthy();
-  expect(screen.getAllByText(/^Rp[\d.]+ · \d+ trx$/)).toHaveLength(2);
+  expect(await screen.findByText("Tunai · 1 trx")).toBeTruthy();
+  expect(screen.getByText(/^QRIS · \d+ trx$/)).toBeTruthy();
   expect(screen.getByLabelText("Menunggu bayar, 2 QR. Lihat daftar")).toBeTruthy();
 });

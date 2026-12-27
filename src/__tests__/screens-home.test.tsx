@@ -6,6 +6,7 @@ import Home from "@/app/(main)/home";
 import { SettlementList } from "@/components/home";
 import { account } from "@/services/account";
 import { home } from "@/services/home";
+import { payments } from "@/services/payments";
 import { settlements, settlementsForDay } from "@/services/settlements";
 import { useUiStore } from "@/store/ui-store";
 import { createQueryWrapper } from "@/test-utils/query-wrapper";
@@ -38,6 +39,7 @@ async function setup() {
 beforeEach(() => {
   jest.clearAllMocks();
   useUiStore.setState({ balanceVisible: true });
+  jest.spyOn(payments, "list").mockResolvedValue({ data: [], meta: { totalPages: 0, total: 0 } });
   load.mockResolvedValue({ payments: [], unread: 0, posActive: false });
   revenue.mockResolvedValue({ todayTotal: 150000, todayCount: 3, daily: [] });
   list.mockResolvedValue({ data: [], meta: { total: 0 } });
@@ -51,6 +53,24 @@ describe("Beranda: muat pertama", () => {
     expect(screen.getByTestId("home-loading")).toBeTruthy();
     expect(screen.queryByText("Belum ada transaksi")).toBeNull();
     expect(screen.queryByText("Data transaksi belum tersedia")).toBeNull();
+  });
+});
+
+describe("Beranda: pembayaran perlu ditinjau", () => {
+  const review = (id: string, outletId: string | null) => ({ id, status: "NEEDS_REVIEW", outlet: outletId ? { id: outletId, name: outletId } : null });
+
+  it("menampilkan jumlah dan membuka Riwayat yang tersaring", async () => {
+    jest.spyOn(payments, "list").mockResolvedValue({ data: [review("a", null), review("b", "o2")], meta: { totalPages: 1, total: 2 } } as never);
+    await setup();
+    await fireEvent.press(await screen.findByText("Perlu ditinjau (2)"));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/transactions", params: { status: "NEEDS_REVIEW" } });
+  });
+
+  it("gagal dimuat tidak menggagalkan Beranda", async () => {
+    jest.spyOn(payments, "list").mockRejectedValue(new Error("x"));
+    await setup();
+    expect(await screen.findByText("Belum ada transaksi")).toBeTruthy();
+    expect(screen.queryByTestId("needs-review")).toBeNull();
   });
 });
 

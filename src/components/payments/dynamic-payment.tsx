@@ -10,7 +10,7 @@ import { usePaymentWrites } from "@/hooks/use-mutations";
 import { paymentStatusQuery } from "@/hooks/use-payment-status";
 import { rupiah, timeWib } from "@/lib/format";
 import { useMock } from "@/services/http";
-import { type Status } from "@/services/payments";
+import { NEEDS_REVIEW_TEXT, type Status } from "@/services/payments";
 import { simulateMockPayment } from "@/mocks/payments";
 import { showBanner } from "@/store/in-app-banner-store";
 import { clock, secondsLeft, useActiveQr } from "@/store/active-qr-store";
@@ -160,7 +160,7 @@ export function DynamicPayment({ qr, onBack, onNew, kasir = false, visible = tru
         </> : null}
         {shown === "EXPIRED" ? <AppText color={colors.muted} center>Pelanggan tidak bisa membayar QR ini lagi.</AppText> : null}
         {shown === "CANCELLED" ? <AppText color={colors.muted} center>QR ini dibatalkan. Pelanggan tidak bisa membayar lagi.</AppText> : null}
-        {shown === "NEEDS_REVIEW" ? <AppText color={colors.muted} center>Pembayaran masuk setelah QR berakhir dan sedang diperiksa.</AppText> : null}
+        {shown === "NEEDS_REVIEW" ? <AppText color={colors.muted} center>{`${NEEDS_REVIEW_TEXT} Buka detail untuk melihat kode referensinya.`}</AppText> : null}
       </View>
       {error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText> : null}
       <View style={{ flexGrow: 1 }} />

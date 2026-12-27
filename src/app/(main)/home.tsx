@@ -10,6 +10,7 @@ import { useMoney } from "@/hooks/use-money";
 import { PendingQrRow } from "@/components/payments/pending-qr-row";
 import { PaymentRow, RevenueChart, SettlementList, SettlementUpcomingCard } from "@/components/home";
 import { AppText, BalanceToggle, BottomSheet, Button, confirmDialog, EmptyState, FlatRow, Icon, Logo, Notice, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
+import { useNeedsReview } from "@/hooks/use-needs-review";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, firstName, greeting, nextRunLabel, rupiah, timeWib, wibDay } from "@/lib/format";
@@ -55,12 +56,14 @@ export default function Home() {
   const revenue = { value: revenueQuery.data, error: revenueQuery.error ? errorMessage(revenueQuery.error) : undefined };
   const current = homeQuery.data;
   const homeError = homeQuery.error ? { message: homeQuery.error.message } : undefined;
+  // Kueri terpisah: bila gagal, hanya baris ini yang tidak tampil.
+  const { items: needsReview, count: needsReviewCount, refresh: refetchNeedsReview } = useNeedsReview(outletId);
   const { refetch: refetchHome } = homeQuery;
   const { refetch: refetchRevenue } = revenueQuery;
   const load = useCallback(async () => {
     setToday(new Date());
-    await Promise.all([refetchHome(), refetchRevenue()]);
-  }, [refetchHome, refetchRevenue]);
+    await Promise.all([refetchHome(), refetchRevenue(), refetchNeedsReview()]);
+  }, [refetchHome, refetchRevenue, refetchNeedsReview]);
 
   useEffect(() => {
     if (current) setPosActive(current.posActive);
@@ -214,6 +217,10 @@ export default function Home() {
               </View>
               {revenue?.error ? (
                 <FlatRow dot={colors.danger} title="QRIS hari ini gagal dimuat" link="Coba lagi" onPress={() => void load()} testID="btn-retry-today" />
+              ) : null}
+              {needsReview.length ? (
+                <FlatRow dot={colors.danger} title={`Perlu ditinjau (${needsReviewCount})`} subtitle="Uang masuk yang tidak cocok dengan tagihan" link="Lihat"
+                  onPress={() => router.push({ pathname: "/transactions", params: { status: "NEEDS_REVIEW" } })} testID="needs-review" />
               ) : null}
               <PendingQrRow outletId={outletId} />
               <RevenueChart daily={revenue?.value?.daily} hide={hide} error={revenue?.error} picked={bar} onPick={setBar} onRetry={() => void load()}

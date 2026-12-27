@@ -49,6 +49,7 @@ export function useCashierWrites() {
     create: useWrite((...a: Parameters<typeof cashiers.create>) => cashiers.create(...a), "cashiers"),
     rename: useWrite((...a: Parameters<typeof cashiers.rename>) => cashiers.rename(...a), "cashiers"),
     move: useWrite((...a: Parameters<typeof cashiers.move>) => cashiers.move(...a), "cashiers"),
+    setDiscountLimit: useWrite((...a: Parameters<typeof cashiers.setDiscountLimit>) => cashiers.setDiscountLimit(...a), "cashiers"),
     resetPassword: useWrite((...a: Parameters<typeof cashiers.resetPassword>) => cashiers.resetPassword(...a), "cashiers"),
     setStatus: useWrite((...a: Parameters<typeof cashiers.setStatus>) => cashiers.setStatus(...a), "cashiers"),
   };

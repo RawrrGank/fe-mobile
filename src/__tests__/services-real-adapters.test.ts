@@ -472,6 +472,9 @@ describe("notifications, cashiers, outlets, account (real)", () => {
     expectReq(3, "POST", "/pos/cashiers", { name: "Andi", outletId: "o1" });
     await m.cashiers.rename("c1", "Budi");
     expectReq(4, "PATCH", "/pos/cashiers/c1", { name: "Budi" });
+    await m.cashiers.setDiscountLimit("c1", 15);
+    expectReq(5, "PATCH", "/pos/cashiers/c1", { maxDiscountPercent: 15 });
+    fetchMock.mock.calls.splice(5, 1);
     await m.cashiers.move("c1", "o2");
     expectReq(5, "PATCH", "/pos/cashiers/c1", { outletId: "o2" });
     await m.cashiers.resetPassword("c1");

@@ -21,6 +21,8 @@ export type User = {
   outlet?: OutletRef | null;
   username?: string | null;
   mustChangePassword?: boolean;
+  /** Batas diskon CASHIER dalam persen; kosong berarti memakai batas bawaan. */
+  maxDiscountPercent?: number | null;
   merchantAccess?: boolean;
 };
 type AuthState = {
@@ -121,6 +123,7 @@ async function restoreSavedSession() {
         outlet: profile.outlet,
         username: profile.username,
         mustChangePassword: profile.mustChangePassword,
+        maxDiscountPercent: profile.maxDiscountPercent,
         merchantAccess: profile.role === "OWNER" ? !!profile.merchantId : undefined,
     });
   } catch (error) {

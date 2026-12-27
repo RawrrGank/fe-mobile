@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import Checkout from "@/app/kasir/checkout";
 import KasirHistory from "@/app/kasir/history";
+import { discountLimitOf } from "@/lib/discount";
 import { orders } from "@/services/orders";
 import { useCart } from "@/store/cart-store";
 import { useAuthStore } from "@/store/session-store";
@@ -28,6 +29,7 @@ describe("Diskon persen (S6)", () => {
   const disabled = (id: string) => screen.getByTestId(id).props.accessibilityState?.disabled;
 
   it("di atas 100 ditolak dan mematikan semua tombol bayar; 100 tetap bisa tunai", async () => {
+    useAuthStore.setState({ user: { id: "c1", role: "CASHIER", maxDiscountPercent: 100, outlet: { id: "o1", name: "Kemang", code: "K7Q2-01" } } as never });
     useCart.getState().clear();
     useCart.getState().add({ productId: "p1", name: "Kopi", price: 20_000, max: 10 });
     await open(<Checkout />);
@@ -42,6 +44,27 @@ describe("Diskon persen (S6)", () => {
     expect(screen.queryByText("Diskon maksimal 100%")).toBeNull();
     expect(disabled("btn-pay-cash")).toBeFalsy();
     expect(useCart.getState().discount).toEqual({ type: "PERCENT", value: 100 });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  });
+
+  it("kasir tanpa batas khusus memakai batas bawaan 20% untuk persen dan rupiah; pemilik tidak dibatasi", async () => {
+    useCart.getState().clear();
+    useCart.getState().add({ productId: "p1", name: "Kopi", price: 20_000, max: 10 });
+    await open(<Checkout />);
+    await fireEvent.press(screen.getByText("Persen"));
+    await fireEvent.changeText(screen.getByLabelText("Diskon (%)"), "21");
+    expect(screen.getByText(/Batas diskon kamu 20%/)).toBeTruthy();
+    for (const id of ["btn-pay-qris", "btn-scan-qr-checkout", "btn-pay-cash"]) expect(disabled(id)).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText("Diskon (%)"), "20");
+    expect(screen.queryByText(/Batas diskon kamu/)).toBeNull();
+    expect(disabled("btn-pay-cash")).toBeFalsy();
+
+    await fireEvent.press(screen.getByText("Rupiah"));
+    await fireEvent.changeText(screen.getByLabelText("Diskon (Rp)"), "4001");
+    expect(disabled("btn-pay-cash")).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText("Diskon (Rp)"), "4000");
+    expect(disabled("btn-pay-cash")).toBeFalsy();
+    expect(discountLimitOf({ role: "OWNER", maxDiscountPercent: 5 })).toBe(100);
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
   });
 });

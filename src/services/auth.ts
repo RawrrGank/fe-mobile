@@ -23,6 +23,8 @@ export type Me = {
   merchantId?: string | null;
   isActive?: boolean;
   mustChangePassword?: boolean;
+  /** TODO(BE): batas diskon kasir dalam persen, lihat docs/batas-diskon-kasir-handoff.md. */
+  maxDiscountPercent?: number | null;
   lastLoginAt?: string | null;
 };
 type Session = { user: Me; tokens: Tokens };

@@ -12,9 +12,10 @@ import { useOutletStore } from "@/store/outlet-store";
 import { PasswordReveal } from "@/components/pos";
 import { AppText, Badge, BottomSheet, Button, Card, ErrorView, InfoRow, LoadingView, PagedFooter, Screen, TextField, confirmDialog } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { DEFAULT_CASHIER_DISCOUNT_PERCENT } from "@/lib/discount";
 import { errorMessage, fieldErrors } from "@/lib/errors";
-import { dateTime } from "@/lib/format";
-import { cashiers, type Cashier, type LoginRecord } from "@/services/cashiers";
+import { dateTime, onlyDigits } from "@/lib/format";
+import { cashiers, discountLimitsEnabled, type Cashier, type LoginRecord } from "@/services/cashiers";
 import { colors } from "@/theme";
 
 /** Detail kasir: ubah nama, reset password, aktif/nonaktif, riwayat login (CSH-01–03). */
@@ -34,6 +35,9 @@ export default function CashierDetail() {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
+  const [limitOpen, setLimitOpen] = useState(false);
+  const [limit, setLimit] = useState("");
+  const [limitError, setLimitError] = useState("");
   const [password, setPassword] = useState<string>();
   const locked = useRef(false);
 
@@ -73,6 +77,21 @@ export default function CashierDetail() {
     }, "Gagal mengubah nama");
   };
 
+  const discountLimit = cashier.maxDiscountPercent ?? DEFAULT_CASHIER_DISCOUNT_PERCENT;
+  const saveLimit = async () => {
+    if (!limit || Number(limit) > 100) return setLimitError("Isi 0 sampai 100");
+    await run(async () => {
+      try {
+        setCashier(await writes.setDiscountLimit(id, Number(limit)));
+        setLimitOpen(false);
+      } catch (failure) {
+        const message = fieldErrors(failure).maxDiscountPercent;
+        if (!message) throw failure;
+        setLimitError(message);
+      }
+    }, "Gagal mengubah batas diskon");
+  };
+
   const reset = () =>
     confirmDialog("Reset password kasir?", "Password lama tidak berlaku lagi. Kasir wajib mengganti password baru saat login berikutnya.", [
       { text: "Batal", style: "cancel" },
@@ -110,6 +129,7 @@ export default function CashierDetail() {
       <Card>
         <InfoRow label="Outlet" value={cashier.outlet ? `${cashier.outlet.name} (${cashier.outlet.code})` : "—"} />
         <InfoRow label="Username" value={cashier.username} />
+        <InfoRow label="Batas diskon" value={`${discountLimit}%${cashier.maxDiscountPercent == null ? " (bawaan)" : ""}`} />
         <InfoRow label="Login terakhir" value={cashier.lastLoginAt ? dateTime(cashier.lastLoginAt) : "Belum pernah"} />
         <InfoRow label="Dibuat" value={cashier.createdAt ? dateTime(cashier.createdAt) : "—"} last />
       </Card>
@@ -117,6 +137,10 @@ export default function CashierDetail() {
       <View style={{ gap: 8 }}>
         <Button title="Ubah nama" variant="outline" icon="edit" disabled={busy}
           onPress={() => { setName(cashier.name); setNameError(""); setRenaming(true); }} />
+        {discountLimitsEnabled ? (
+          <Button title="Ubah batas diskon" variant="outline" disabled={busy}
+            onPress={() => { setLimit(String(discountLimit)); setLimitError(""); setLimitOpen(true); }} testID="btn-cashier-discount-limit" />
+        ) : null}
         <Button title="Pindah outlet" variant="outline" disabled={busy} onPress={() => { setTarget(null); setMoving(true); }} />
         <Button title="Reset password" variant="outline" icon="lock" disabled={busy} onPress={reset} testID="btn-cashier-reset" />
         <Button title={cashier.active ? "Nonaktifkan kasir" : "Aktifkan kembali"} variant={cashier.active ? "danger" : "primary"}
@@ -141,6 +165,13 @@ export default function CashierDetail() {
         <TextField label="Nama kasir" value={name} onChangeText={(v) => { setName(v); setNameError(""); }} error={nameError || undefined} maxLength={50} autoFocus />
         <AppText variant="caption" color={colors.muted}>Username tidak berubah.</AppText>
         <Button title="Simpan" loading={busy} onPress={() => void rename()} />
+      </BottomSheet>
+
+      <BottomSheet visible={limitOpen} onClose={() => setLimitOpen(false)} title="Batas diskon kasir">
+        <TextField label="Batas diskon (%)" value={limit} onChangeText={(v) => { setLimit(onlyDigits(v).slice(0, 3)); setLimitError(""); }}
+          error={limitError || undefined} keyboardType="number-pad" autoFocus />
+        <AppText variant="caption" color={colors.muted}>Dihitung dari subtotal pesanan, untuk diskon rupiah dan persen. Isi 0 agar kasir tidak bisa memberi diskon. Aplikasi kasir memakai batas baru setelah dibuka ulang.</AppText>
+        <Button title="Simpan" loading={busy} onPress={() => void saveLimit()} testID="btn-cashier-discount-save" />
       </BottomSheet>
 
       <BottomSheet visible={moving} onClose={() => { if (!busy) { setMoving(false); setTriedMove(false); } }} title="Pindah outlet">

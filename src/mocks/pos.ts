@@ -4,6 +4,7 @@ import { passwordRules } from "@/lib/validation";
 import type { Cashier, CashierService, LoginRecord } from "@/services/cashiers";
 import { ApiError, type FieldError } from "@/services/http";
 import type { CartLine, Discount, Order, OrderItem, OrderService } from "@/services/orders";
+import { discountLimitOf, exceedsDiscountLimit } from "@/lib/discount";
 import type { BundleComponentInput, Category, Page, PosService, Product, ProductInput, StockMove } from "@/services/pos";
 import type { CashierSales, ProductSalesBreakdown, ProductSalesRow, ReportService } from "@/services/reports";
 import { MAX_PRODUCT_IMAGES, productImageMime } from "@/services/upload";
@@ -346,6 +347,10 @@ function prepareCheckout(items: CartLine[], discount?: Discount, outletId?: stri
     if (cut > gross) throw invalid([{ field: "discount", code: "TOO_LARGE", message: "Diskon tidak boleh melebihi total." }]);
   }
   const actor = mockActor();
+  const limit = discountLimitOf({ role: actor.role, maxDiscountPercent: cashierList.find((item) => item.id === actor.id)?.maxDiscountPercent });
+  if (exceedsDiscountLimit(gross, discount, limit)) {
+    throw invalid([{ field: "discount", code: "DISCOUNT_LIMIT_EXCEEDED", message: `Diskon melebihi batas kasir (${limit}%).` }]);
+  }
   const createdAt = nowIso();
   return {
     tracked,
@@ -822,6 +827,16 @@ export const mockCashiers: CashierService = {
     cashier.outlet = { ...outletRef(outlet), status: outlet.status };
     return publicCashier(cashier);
   },
+  async setDiscountLimit(id, maxDiscountPercent) {
+    requirePos();
+    requireOwner();
+    if (!Number.isInteger(maxDiscountPercent) || maxDiscountPercent < 0 || maxDiscountPercent > 100) {
+      throw invalid([{ field: "maxDiscountPercent", code: "INVALID", message: "Batas diskon 0–100%." }]);
+    }
+    const cashier = findCashier(id);
+    cashier.maxDiscountPercent = maxDiscountPercent;
+    return publicCashier(cashier);
+  },
   async resetPassword(id) {
     requirePos();
     requireOwner();
@@ -857,7 +872,7 @@ export function mockCashierLogin(username: string, password: string, outletCode:
   cashier.lastLoginAt = nowIso();
   cashier.logins.unshift({ at: cashier.lastLoginAt, device: "Perangkat demo", ip: "127.0.0.1" });
   setMockActor({ id: cashier.id, role: "CASHIER", name: cashier.name, outletId: outlet.id });
-  return { id: cashier.id, name: cashier.name, username: cashier.username, outletId: outlet.id, outlet: outletRef(outlet), mustChangePassword: cashier.mustChangePassword };
+  return { id: cashier.id, name: cashier.name, username: cashier.username, outletId: outlet.id, outlet: outletRef(outlet), mustChangePassword: cashier.mustChangePassword, maxDiscountPercent: cashier.maxDiscountPercent };
 }
 
 /** PATCH /auth/me/password for the demo (AUTH-10/11). */
@@ -1060,7 +1075,7 @@ export const mockReports: ReportService = {
     const rows = new Map<string, CashierSales>();
     const row = (outlet: OutletRef | null, id: string | null, name?: string) => {
       const key = `${outlet?.id ?? "unknown"}:${id ?? "owner"}`;
-      const entry = rows.get(key) ?? { outlet, cashierId: id, cashierName: name ?? ownerName(), netSales: 0, transactionCount: 0, cashTotal: 0 };
+      const entry = rows.get(key) ?? { outlet, cashierId: id, cashierName: name ?? ownerName(), netSales: 0, transactionCount: 0, cashTotal: 0, discountTotal: 0, discountCount: 0 };
       rows.set(key, entry);
       return entry;
     };
@@ -1070,6 +1085,10 @@ export const mockReports: ReportService = {
         const entry = row(o.outlet, o.cashierId ?? null, o.cashierId ? o.cashierName : ownerName());
         entry.netSales! += o.netTotal;
         entry.transactionCount! += 1;
+        if (o.discount) {
+          entry.discountTotal! += o.discount;
+          entry.discountCount! += 1;
+        }
         if (o.method === "CASH") entry.cashTotal! += o.netTotal;
       }
       // POS-12: refund tampil di baris OWNER, angka kasir order asal tidak berubah.

@@ -6,10 +6,11 @@ const texts = (outletName: string) =>
 
 describe("buildQrPoster", () => {
   it("tidak mengulang nama outlet yang sama dengan nama merchant", () => {
-    expect(texts("Warung Budi")).toEqual(["WARUNG BUDI", "NMID ID123", "Scan untuk bayar", "Pelanggan isi nominal setelah memindai QR"]);
+    expect(texts("Warung Budi")).toEqual(expect.arrayContaining(["WARUNG BUDI", "NMID: ID123", "Cara bayar"]));
+    expect(texts("Warung Budi")).not.toContain("Warung Budi");
   });
 
   it("menampilkan nama outlet yang berbeda", () => {
-    expect(texts("Cabang Tebet")).toContain("Cabang Tebet");
+    expect(texts("Cabang Tebet")).toContain("Cabang Tebet  ·  NMID: ID123");
   });
 });

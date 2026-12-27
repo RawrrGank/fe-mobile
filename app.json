@@ -2,7 +2,7 @@
   "expo": {
     "name": "wondr merchant",
     "slug": "wondr-merchant-mobile",
-    "version": "0.1.11",
+    "version": "0.1.12",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "wondrmerchant",
@@ -74,7 +74,6 @@
       "reactCompiler": true
     },
     "extra": {
-      "useMock": true,
       "router": {
         "asyncRoutes": {
           "web": true

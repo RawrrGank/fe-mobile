@@ -6,7 +6,8 @@ const configuredBaseUrl = config?.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE
 export const apiBaseUrl = typeof configuredBaseUrl === "string" ? configuredBaseUrl.trim().replace(/\/+$/, "") : "";
 export const useMock = typeof config?.useMock === "boolean"
   ? config.useMock
-  : process.env.EXPO_PUBLIC_USE_MOCK !== "false";
+  // Tanpa konfigurasi, hanya build pengembangan yang boleh memakai data demo.
+  : process.env.EXPO_PUBLIC_USE_MOCK === "true" || (__DEV__ && process.env.EXPO_PUBLIC_USE_MOCK !== "false");
 
 export type FieldError = { field: string; code: string; message: string };
 

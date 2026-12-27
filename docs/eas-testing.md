@@ -23,10 +23,12 @@ Setelah build selesai, bagikan link/QR APK dari expo.dev ke penguji.
 Manual:
 
 ```bash
-eas update --channel preview --message "pesan perubahan"
+bash scripts/eas-update.sh preview "pesan perubahan"   # atau staging / production
 ```
 
-Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `eas update --channel preview` bila semuanya lolos. Setelah merge, pastikan **EAS Update (preview)** di tab Actions hijau; bila gagal, OTA tidak terbit. Workflow ini hanya mengisi channel `preview`, jadi APK `staging` tidak ikut diperbarui.
+Jangan memanggil `eas update` langsung: perintah itu tidak membaca `env` di `eas.json`. Skrip di atas mengisinya, sehingga OTA memakai mode yang sama dengan APK-nya.
+
+Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `scripts/eas-update.sh preview` bila semuanya lolos. Setelah merge, pastikan **EAS Update (preview)** di tab Actions hijau; bila gagal, OTA tidak terbit. Workflow ini hanya mengisi channel `preview`, jadi APK `staging` tidak ikut diperbarui.
 
 Agar workflow jalan:
 
@@ -50,6 +52,32 @@ Agar workflow jalan:
 Runtime `0.1.10` menambahkan Expo Camera untuk QRIS CPM dan Expo Crypto untuk ID percobaan. Buat APK baru dengan `bash scripts/eas-build.sh` untuk demo atau `bash scripts/eas-build.sh staging` untuk API real. Penguji perlu memasang APK runtime `0.1.10` agar kamera dan OTA runtime ini tersedia.
 
 Runtime `0.1.11` menambahkan `@react-native-community/netinfo` agar data dimuat ulang saat jaringan pulih. Buat APK baru dengan `bash scripts/eas-build.sh` (atau `bash scripts/eas-build.sh staging`) dan minta penguji memasangnya; APK `0.1.10` tidak menerima OTA runtime ini.
+
+Runtime `0.1.12` menambahkan Sentry (modul native). Buat APK baru dengan `bash scripts/eas-build.sh` (atau `staging`) dan minta penguji memasangnya; APK `0.1.11` tidak menerima OTA runtime ini.
+
+## Pengaman mode demo
+
+`app.config.js` menghentikan build dan OTA `staging`/`production` jika `EXPO_PUBLIC_USE_MOCK` bukan `"false"`. Semua bundle rilis lain, termasuk `expo export`, wajib mengisi variabel itu dengan `"true"` atau `"false"`. Hanya server pengembangan yang memakai demo secara bawaan.
+
+## Pelaporan crash (Sentry)
+
+Sentry mati sampai DSN diisi. Setup sekali:
+
+1. Buat project React Native di Sentry, lalu set `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, dan `SENTRY_PROJECT` di environment EAS `preview` dan `production`.
+2. Set `SENTRY_AUTH_TOKEN` sebagai variabel sensitif di EAS dan secret GitHub. Isi juga variabel GitHub `SENTRY_ORG` dan `SENTRY_PROJECT`. Tanpa token, build tetap jalan tetapi stack trace tidak terbaca.
+3. Buat APK baru, picu crash uji, dan pastikan laporannya masuk.
+
+[crash-reporting.ts](../src/lib/crash-reporting.ts) membuang identitas pengguna, URL, isi konsol, dan deret angka panjang sebelum laporan JavaScript dikirim.
+
+## Penandatanganan OTA
+
+Membutuhkan paket EAS Production atau Enterprise. Setup sekali:
+
+1. `bash scripts/eas-signing-setup.sh ~/wondr-ota-keys "<nama organisasi>"`. Simpan kunci privat di password manager atau KMS, jangan di repo.
+2. Isi secret GitHub `EAS_UPDATE_PRIVATE_KEY` dengan isi `private-key.pem`. Untuk OTA manual, set `EAS_UPDATE_PRIVATE_KEY_PATH`.
+3. Naikkan `version` di `app.json`, commit bersama `certs/certificate.pem`, lalu buat dan bagikan APK baru.
+
+`app.config.js` mengaktifkan verifikasi begitu sertifikat ada, dan skrip OTA menolak mengirim tanpa kunci. Rotasi kunci mengulang langkah yang sama dengan `version` baru.
 
 ## Catatan
 

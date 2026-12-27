@@ -8,7 +8,7 @@ Mencakup K1-K2 dan S1-S32 dari [QA_FINDINGS_MOBILE.md](../QA_FINDINGS_MOBILE.md)
 |---|---|
 | **PR 1**, uang dan koneksi | **Selesai di kode**, masuk `main` lewat #37 (`abc3137`). OTA `preview` sudah terbit. Belum diuji di HP dengan API live |
 | **PR backend** | Belum dimulai. K1 belum tuntas tanpa ini |
-| **PR 2**, Kasir, form, dan tampilan | Belum dimulai. Berikutnya |
+| **PR 2**, Kasir, form, dan tampilan | **Selesai di kode** di `fix/qa-kasir-form-tampilan`, termasuk T2 sisi mobile. Belum diuji di HP dengan API live |
 | **PR 3**, outlet, alamat, dan lainnya | Belum dimulai. Menunggu keputusan 1 (S14) |
 
 Hasil per temuan ada di [QA_FINDINGS_MOBILE.md](../QA_FINDINGS_MOBILE.md), bagian Status perbaikan.
@@ -20,7 +20,13 @@ Hasil per temuan ada di [QA_FINDINGS_MOBILE.md](../QA_FINDINGS_MOBILE.md), bagia
 - K1: aplikasi belum membaca `reviewReason` dan `relatedPaymentId`, karena API belum mengirimnya. Tambahkan setelah B1.
 - S30: Jadwal settlement juga dibetulkan, karena nominalnya keluar dari tepi layar di font 2.0.
 
-**Tambahan untuk PR 2:** R33, baris "Belum punya akun? Daftar jadi merchant" di Login terpotong pada font 2.0.
+**Yang berbeda dari rencana di PR 2**
+
+- Tambahan: T2 sisi mobile dan R33 (baris daftar di Login terpotong pada font 2.0).
+- S9: `mocks/pos.ts` tidak diubah. Mock mengikuti PRD POS-08 (refund mengurangi angka bersih), sedangkan backend mengeluarkan pesanan refund dari angka kotor. Laporan membaca angka yang diterima dan menulis rinciannya sesuai itu, jadi selalu menjumlah. **Perbedaan backend dengan PRD perlu diputuskan PM dan backend.**
+- S15: peringatan sebelum berbagi tampil di dalam sheet yang sama, bukan dialog terpisah.
+- S16: selain tunai, QRIS juga dirinci untuk semua pesanan. Baris QRIS milik kasir sendiri dihapus karena tidak menjumlah ke total.
+- S17: struk refund yang dicetak ulang juga diberi tanda DIREFUND.
 
 ## Ringkasan
 
@@ -56,7 +62,7 @@ PR 2 bisa berjalan tanpa menunggu. PR 3 menunggu keputusan 1.
 |---|---|---|---|---|
 | 1 (selesai) | **PR 1** `fix/qa-uang-dan-koneksi` | M1, M2, M3 | K1, K2, S1-S4, S10-S13, S28 (kode referensi), S30 | - |
 | 2 | **PR backend** | B1, B2, B3 | K1, S7, S8, S21, S23, S24 | PR 1 sudah terpasang, untuk tipe notifikasi baru |
-| 3 | **PR 2** `fix/qa-kasir-form-tampilan` | M4, M5, M7 | S5, S6, S7 (petunjuk), S9, S15-S17, S20, S25-S27 (label Habis), S31, S32 | PR 1 |
+| 3 (selesai di kode) | **PR 2** `fix/qa-kasir-form-tampilan` | M4, M5, M7 | S5, S6, S7 (petunjuk), S9, S15-S17, S20, S25-S27 (label Habis), S31, S32, T2 (mobile), R33 | PR 1 |
 | 4 | **PR 3** `fix/qa-outlet-alamat-lainnya` | M6, M8, M9 | S14, S18, S19, S21 (pencarian), S22 (tanpa Galeri), S23, S24 (nama perangkat), S27 (peta), S28 (S&K, MDR), S29 | Keputusan 1. T4 untuk S18, PR backend untuk S23 |
 
 - Satu commit per paket atau temuan, supaya review mudah dan satu bagian bisa dibatalkan sendiri.

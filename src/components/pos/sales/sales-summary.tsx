@@ -45,6 +45,15 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
   const top = sales.topProducts ?? [];
   const shownTop = allTop ? top.slice(0, 5) : top.slice(0, 3);
 
+  // Backend mengeluarkan pesanan direfund dari angka kotor; PRD (POS-08) menguranginya sebagai baris sendiri.
+  // Ikuti angka yang datang supaya rinciannya selalu menjumlah ke angka bersih.
+  const discount = sales.discount ?? 0;
+  const refund = sales.refundTotal ?? 0;
+  const refundDeducted = refund > 0 && (sales.grossSales ?? 0) - discount - refund === sales.netSales;
+  const refundNote = refund > 0 && !refundDeducted ? (
+    <AppText variant="small" color={colors.muted}>{`Refund ${money(refund)} (sudah tidak termasuk)`}</AppText>
+  ) : null;
+
   const card = (
       <SummaryCard
         top={<>
@@ -74,6 +83,7 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
     return (
       <View>
         {card}
+        {refundNote}
         <View style={{ paddingVertical: 32, alignItems: "center", gap: 4 }}>
           <AppText variant="bodyStrong" center>Belum ada penjualan di periode ini</AppText>
           <AppText variant="small" color={colors.muted} center>Coba rentang lain, atau buka Mode Kasir untuk mulai berjualan.</AppText>
@@ -85,22 +95,23 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
 
   const breakdown = (
     <>
+      {refundNote}
       <Pressable onPress={() => setDetails((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: details }}
         style={styles.detailsToggle} testID="btn-report-details">
-        <AppText variant="small" color={colors.muted} style={{ flex: 1 }} numberOfLines={2}>
-          {`Kotor ${money(sales.grossSales)} · diskon −${money(sales.discount ?? 0)} · refund −${money(sales.refundTotal ?? 0)}`}
+        <AppText variant="small" color={colors.muted} style={{ flex: 1 }}>
+          {`Kotor ${money(sales.grossSales)} − diskon ${money(discount)}${refundDeducted ? ` − refund ${money(refund)}` : ""} = bersih ${money(sales.netSales)}`}
         </AppText>
         <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={colors.link}>{details ? "Tutup" : "Rincian ›"}</AppText>
       </Pressable>
       {details ? (
         <View style={{ paddingTop: 4 }}>
           <Line label="Penjualan kotor" value={money(sales.grossSales)} />
-          <Line label="Diskon" value={`−${money(sales.discount ?? 0)}`} />
-          <Line label="Refund" value={`−${money(sales.refundTotal ?? 0)}`} />
+          <Line label="Diskon" value={`−${money(discount)}`} />
+          {refundDeducted ? <Line label="Refund" value={`−${money(refund)}`} /> : null}
           <Line label="Penjualan bersih" value={money(sales.netSales)} strong />
           {sales.grossProfit != null ? <Line label="Estimasi laba kotor" value={money(sales.grossProfit)} /> : null}
           <AppText variant="caption" color={colors.muted}>
-            {`Refund dicatat di tanggal refund.${sales.grossProfit != null ? " Laba kotor hanya dari produk yang harga modalnya diisi." : " Isi harga modal produk untuk melihat estimasi laba kotor."}`}
+            {sales.grossProfit != null ? "Laba kotor hanya dari produk yang harga modalnya diisi." : "Isi harga modal produk untuk melihat estimasi laba kotor."}
           </AppText>
         </View>
       ) : null}
@@ -123,7 +134,7 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
           onPress={() => onOpenOrders(row.cashierId ? { cashierId: row.cashierId, cashierName: row.cashierName } : {})}
         />
       )) : <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Belum ada penjualan kasir di periode ini.</AppText>}
-      <AppText variant="caption" color={colors.muted} style={{ paddingTop: 6 }}>Refund tampil di baris pemilik.</AppText>
+      {refundDeducted ? <AppText variant="caption" color={colors.muted} style={{ paddingTop: 6 }}>Refund tampil di baris pemilik.</AppText> : null}
     </>
   );
 

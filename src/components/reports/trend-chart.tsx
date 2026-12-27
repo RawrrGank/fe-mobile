@@ -108,7 +108,7 @@ export function TrendChart({
       {showPrev ? (
         <View style={styles.legend} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <Legend color={colors.teal} label="Periode ini" />
-          <Legend color={colors.placeholder} label={compareLabel ?? "Sebelumnya"} />
+          <Legend color={colors.chartPrevious} label={compareLabel ?? "Sebelumnya"} />
         </View>
       ) : null}
 
@@ -122,7 +122,7 @@ export function TrendChart({
               accessibilityLabel={`${bar.long}, ${format(bar.value)}${prev ? `, sebelumnya ${format(prev.value)}` : ""}`}>
               {on && labelOnBar ? <AppText numberOfLines={1} style={styles.barValue}>{short(bar.value)}</AppText> : null}
               <View style={[styles.pair, { height }]}>
-                {prev ? <View style={[styles.bar, thin ? styles.thin : styles.half, { height: barHeight(prev.value, max, height), backgroundColor: colors.placeholder }]} /> : null}
+                {prev ? <View style={[styles.bar, thin ? styles.thin : styles.half, { height: barHeight(prev.value, max, height), backgroundColor: colors.chartPrevious }]} /> : null}
                 <View style={[styles.bar, thin ? styles.thin : prev ? styles.half : styles.full,
                   { height: barHeight(bar.value, max, height), backgroundColor: colors.teal }]} />
               </View>

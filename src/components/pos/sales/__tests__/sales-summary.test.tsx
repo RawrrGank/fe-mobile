@@ -11,7 +11,6 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 const sales = reports.sales as jest.Mock;
 const cashiers = reports.cashiers as jest.Mock;
 const range = { dateFrom: "2026-12-17", dateTo: "2026-12-23" };
-const rp = (n: string) => new RegExp(`Rp\\s?${n}`);
 
 const full = {
   outlet: null, grossSales: 320000, discount: 20000, refundTotal: 10000, netSales: 290000, transactionCount: 8,
@@ -49,7 +48,7 @@ describe("SalesSummary", () => {
   it("menampilkan indikator muat lalu kartu ringkasan", async () => {
     await setup();
     expect(await screen.findByText("Penjualan bersih · Semua outlet")).toBeTruthy();
-    expect(screen.getByText(rp("290\\.000"))).toBeTruthy();
+    expect(screen.getByText(/^Rp\s?290\.000$/)).toBeTruthy();
     expect(screen.getByText("8 transaksi lunas")).toBeTruthy();
     expect(screen.getByText("Tunai")).toBeTruthy();
     expect(screen.getByText("QRIS (POS)")).toBeTruthy();
@@ -83,6 +82,29 @@ describe("SalesSummary", () => {
     expect(screen.getByText(/Laba kotor hanya dari produk yang harga modalnya diisi/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId("btn-report-details"));
     expect(screen.queryByText("Penjualan kotor")).toBeNull();
+  });
+
+  it("refund yang sudah di luar angka kotor (backend) tidak ditulis sebagai pengurang (S9)", async () => {
+    sales.mockResolvedValue({ ...full, netSales: 300000 });
+    await setup();
+    expect(await screen.findByText(/^Kotor Rp\s?320\.000 − diskon Rp\s?20\.000 = bersih Rp\s?300\.000$/)).toBeTruthy();
+    expect(screen.queryByText("Refund tampil di baris pemilik.")).toBeNull();
+    expect(screen.getByText(/^Refund Rp\s?10\.000 \(sudah tidak termasuk\)$/)).toBeTruthy();
+  });
+
+  it("refund tetap terlihat walau tidak ada penjualan lunas", async () => {
+    sales.mockResolvedValue({ ...full, grossSales: 0, discount: 0, netSales: 0, transactionCount: 0 });
+    cashiers.mockResolvedValue([]);
+    await setup();
+    expect(await screen.findByText("Belum ada penjualan di periode ini")).toBeTruthy();
+    expect(screen.getByText(/sudah tidak termasuk/)).toBeTruthy();
+  });
+
+  it("refund yang dikurangkan (PRD) ikut di rincian sehingga tetap menjumlah", async () => {
+    await setup();
+    expect(await screen.findByText(/− refund Rp\s?10\.000 = bersih Rp\s?290\.000$/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("btn-report-details"));
+    expect(screen.getByText("Refund")).toBeTruthy();
   });
 
   it("tanpa laba kotor rincian menyarankan mengisi harga modal", async () => {

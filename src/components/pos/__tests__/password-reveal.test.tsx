@@ -1,4 +1,5 @@
 import { setStringAsync } from "expo-clipboard";
+import { Share } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { PasswordReveal } from "../password-reveal";
@@ -64,6 +65,19 @@ describe("PasswordReveal", () => {
     copy.mockRejectedValue(new Error("x"));
     await fireEvent.press(screen.getByLabelText("Salin username"));
     expect(screen.getAllByText("Gagal menyalin").length).toBe(2);
+  });
+
+  it("menampilkan kode outlet dan membagikan tiga data masuk setelah peringatan (S15)", async () => {
+    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
+    await setup({ outlet: { name: "Kemang", code: "K7Q2-01" } });
+    expect(screen.getByText("k7q2-01")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("btn-password-share"));
+    expect(share).not.toHaveBeenCalled();
+    expect(screen.getByText(/Pesan ini berisi password/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("btn-password-share"));
+    const message = (share.mock.calls[0][0] as { message: string }).message;
+    for (const part of ["Kemang", "k7q2-01", "kasir01", "Rahasia#123"]) expect(message).toContain(part);
+    share.mockRestore();
   });
 
   it("Sudah dicatat memanggil onClose", async () => {

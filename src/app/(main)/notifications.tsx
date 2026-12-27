@@ -168,7 +168,7 @@ function NotificationRow({ item, onPress }: { item: AppNotification; onPress: ()
 }
 
 const styles = StyleSheet.create({
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   bar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: -4 },
   day: { paddingTop: 14, paddingBottom: 4 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.divider },

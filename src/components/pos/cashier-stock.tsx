@@ -11,6 +11,7 @@ import { bundlesEnabled, pos, type Product } from "@/services/pos";
 import { colors } from "@/theme";
 import type { OutletRef } from "@/types";
 
+import { StockBadge } from "./stock-badge";
 import { StockChangeSheet } from "./stock-change-sheet";
 import { StockHistory } from "./stock-history";
 
@@ -20,6 +21,8 @@ type Props = {
   onBack: () => void;
   onProduct: (id: string) => void;
 };
+
+const outOfStock = (product: Product) => !product.unlimitedStock && (product.stockCurrent ?? 0) <= 0;
 
 export function CashierStock({ outlet, productId, onBack, onProduct }: Props) {
   if (productId) return <CashierStockProduct id={productId} outlet={outlet} onBack={onBack} />;
@@ -72,7 +75,7 @@ function CashierStockList({ outlet, onBack, onProduct }: Omit<Props, "productId"
               <FlatRow title={item.name} subtitle={[
                 item.unlimitedStock ? "Tanpa stok" : `Stok ${item.stockCurrent ?? 0} ${item.unit ?? ""}`.trim(),
                 item.active ? null : "Nonaktif",
-              ].filter(Boolean).join(" · ")} chevron onPress={() => onProduct(item.id)} />
+              ].filter(Boolean).join(" · ")} right={outOfStock(item) ? <StockBadge product={item} /> : undefined} chevron onPress={() => onProduct(item.id)} />
             )}
             ListEmptyComponent={!products.loading && !products.error ? <EmptyState title="Produk tidak ditemukan" /> : undefined}
             ListFooterComponent={<PagedFooter loading={products.loading} error={products.error} hasNext={products.hasNext}
@@ -113,6 +116,7 @@ function CashierStockProduct({ id, outlet, onBack }: { id: string; outlet: Outle
             <AppText variant="bodyStrong">
               {product.unlimitedStock ? "Tanpa stok" : `Stok ${product.stockCurrent ?? 0} ${product.unit ?? ""}`.trim()}
             </AppText>
+            {outOfStock(product) ? <StockBadge product={product} /> : null}
           </View>
           {!product.unlimitedStock ? <Button title="Stok masuk" icon="plus" onPress={() => setAdding(true)} /> : null}
           <AppText variant="h2">Riwayat stok</AppText>

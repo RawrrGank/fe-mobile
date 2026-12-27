@@ -1,9 +1,10 @@
 import { setStringAsync } from "expo-clipboard";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, Share, StyleSheet, View } from "react-native";
 
 import { AppText, BottomSheet, Button, Icon, InfoRow, Notice } from "@/components/ui";
 import { colors, radius } from "@/theme";
+import type { OutletRef } from "@/types";
 
 function CredentialRow({
   label,
@@ -61,27 +62,64 @@ export function PasswordReveal({
   visible,
   onClose,
   title,
+  outlet,
   username,
   password,
 }: {
   visible: boolean;
   onClose: () => void;
   title: string;
+  outlet?: Pick<OutletRef, "name" | "code"> | null;
   username?: string;
   password?: string;
 }) {
+  const [sharing, setSharing] = useState<"idle" | "confirm" | "failed">("idle");
+  const code = outlet?.code.toLowerCase();
+
+  const close = () => {
+    setSharing("idle");
+    onClose();
+  };
+  const share = async () => {
+    try {
+      await Share.share({
+        message: [
+          `Akun kasir${outlet ? ` ${outlet.name}` : ""}`,
+          code ? `Kode outlet: ${code}` : null,
+          username ? `Username: ${username}` : null,
+          `Password awal: ${password}`,
+          "Masuk lewat tab Kasir di aplikasi wondr merchant, lalu ganti password ini.",
+        ].filter(Boolean).join("\n"),
+      });
+      setSharing("idle");
+    } catch {
+      setSharing("failed");
+    }
+  };
+
   return (
     // Not dismissable by tapping outside or Android back: the password is shown only once (T-9).
-    <BottomSheet visible={visible} onClose={onClose} title={title} dismissable={false}>
+    <BottomSheet visible={visible} onClose={close} title={title} dismissable={false}>
       <Notice tone="warn" icon="lock">Catat dan berikan ke kasir sekarang. Password ini tidak bisa dilihat lagi.</Notice>
       {visible && (
         <View style={styles.box}>
+          {code ? <CredentialRow label="Kode outlet" value={code} /> : null}
           {username ? <CredentialRow label="Username" value={username} /> : null}
           {password ? <CredentialRow label="Password awal" value={password} isPassword /> : <InfoRow label="Password awal" value="—" last />}
         </View>
       )}
       <AppText variant="caption" color={colors.muted}>Kasir wajib mengganti password ini saat login pertama.</AppText>
-      <Button title="Sudah dicatat" onPress={onClose} testID="btn-password-noted" />
+      {password && sharing !== "idle" ? (
+        <Notice tone="warn">
+          {sharing === "failed" ? "Pesan belum bisa dibagikan. Coba lagi atau salin satu per satu."
+            : "Pesan ini berisi password. Kirim hanya ke kasir yang bersangkutan, jangan ke grup."}
+        </Notice>
+      ) : null}
+      {password ? (
+        <Button title={sharing === "idle" ? "Bagikan ke kasir" : "Lanjut bagikan"} icon="share" variant="outline"
+          onPress={() => (sharing === "idle" ? setSharing("confirm") : void share())} testID="btn-password-share" />
+      ) : null}
+      <Button title="Sudah dicatat" onPress={close} testID="btn-password-noted" />
     </BottomSheet>
   );
 }

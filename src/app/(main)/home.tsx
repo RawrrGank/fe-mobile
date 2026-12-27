@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
     maxWidth: 200,
   },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 12 },
+  iconBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 12 },
   iconBtnSm: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   dot: {
     position: "absolute",

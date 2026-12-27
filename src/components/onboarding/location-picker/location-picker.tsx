@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.white },
   header: { minHeight: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 6 },
   title: { flex: 1, textAlign: "center" },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   search: { paddingHorizontal: 16, paddingBottom: 10, gap: 6 },
   searchRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   input: { flex: 1 },

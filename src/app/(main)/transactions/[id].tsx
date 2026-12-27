@@ -108,8 +108,8 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
       back={back}
       footer={pos ? (
         <View style={styles.footer}>
-          <View style={{ flex: 1 }}><Button title="Bagikan" icon="share" variant="outline" loading={sharing} onPress={() => void shareReceipt()} testID="btn-trx-share" /></View>
-          <View style={{ flex: 1 }}><Button title="Lihat struk" icon="receipt" onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: orderId! } })} testID="btn-trx-receipt" /></View>
+          {done ? <View style={{ flex: 1 }}><Button title="Bagikan" icon="share" variant="outline" loading={sharing} onPress={() => void shareReceipt()} testID="btn-trx-share" /></View> : null}
+          <View style={{ flex: 1 }}><Button title={done ? "Lihat struk" : "Lihat pesanan"} icon="receipt" onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: orderId! } })} testID="btn-trx-receipt" /></View>
         </View>
       ) : undefined}
     >

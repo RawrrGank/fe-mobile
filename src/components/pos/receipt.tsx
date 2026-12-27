@@ -3,11 +3,18 @@ import { StyleSheet, View } from "react-native";
 import { BarcodeIllustration, StoreIllustration, ZigzagEdge } from "@/components/detail-illustrations";
 import { AppText } from "@/components/ui";
 import { rupiah } from "@/lib/format";
-import { methodLabel, type Order, type OrderItem } from "@/services/orders";
+import { methodLabel, type Order, type OrderItem, type OrderStatus } from "@/services/orders";
 import { colors, fonts } from "@/theme";
 
 const wib = (iso: string) =>
   new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) + " WIB";
+
+/** Tanda besar untuk pesanan yang bukan penjualan lunas, supaya tidak terbaca sebagai bukti bayar. */
+const STATUS_MARK: Partial<Record<OrderStatus, string>> = {
+  PENDING: "BELUM DIBAYAR", CANCELLED: "DIBATALKAN", EXPIRED: "KEDALUWARSA", REFUNDED: "DIREFUND",
+};
+/** Hanya pesanan yang pernah dibayar punya struk; sisanya ringkasan pesanan. */
+const isReceipt = (order: Order) => order.status === "PAID" || order.status === "REFUNDED";
 
 function componentLabels(item: OrderItem) {
   return (item.components ?? []).map((component) => ({
@@ -28,6 +35,7 @@ export function receiptText(order: Order, merchantName?: string) {
     merchantName ?? "wondr merchant",
     order.outlet?.name,
     order.outletAddress,
+    isReceipt(order) ? null : `*** ${STATUS_MARK[order.status]} ***`,
     order.orderNumber,
     wib(order.completedAt ?? order.createdAt),
     order.cashierName ? `Kasir: ${order.cashierName}` : null,
@@ -46,8 +54,7 @@ export function receiptText(order: Order, merchantName?: string) {
     order.method === "CASH" && order.change != null ? `Kembalian: ${rupiah(order.change)}` : null,
     order.status === "REFUNDED" ? `DIREFUND${order.refundReason ? `: ${order.refundReason}` : ""}` : null,
     order.note ? `Catatan: ${order.note}` : null,
-    "",
-    "Terima kasih!",
+    ...(isReceipt(order) ? ["", "Terima kasih!"] : []),
   ];
   return lines.filter((line) => line != null).join("\n");
 }
@@ -78,20 +85,22 @@ body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#12302D;max-widt
 <div class="c"><div class="t">${esc(merchantName ?? order.outlet?.name ?? "")}</div>
 ${merchantName && order.outlet?.name && order.outlet.name !== merchantName ? `<div class="b">${esc(order.outlet.name)}</div>` : ""}
 ${order.outletAddress ? `<div class="m">${esc(order.outletAddress)}</div>` : ""}
+${STATUS_MARK[order.status] ? `<div class="t" style="margin-top:8px">${STATUS_MARK[order.status]}</div>` : ""}
 <div class="b" style="margin-top:8px">${esc(order.orderNumber)}</div>
 <div class="m">${esc(wib(order.completedAt ?? order.createdAt))}${order.cashierName ? ` · Kasir ${esc(order.cashierName)}` : ""}</div></div>
-<hr/>${items}<hr/>${lines}<hr/><div class="c m">Terima kasih sudah berbelanja</div></body></html>`;
+<hr/>${items}<hr/>${lines}${isReceipt(order) ? '<hr/><div class="c m">Terima kasih sudah berbelanja</div>' : ""}</body></html>`;
 }
 
 const PAPER = "#FFFEFA";
 
-/** Struk digital (POS-06): kertas bergerigi, merchant, nomor transaksi, kasir, item, total, metode, tunai/kembalian, waktu. */
+/** Struk digital (POS-06), atau ringkasan tanpa barcode untuk pesanan yang belum dibayar: kertas bergerigi, merchant, nomor transaksi, kasir, item, total, metode, tunai/kembalian, waktu. */
 export function Receipt({ order, merchantName }: { order: Order; merchantName?: string }) {
   const title = merchantName ?? order.outlet?.name ?? "—";
   const outletLine = merchantName && order.outlet?.name && order.outlet.name !== merchantName ? order.outlet.name : undefined;
   const showSubtotal = !!order.discount;
+  const mark = STATUS_MARK[order.status];
   return (
-    <View style={styles.wrap} accessibilityLabel="Struk">
+    <View style={styles.wrap} accessibilityLabel={isReceipt(order) ? "Struk" : "Ringkasan pesanan"}>
       <ZigzagEdge top color={PAPER} />
       <View style={styles.paper}>
         <View style={{ alignItems: "center", gap: 2 }}>
@@ -99,6 +108,10 @@ export function Receipt({ order, merchantName }: { order: Order; merchantName?: 
           <AppText style={{ fontFamily: fonts.extrabold, fontSize: 17, marginTop: 4 }}>{title}</AppText>
           {outletLine ? <AppText variant="small" weight="semibold">{outletLine}</AppText> : null}
           {order.outletAddress ? <AppText variant="caption" color={colors.muted} center>{order.outletAddress}</AppText> : null}
+          {mark ? (
+            <AppText center style={{ fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 28, marginTop: 8 }}
+              color={order.status === "PENDING" ? colors.warning : order.status === "REFUNDED" ? colors.tealDeep : colors.danger}>{mark}</AppText>
+          ) : null}
           <AppText variant="caption" weight="semibold" style={{ marginTop: 8 }}>{order.orderNumber}</AppText>
           <AppText variant="caption" color={colors.muted} center>
             {`${wib(order.completedAt ?? order.createdAt).replace(", ", " · ")}${order.cashierName ? ` · Kasir ${order.cashierName}` : ""}`}
@@ -124,12 +137,16 @@ export function Receipt({ order, merchantName }: { order: Order; merchantName?: 
         {order.method === "CASH" && order.cashReceived != null ? <Line label="Tunai" value={rupiah(order.cashReceived)} /> : null}
         {order.method === "CASH" && order.change != null ? <Line label="Kembalian" value={rupiah(order.change)} strong /> : null}
         {order.note ? <Line label="Catatan" value={order.note} /> : null}
-        <View style={styles.dash} />
-        <View style={{ alignItems: "center", paddingTop: 4, paddingBottom: 12 }}>
-          <BarcodeIllustration width={210} height={38} />
-          <AppText variant="caption" weight="semibold" style={{ marginTop: 6, letterSpacing: 1 }}>{order.orderNumber}</AppText>
-          <AppText variant="caption" color={colors.muted} style={{ marginTop: 6 }}>Terima kasih sudah berbelanja</AppText>
-        </View>
+        {isReceipt(order) ? (
+          <>
+            <View style={styles.dash} />
+            <View style={{ alignItems: "center", paddingTop: 4, paddingBottom: 12 }}>
+              <BarcodeIllustration width={210} height={38} />
+              <AppText variant="caption" weight="semibold" style={{ marginTop: 6, letterSpacing: 1 }}>{order.orderNumber}</AppText>
+              <AppText variant="caption" color={colors.muted} style={{ marginTop: 6 }}>Terima kasih sudah berbelanja</AppText>
+            </View>
+          </>
+        ) : null}
       </View>
       <ZigzagEdge color={PAPER} />
     </View>

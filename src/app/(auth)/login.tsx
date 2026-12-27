@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -30,6 +30,10 @@ export default function Login() {
   const [passwords, setPasswords] = useState<Record<Tab, string>>({ owner: "", cashier: "" });
   const password = passwords[tab];
   const [errors, setErrors] = useState<{ email?: string; username?: string; outletCode?: string; password?: string }>({});
+
+  // Layar ini tetap terpasang di belakang Lupa password; tanpa ini password baru tersambung ke yang lama.
+  useFocusEffect(useCallback(() => () => setPasswords({ owner: "", cashier: "" }), []));
+  const rememberedCode = useDevice((s) => s.outletCode);
 
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -93,7 +97,7 @@ export default function Login() {
         const help = tab === "cashier" ? " Kamu juga bisa meminta bantuan pemilik usaha." : "";
         Alert.alert("Akun terkunci sementara", `Coba lagi dalam ${minutes} menit.${help}`);
       } else if (tab === "cashier" && error instanceof ApiError && error.code === "INVALID_CREDENTIALS") {
-        Alert.alert("Gagal masuk", "Kode outlet, username, atau password salah.");
+        Alert.alert("Gagal masuk", "Kode outlet, username, atau password salah. Periksa kode outletnya lebih dulu.");
       } else if (tab === "cashier" && error instanceof ApiError && error.code === "OUTLET_INACTIVE") {
         Alert.alert("Outlet tidak aktif", "Hubungi pemilik usaha.");
       } else {
@@ -175,7 +179,8 @@ export default function Login() {
               ) : (
                 <>
                 <TextField label="Kode outlet" value={outletCode} onChangeText={setOutletCode}
-                  autoCapitalize="none" autoCorrect={false} maxLength={7} placeholder="k7q2-01" error={errors.outletCode} />
+                  autoCapitalize="none" autoCorrect={false} maxLength={7} placeholder="k7q2-01" error={errors.outletCode}
+                  hint={outletCode && outletCode === rememberedCode ? "Terisi dari login terakhir. Ganti bila outletmu berbeda." : undefined} />
                 <TextField
                   label="Username kasir"
                   value={username}
@@ -256,5 +261,5 @@ const styles = StyleSheet.create({
   segBtn: { flex: 1, height: 44, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segOn: { backgroundColor: colors.lime },
   footer: { paddingHorizontal: 24, paddingTop: 12, gap: 4, backgroundColor: colors.white },
-  registerRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 4 },
+  registerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 4 },
 });

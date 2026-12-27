@@ -37,7 +37,7 @@ export function AmountDisplay({ value, disabled, onClear, testID, clearTestID, s
             accessibilityState={{ disabled: !!disabled }} disabled={disabled}
             style={({ pressed }) => [styles.clear, pressed && { backgroundColor: colors.dangerBg }]}
             testID={clearTestID} onPress={onClear}>
-            <Icon name="x" size={24} strokeWidth={3.25} color={disabled ? colors.placeholder : colors.danger} />
+            <Icon name="x" size={24} strokeWidth={3.25} color={disabled ? colors.disabledText : colors.danger} />
           </Pressable>
         ) : <View style={styles.clear} />}
       </View>

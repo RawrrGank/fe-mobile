@@ -65,6 +65,30 @@ describe("receiptText", () => {
   });
 });
 
+describe("pesanan yang belum dibayar (S17)", () => {
+  it.each([
+    ["PENDING", "BELUM DIBAYAR"],
+    ["CANCELLED", "DIBATALKAN"],
+    ["EXPIRED", "KEDALUWARSA"],
+  ] as const)("%s ditandai dan tanpa ucapan terima kasih", async (status, mark) => {
+    const order: Order = { ...base, status, method: "QRIS" };
+    expect(receiptText(order)).toContain(mark);
+    expect(receiptText(order)).not.toContain("Terima kasih");
+    expect(receiptHtml(order)).toContain(mark);
+    expect(receiptHtml(order)).not.toContain("Terima kasih");
+    await render(<Receipt order={order} />);
+    expect(screen.getByText(mark)).toBeTruthy();
+    expect(screen.getByLabelText("Ringkasan pesanan")).toBeTruthy();
+    expect(screen.queryByText("Terima kasih sudah berbelanja")).toBeNull();
+  });
+
+  it("lunas tanpa tanda; refund tetap struk tetapi bertanda", () => {
+    expect(receiptText(base)).not.toContain("***");
+    expect(receiptHtml({ ...base, status: "REFUNDED" })).toContain("DIREFUND");
+    expect(receiptHtml({ ...base, status: "REFUNDED" })).toContain("Terima kasih");
+  });
+});
+
 describe("receiptHtml", () => {
   it("meng-escape karakter HTML dari nama produk", () => {
     const html = receiptHtml(base, "Warung Budi");

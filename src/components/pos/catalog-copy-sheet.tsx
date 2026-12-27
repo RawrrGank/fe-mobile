@@ -1,10 +1,11 @@
+import { useQueries } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 
-import { OutletSelect } from "@/components/outlets";
-import { AppText, BottomSheet, Button, Notice } from "@/components/ui";
+import { AppText, BottomSheet, Button, EmptyState, Notice, SheetOption } from "@/components/ui";
 import { colors } from "@/theme";
 import { errorMessage } from "@/lib/errors";
+import { pos } from "@/services/pos";
 import type { Outlet } from "@/types";
 import { useCatalogWrites } from "@/hooks/use-mutations";
 
@@ -22,13 +23,26 @@ export function CatalogCopySheet({ target, outlets, onCopied, onClose }: Props) 
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const locked = useRef(false);
+  const [confirming, setConfirming] = useState(false);
   const sources = outlets.filter((outlet) => outlet.id !== target.id);
-  const source = sources.find((outlet) => outlet.id === sourceId);
+  // Server mengosongkan katalog tujuan lebih dulu, jadi sumber tanpa produk aktif akan menghapus semuanya.
+  const all = [...sources, target];
+  const counts = useQueries({
+    queries: all.map((outlet) => ({
+      queryKey: ["products", "active-count", outlet.id],
+      queryFn: async () => (await pos.products({ outletId: outlet.id, active: true, page: 1, size: 1 })).meta.total,
+      staleTime: 0,
+    })),
+  });
+  const countOf = (id: string) => counts[all.findIndex((outlet) => outlet.id === id)];
+  const failed = counts.some((query) => query.isError && !query.isFetching);
+  const source = sources.find((outlet) => outlet.id === sourceId && !!countOf(outlet.id).data);
 
   const copy = async () => {
     if (!source || locked.current) return;
     locked.current = true;
     setBusy(true);
+    setConfirming(false);
     setError("");
     try {
       const result = await copyCatalog(source.id, target.id);
@@ -46,13 +60,33 @@ export function CatalogCopySheet({ target, outlets, onCopied, onClose }: Props) 
   return (
     <BottomSheet visible title="Salin katalog" onClose={() => { if (!locked.current) onClose(); }}>
       <AppText variant="bodyStrong">Outlet tujuan {target.name}</AppText>
-      <OutletSelect inline items={sources} value={sourceId} onChange={setSourceId} label="Outlet sumber" disabled={busy} />
+      <AppText variant="caption">Outlet sumber</AppText>
+      {sources.length ? sources.map((outlet) => {
+        const { data, isError } = countOf(outlet.id);
+        const amount = data != null ? `${data} produk aktif` : isError ? "jumlah produk gagal dimuat" : "menghitung produk…";
+        return (
+          <SheetOption key={outlet.id} label={`${outlet.name}${outlet.status === "INACTIVE" ? " (Nonaktif)" : ""} · ${amount}`}
+            selected={outlet.id === source?.id} disabled={busy || !data}
+            onPress={() => { setSourceId(outlet.id); setConfirming(false); }} />
+        );
+      }) : <EmptyState title="Outlet belum tersedia" />}
+      {failed ? <Button title="Hitung ulang produk" variant="link" onPress={() => { for (const query of counts) if (query.isError) void query.refetch(); }} /> : null}
       <Notice tone="warn" title="Katalog tujuan akan diganti">
         Produk tujuan yang pernah terjual akan dinonaktifkan dan riwayatnya tetap tersimpan. Produk tanpa riwayat akan dihapus. Foto produk dari outlet sumber tidak ikut disalin.
       </Notice>
       {error ? <Notice tone="err">{error}</Notice> : null}
       {tried && !source ? <AppText variant="small" color={colors.danger} accessibilityRole="alert">Pilih outlet sumber dulu.</AppText> : null}
-      <Button title="Ganti katalog tujuan" variant="danger" loading={busy} onPress={() => { setTried(true); void copy(); }} />
+      {confirming && source ? (
+        <>
+          <AppText variant="bodyStrong" accessibilityRole="alert">
+            {`Ganti ${countOf(target.id).data ?? "semua"} produk aktif di ${target.name} dengan ${countOf(source.id).data} produk dari ${source.name}? Ini tidak bisa dibatalkan.`}
+          </AppText>
+          <Button title="Ya, ganti katalog" variant="danger" loading={busy} onPress={() => void copy()} testID="btn-copy-confirm" />
+          <Button title="Batal" variant="outline" onPress={() => setConfirming(false)} />
+        </>
+      ) : (
+        <Button title="Ganti katalog tujuan" variant="danger" loading={busy} onPress={() => { setTried(true); setConfirming(!!source); }} />
+      )}
     </BottomSheet>
   );
 }

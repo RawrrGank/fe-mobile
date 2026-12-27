@@ -12,7 +12,7 @@ import { PasswordReveal } from "@/components/pos";
 import { AppText, BottomSheet, Button, EmptyState, ErrorView, Icon, LoadingView, Screen, TextField } from "@/components/ui";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { dateTime } from "@/lib/format";
-import { cashiers } from "@/services/cashiers";
+import { cashiers, type Cashier } from "@/services/cashiers";
 import { colors, fonts } from "@/theme";
 
 /** Akun kasir (CSH-01, AUTH-05). */
@@ -26,7 +26,7 @@ export default function Cashiers() {
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<{ username: string; password: string }>();
+  const [created, setCreated] = useState<{ cashier: Cashier; password: string }>();
   const locked = useRef(false);
   const [tried, setTried] = useState(false);
 
@@ -46,7 +46,7 @@ export default function Cashiers() {
       const result = await createCashier(name.trim(), outletId);
       setCreating(false);
       setName("");
-      setCreated({ username: result.cashier.username, password: result.initialPassword });
+      setCreated({ cashier: result.cashier, password: result.initialPassword });
     } catch (failure) {
       setNameError(fieldErrors(failure).name ?? errorMessage(failure));
     } finally {
@@ -60,7 +60,7 @@ export default function Cashiers() {
       title="Akun Kasir"
       back={() => (router.canGoBack() ? router.back() : router.replace("/pos"))}
       headerRight={
-        <Pressable onPress={() => { setCreating(true); setNameError(""); setTried(false); }} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        <Pressable onPress={() => { setCreating(true); setNameError(""); setTried(false); }} style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}
           accessibilityRole="button" accessibilityLabel="Tambah kasir" testID="btn-cashier-new">
           <Icon name="plus" size={22} />
         </Pressable>
@@ -103,7 +103,7 @@ export default function Cashiers() {
       </BottomSheet>
 
       <PasswordReveal visible={!!created} onClose={() => setCreated(undefined)} title="Akun kasir dibuat"
-        username={created?.username} password={created?.password} />
+        outlet={created?.cashier.outlet} username={created?.cashier.username} password={created?.password} />
     </Screen>
   );
 }

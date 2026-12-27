@@ -97,7 +97,7 @@ export default function Categories() {
 
       <BottomSheet visible={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? "Kategori baru" : "Ubah kategori"}>
         <TextField label="Nama kategori" value={name} onChangeText={(text) => { setName(text); setNameError(""); }}
-          error={nameError || undefined} maxLength={50} autoFocus placeholder="Contoh: Kopi" />
+          error={nameError || undefined} maxLength={50} autoFocus autoCorrect={false} placeholder="Contoh: Kopi" />
         <AppText variant="caption" color={colors.muted}>Nama kategori harus unik di outlet ini.</AppText>
         <Button title="Simpan" loading={busy} onPress={() => void save()} testID="btn-category-save" />
         {editing && editing !== "new" ? (

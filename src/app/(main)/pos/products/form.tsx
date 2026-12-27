@@ -93,7 +93,7 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
   const { value: categories, error: categoryError, retry: retryCategories } = useApiQuery(["pos", "categories", catalogueOutletId],
     () => catalogueOutletId ? pos.categories(catalogueOutletId) : Promise.resolve([]));
   useFocusEffect(useCallback(() => { retryCategories(); }, [retryCategories]));
-  const categoryId = form.categoryId || (needsOutlet ? categories?.[0]?.id : undefined) || "";
+  const categoryId = form.categoryId;
   const [photoError, setPhotoError] = useState("");
   const locked = useRef(false);
   const savedChanges = useRef(false);
@@ -184,7 +184,6 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
       const savedOutlet = saved.outletId ?? saved.stockOutletId ?? catalogueOutletId;
       if (!productId) {
         useFormDraft.getState().setProduct(null);
-        setForm((current) => ({ ...current, categoryId }));
         setCreatedProduct(saved);
         setProductOutlet(savedOutlet);
       }
@@ -295,7 +294,7 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
         </Notice>
       ) : null}
       <TextField label="Nama produk" value={form.name} disabled={photoOnly || busy} onChangeText={(v) => set("name", v)} error={errors.name || undefined}
-        maxLength={60} placeholder="Contoh: Kopi Susu Gula Aren" />
+        maxLength={60} autoCorrect={false} placeholder="Contoh: Kopi Susu Gula Aren" />
       <SelectField label="Kategori" value={categoryId} disabled={!categories?.length || photoOnly || busy} onChange={(v) => set("categoryId", v)} error={errors.categoryId || undefined}
         options={(categories ?? []).map((item) => ({ value: item.id, label: item.name }))} />
       <TextField label="Harga jual" value={form.sellPrice} disabled={photoOnly || busy} onChangeText={(v) => set("sellPrice", onlyDigits(v).slice(0, 9))}
@@ -312,7 +311,7 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
           }} />
       ) : null}
       <TextField label="SKU (opsional)" value={form.sku} disabled={photoOnly || busy} onChangeText={(v) => set("sku", v)} error={errors.sku || undefined}
-        maxLength={30} autoCapitalize="characters" hint={editing ? undefined : "Dibuat otomatis jika kosong"} />
+        maxLength={30} autoCapitalize="characters" autoCorrect={false} />
       <TextField label="Deskripsi (opsional)" value={form.description} disabled={photoOnly || busy} onChangeText={(v) => set("description", v)} maxLength={200} multiline />
       {additionalOutletIds.length > 0 ? (
         <AppText variant="caption" color={colors.muted}>

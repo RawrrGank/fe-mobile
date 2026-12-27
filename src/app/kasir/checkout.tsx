@@ -90,7 +90,8 @@ export default function Checkout() {
 
   useEffect(() => {
     const value = Number(discountValue);
-    setDiscount(discountType === "none" || !value ? undefined : { type: discountType, value: discountType === "PERCENT" ? Math.min(value, 100) : value });
+    // Persen di atas 100 tidak dipakai; layar menolaknya lewat `tooBig`.
+    setDiscount(discountType === "none" || !value || (discountType === "PERCENT" && value > 100) ? undefined : { type: discountType, value });
   }, [discountType, discountValue, setDiscount]);
 
   const pay = async (method: "CASH" | "QRIS") => {
@@ -129,7 +130,7 @@ export default function Checkout() {
     }
   };
 
-  const tooBig = cut > 0 && discount?.type === "NOMINAL" && discount.value > gross;
+  const tooBig = discountType === "PERCENT" ? Number(discountValue) > 100 : cut > 0 && discount?.type === "NOMINAL" && discount.value > gross;
   const { value: limits } = useApiQuery(["payments", "limits"], payments.limits, { staleTime: 60_000 });
   const { min, max } = limits ?? DEFAULT_QRIS_LIMITS;
   const qrisDisabled = total < min || total > max;
@@ -200,7 +201,7 @@ export default function Checkout() {
             value={discountValue}
             onChangeText={(v) => setDiscountValue(onlyDigits(v).slice(0, discountType === "PERCENT" ? 3 : 9))}
             keyboardType="number-pad"
-            error={tooBig ? "Diskon tidak boleh melebihi total" : undefined}
+            error={!tooBig ? undefined : discountType === "PERCENT" ? "Diskon maksimal 100%" : "Diskon tidak boleh melebihi total"}
           />
         ) : null}
       </View>

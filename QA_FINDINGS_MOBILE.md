@@ -14,14 +14,14 @@ Alur utama berjalan: terima QRIS, jual tunai, kelola produk, dan akun kasir sele
 | Rendah | 1 | 11 | 19 | 31 |
 | **Total** | 20 | 14 | 37 | **71** |
 
-Jumlah di atas adalah temuan yang masih terbuka. R5 dan R26 sudah selesai, sedangkan R31, R32, dan R33 baru. Temuan yang sudah ditangani di kode tetap dihitung terbuka sampai diuji di HP: T1 (sebagian) dan R31 di `ab69fa6`, serta 12 temuan di `abc3137` (K1 dan S28 baru sebagian).
+Jumlah di atas adalah temuan yang masih terbuka. R5 dan R26 sudah selesai, sedangkan R31, R32, dan R33 baru. Temuan yang sudah ditangani di kode tetap dihitung terbuka sampai diuji di HP: T1 (sebagian) dan R31 di `ab69fa6`, 12 temuan di `abc3137` (K1 dan S28 baru sebagian), serta 14 temuan di `fix/qa-kasir-form-tampilan` (T2, S7, dan S27 baru sebagian).
 
 **Lima prioritas**
 
 1. **K1**: beri tahu pemilik saat ada pembayaran yang masuk setelah QR berakhir. Sisi aplikasi selesai, tinggal backend.
 2. **T1**: pakai endpoint checkout CPM yang sudah ada di backend, supaya pesanan dan stok ikut tercatat.
 3. **K2**: betulkan "Total settlement terakhir". Selesai di kode, tinggal dicocokkan dengan API di HP.
-4. **T2**: cegah salin katalog dari outlet kosong, di mobile dan backend.
+4. **T2**: cegah salin katalog dari outlet kosong. Sisi aplikasi selesai di kode, tinggal penolakan di backend.
 5. **T3**: buat pengirim push di backend, lalu APK dengan Firebase.
 
 ### Status perbaikan `abc3137` (27 Desember 2026)
@@ -44,6 +44,29 @@ Berisi 10 temuan yang selesai di kode dan 2 yang selesai sebagian. Typecheck, li
 | S30 | Selesai | Nominal di ringkasan tetap satu baris, dan di Jadwal settlement tidak keluar dari tepi layar | Emulator (360dp, font 2.0) |
 
 **Temuan baru:** R33, di Login dengan font 2.0.
+
+### Status perbaikan `fix/qa-kasir-form-tampilan` (27 Desember 2026)
+
+Berisi 11 temuan yang selesai di kode dan 3 yang selesai sebagian. **Belum ada yang diuji di HP dengan API live**, jadi belum ada yang ditutup. Browser berarti data mock dengan lebar 360px dan ukuran font biasa.
+
+| ID | Status di kode | Yang berubah | Sudah dicek |
+|---|---|---|---|
+| T2 | Sebagian | Tiap outlet sumber menampilkan jumlah produk aktif, dan yang kosong tidak bisa dipilih. Konfirmasi akhir menyebut jumlah produk di kedua sisi. **Sisa: backend menolak sumber kosong** | Unit test, browser |
+| S5 | Selesai | Password di Login dikosongkan saat layar ditinggalkan, email tetap | Unit test |
+| S6 | Selesai | Diskon di atas 100% diberi galat dan mematikan semua tombol bayar | Unit test, browser |
+| S7 | Sebagian | Petunjuk "Dibuat otomatis jika kosong" dihapus. **Sisa: backend membuat SKU** | Unit test |
+| S9 | Selesai | "Kotor − diskon = bersih", refund ditulis terpisah "(sudah tidak termasuk)" | Unit test, browser (tanpa refund) |
+| S15 | Selesai | Kode outlet dan tombol Bagikan di akun kasir baru dan reset password, dengan peringatan. Login menandai kode dari login terakhir, dan pesan gagal menunjuk kode outlet | Unit test, browser (akun baru) |
+| S16 | Selesai | Jam ditulis sebelum metode dan outlet, dan baris yang panjang turun ke baris kedua. Riwayat kasir merinci Tunai dan QRIS | Unit test, browser, emulator (360dp, font 1.3) |
+| S17 | Selesai | Pesanan yang belum lunas ditandai BELUM DIBAYAR, DIBATALKAN, atau KEDALUWARSA, tanpa barcode dan ucapan terima kasih, dan tidak bisa dibagikan. Struk refund bertanda DIREFUND, juga saat dicetak ulang | Unit test, browser (menunggu) |
+| S20 | Selesai | Semua kolom wajib di form outlet ditandai sekaligus, dan galat server ditaruh di kolomnya | Unit test, browser |
+| S25 | Selesai | Koreksi otomatis dimatikan untuk nama produk, kategori, outlet, dan QRIS | Unit test (nama produk) |
+| S26 | Selesai | Kategori kosong saat form dibuka dan wajib dipilih | Unit test |
+| S27 | Sebagian | "Habis" tampil di stok kasir. **Sisa: peta** | Unit test |
+| S31 | Selesai | Warna tautan, tab aktif, dan placeholder digelapkan sampai minimal 4,5:1 | Unit test (rasio), browser |
+| S32 | Selesai | Tombol kurangi/tambah, tab, filter, dan ikon header minimal 48dp | Unit test (stepper), browser |
+
+R33 (Rendah) juga ditangani: baris daftar di Login turun ke baris baru bila tidak muat. Sudah dicek di emulator (360dp, font 2.0).
 
 **Riwayat PR:** #36 ter-merge saat CI-nya gagal, sehingga OTA-nya tidak terbit. Penyebabnya satu tes baru (S4) yang memeriksa layar sebelum selesai diperbarui, bukan kode aplikasi. #36 dibatalkan lewat #38, lalu dipasang kembali lewat #37 dengan tes yang sudah dibetulkan. OTA #37 terbit di channel `preview` (data mock). **APK staging tidak menerimanya**, jadi uji dengan API live perlu APK staging baru.
 

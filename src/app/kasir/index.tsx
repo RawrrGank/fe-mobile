@@ -229,10 +229,9 @@ function Catalog({ tablet, width, outletId }: { outletId?: string; tablet: boole
               accessibilityRole="button"
               accessibilityLabel={qty === 1 ? `Hapus ${item.name} dari keranjang` : `Kurangi jumlah ${item.name}`}
               style={styles.qtyMinus}
-              hitSlop={9}
               testID={`tile-minus-${item.id}`}
             >
-              <Icon name="minus" size={14} strokeWidth={3} />
+              <View style={styles.qtyMinusDot}><Icon name="minus" size={14} strokeWidth={3} /></View>
             </Pressable>
             <View style={styles.qtyBadge} pointerEvents="none">
               <AppText style={styles.qtyText}>{qty}</AppText>
@@ -352,10 +351,10 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 16, paddingRight: 6, paddingTop: 6 },
   brand: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, flexShrink: 1 },
   headerActions: { flexDirection: "row", alignItems: "center" },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   outletRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 44, paddingHorizontal: 16, marginBottom: 6 },
   rowActions: { flexDirection: "row", gap: 8 },
-  circle: { width: 40, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.chipBorder, alignItems: "center", justifyContent: "center" },
+  circle: { width: 48, height: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.chipBorder, alignItems: "center", justifyContent: "center" },
   segment: { marginHorizontal: 16, marginBottom: 12 },
   static: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   toolbar: { paddingHorizontal: 16, gap: 10 },
@@ -376,7 +375,9 @@ const styles = StyleSheet.create({
   tileImage: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.sm, overflow: "hidden", backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   initial: { fontFamily: fonts.extrabold, fontSize: 26, lineHeight: 32 },
   tileName: { fontFamily: fonts.bold, minHeight: 40 },
-  qtyMinus: { position: "absolute", top: 10, right: 42, width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
+  // Area sentuh 48dp agar ketukan yang sedikit meleset tidak menambah barang.
+  qtyMinus: { position: "absolute", top: 0, right: 36, width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  qtyMinusDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
   qtyBadge: { position: "absolute", top: 10, right: 10, minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center" },
   qtyText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 18 },
   cbar: {

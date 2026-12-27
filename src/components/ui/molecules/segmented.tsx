@@ -48,6 +48,6 @@ export function Segmented<T extends string>({
 
 const styles = StyleSheet.create({
   seg: { flexDirection: "row", padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSoft },
-  btn: { flex: 1, minHeight: 38, paddingHorizontal: 6, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  btn: { flex: 1, minHeight: 48, paddingHorizontal: 6, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   on: { backgroundColor: colors.lime },
 });

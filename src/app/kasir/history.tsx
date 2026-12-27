@@ -64,7 +64,7 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
   const list = usePagedList(["kasir-orders", outletId, dateFilter, status], load, (item: OrderSummary) => item.id);
   const refreshOrders = list.refresh;
   const money = useMoney();
-  const { retry: refreshSummary, refresh: reloadSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(!showCashier, outletId));
+  const { retry: refreshSummary, refresh: reloadSummary, value: summary, error: summaryError } = useApiQuery(["kasir-summary", !showCashier, outletId], () => kasirSummary(outletId));
 
   useFocusEffect(useCallback(() => {
     if (seen.current) {
@@ -77,7 +77,6 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
   const ordersPull = usePullRefresh(refreshOrders, reloadSummary);
 
   const pending = summary?.pending ?? 0;
-  const mine = summary?.mine;
   // "Lihat ›" menyaring daftar ke order QR yang menunggu bayar hari ini (sama dengan hitungan di kartu).
   const showPending = () => onFiltersChange({ date: "today", status: "PENDING" });
 
@@ -105,16 +104,18 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
                   </View>
                 </>
               }
-              bottom={mine || pending > 0 ? (
-                <View style={styles.split}>
-                  {mine ? (
-                    <View style={[styles.splitCell, pending > 0 && styles.splitDivider]}>
-                      <AppText variant="caption" color={colors.muted}>Kamu · QRIS</AppText>
-                      <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(mine.amount)} · {mine.count} trx</AppText>
-                    </View>
-                  ) : null}
+              bottom={summary ? (
+                <>
+                  <View style={styles.split}>
+                    {([["Tunai", summary.cash], ["QRIS", summary.qris]] as const).map(([label, total], index) => (
+                      <View key={label} style={[styles.splitCell, index === 0 && styles.splitDivider]}>
+                        <AppText variant="caption" color={colors.muted}>{label} · {total.count} trx</AppText>
+                        <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{money(total.amount)}</AppText>
+                      </View>
+                    ))}
+                  </View>
                   {pending > 0 ? (
-                    <Pressable style={styles.splitCell} onPress={showPending} accessibilityRole="button"
+                    <Pressable style={styles.pendingRow} onPress={showPending} accessibilityRole="button"
                       accessibilityLabel={`Menunggu bayar, ${pending} QR. Lihat daftar`} testID="btn-pending-filter">
                       <View style={styles.pendingLine}>
                         <View style={styles.pendingDot} />
@@ -123,7 +124,7 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
                       <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }}>{pending} QR · Lihat ›</AppText>
                     </Pressable>
                   ) : null}
-                </View>
+                </>
               ) : undefined}
             />
             {summaryError ? <FlatRow dot={colors.danger} title="Ringkasan gagal dimuat" link="Coba lagi" onPress={refreshSummary} bottomBorder={false} /> : null}
@@ -152,6 +153,10 @@ const styles = StyleSheet.create({
   split: { flexDirection: "row" },
   splitCell: { flex: 1, paddingVertical: 10, paddingHorizontal: 16, gap: 2 },
   splitDivider: { borderRightWidth: 1, borderRightColor: colors.borderSoft },
+  pendingRow: {
+    flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 8, minHeight: 48,
+    paddingVertical: 8, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: colors.borderSoft,
+  },
   pendingLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   pendingDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.warning },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

@@ -125,7 +125,7 @@ export function FilterDropdown({
 const styles = StyleSheet.create({
   anchor: { flexShrink: 1, maxWidth: "100%" },
   pill: {
-    flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 10,
+    flexDirection: "row", alignItems: "center", gap: 6, minHeight: 48, paddingHorizontal: 10,
     borderRadius: radius.pill, borderWidth: 1, borderColor: colors.chipBorder, backgroundColor: colors.white,
   },
   label: { fontFamily: fonts.bold, fontSize: 13, flexShrink: 1 },
@@ -135,6 +135,6 @@ const styles = StyleSheet.create({
     borderRadius: 16, ...shadow.menu,
   },
   list: { padding: 16, gap: 4 },
-  option: { minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10 },
+  option: { minHeight: 48, justifyContent: "center", paddingHorizontal: 12, borderRadius: 10 },
   optionOn: { backgroundColor: colors.menuSelected },
 });

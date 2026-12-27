@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { Card, Chip, ChipRow, InfoRow, ListItem, PagedFooter, Stat, Stepper } from "@/components/ui";
 
 describe("Card, InfoRow, Stat", () => {
@@ -84,6 +84,15 @@ describe("Stepper", () => {
     await fireEvent.press(screen.getByLabelText("Tambah kopi"));
     expect(onDec).toHaveBeenCalledTimes(1);
     expect(onInc).toHaveBeenCalledTimes(1);
+  });
+
+  it("area sentuh minimal 48dp (S32)", async () => {
+    await render(<Stepper value={1} onDec={() => undefined} onInc={() => undefined} label="kopi" />);
+    for (const label of ["Kurangi kopi", "Tambah kopi"]) {
+      const style = StyleSheet.flatten(screen.getByLabelText(label).props.style);
+      expect(style.width).toBeGreaterThanOrEqual(48);
+      expect(style.height).toBeGreaterThanOrEqual(48);
+    }
   });
 
   it("incDisabled mencegah tambah", async () => {

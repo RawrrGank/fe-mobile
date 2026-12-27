@@ -447,23 +447,26 @@ describe("peran kasir", () => {
 describe("kasirSummary (mock)", () => {
   it("menghitung order PAID hari ini dan jumlah QRIS pending", async () => {
     toOwner();
-    const before = await kasirSummary(false);
+    const before = await kasirSummary();
     const item = await product("unlimited", 10_000);
     await orders.checkoutCash({ items: [line(item.id, 2)], cashReceived: 20_000 });
     const qris = await orders.checkoutQris({ items: [line(item.id)] });
-    const after = await kasirSummary(false);
+    const after = await kasirSummary();
     expect(after.today).toEqual({ count: before.today.count + 1, amount: before.today.amount + 20_000 });
     expect(after.pending).toBe((before.pending ?? 0) + 1);
     simulateMockPayment(qris.payment!.paymentId!);
-    const settled = await kasirSummary(false);
+    const settled = await kasirSummary();
     expect(settled.today).toEqual({ count: after.today.count + 1, amount: after.today.amount + 10_000 });
     expect(settled.pending).toBe(before.pending);
-    expect(settled.mine).toBeDefined();
+    // S16: tunai dan QRIS selalu menjumlah ke total.
+    expect(settled.cash.amount + settled.qris.amount).toBe(settled.today.amount);
+    expect(settled.cash.count + settled.qris.count).toBe(settled.today.count);
+    expect(settled.cash.amount - before.cash.amount).toBe(20_000);
   });
 
   it("filter outlet membatasi hasil", async () => {
-    const all = await kasirSummary(false);
-    const o2 = await kasirSummary(false, "o2");
+    const all = await kasirSummary();
+    const o2 = await kasirSummary("o2");
     expect(o2.today.count).toBeLessThanOrEqual(all.today.count);
   });
 });

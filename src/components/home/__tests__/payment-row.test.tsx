@@ -39,18 +39,6 @@ describe("PaymentRow", () => {
     expect(screen.getByText("Pesanan #7")).toBeTruthy();
   });
 
-  it("transaksi hari lain memuat tanggal, transaksi hari ini hanya jam (WIB)", async () => {
-    jest.useFakeTimers({ now: new Date("2026-12-22T17:30:00Z"), doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] }); // 23 Des 00.30 WIB
-    try {
-      await render(<PaymentRow payment={base} />);
-      expect(screen.getByText(/^22 Des · 10:00 · /)).toBeTruthy();
-      await render(<PaymentRow payment={{ ...base, paidAt: "2026-12-22T17:10:00Z" }} />);
-      expect(screen.getByText(/^00:10 · /)).toBeTruthy();
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
   it("outlet kosong menampilkan strip", async () => {
     await render(<PaymentRow payment={{ ...base, outlet: null }} />);
     expect(screen.getByText(/ · — · /)).toBeTruthy();

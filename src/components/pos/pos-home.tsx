@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { useMoney } from "@/hooks/use-money";
-import { BalanceToggle, AppText, Button, FlatRow, Icon } from "@/components/ui";
+import { BalanceToggle, AppText, Button, Icon } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { wibRange } from "@/lib/date-range";
 import { timeWib } from "@/lib/format";
@@ -87,10 +87,6 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
     })),
   ];
 
-  // Kosong baru berarti aman bila stok dan kasir sama-sama berhasil dimuat.
-  const attentionFailed = !!low.error || !!cashierList.error;
-  const attentionReady = !attentionFailed && !!low.value && !!cashierList.value;
-
   const today = data.today;
   const todayLine = !today ? "Belum bisa dimuat" : today.count === 0 ? "Belum ada transaksi"
     : `${today.count} transaksi${today.lastAt ? ` · terakhir ${timeWib(today.lastAt)} WIB` : ""}`;
@@ -130,7 +126,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
           <View style={styles.attnHead}>
             <AppText style={{ flex: 1, fontFamily: fonts.extrabold, fontSize: 16 }}>
               Perlu perhatian
-              <AppText style={{ fontFamily: fonts.semibold, fontSize: 16 }} color={colors.muted}>{attentionReady ? ` · ${attention.length}` : ""}</AppText>
+              <AppText style={{ fontFamily: fonts.semibold, fontSize: 16 }} color={colors.muted}>{` · ${attention.length}`}</AppText>
             </AppText>
             {attention.length > MAX_ATTENTION ? (
               <Button title="Lihat semua" variant="link" onPress={() => router.push({ pathname: "/pos/products", params: { filter: "low", lowScope: outletId ? undefined : "all" } })} />
@@ -148,13 +144,7 @@ export function PosHomeContent({ onDeactivate, busy }: { onDeactivate: () => voi
               </Pressable>
             </View>
           ))}
-          {attentionFailed ? (
-            <FlatRow dot={colors.danger} title={`${[low.error && "Stok", cashierList.error && "Akun kasir"].filter(Boolean).join(" dan ")} gagal dimuat`}
-              link="Coba lagi" bottomBorder={false} testID="attention-failed"
-              onPress={() => { if (low.error) low.retry(); if (cashierList.error) cashierList.retry(); }} />
-          ) : !attentionReady ? (
-            <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Memuat stok dan akun kasir…</AppText>
-          ) : !attention.length ? (
+          {!attention.length ? (
             <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Semua aman. Tidak ada stok menipis atau kasir yang perlu dicek.</AppText>
           ) : null}
           <View style={styles.band} />

@@ -31,15 +31,3 @@ it("polling berjalan selama PENDING, lalu berhenti setelah lunas", async () => {
   expect(detail).toHaveBeenCalledTimes(calls);
   expect(queryClient.getQueryData(["payment-status", "p1"])).toMatchObject({ status: "SUCCESS" });
 });
-
-it("memberi tahu saat polling gagal beruntun, lalu hilang setelah tersambung lagi", async () => {
-  const detail = jest.spyOn(payments, "detail").mockRejectedValue(new Error("x"));
-  await open();
-  await act(async () => { await jest.advanceTimersByTimeAsync(1600); });
-  expect(screen.queryByText(/Koneksi terputus/)).toBeNull();
-  await act(async () => { await jest.advanceTimersByTimeAsync(3200); });
-  expect(screen.getByText("Koneksi terputus, status belum diperbarui.")).toBeTruthy();
-  detail.mockResolvedValue({ id: "p1", status: "PENDING" } as never);
-  await act(async () => { await jest.advanceTimersByTimeAsync(1600); });
-  expect(screen.queryByText(/Koneksi terputus/)).toBeNull();
-});

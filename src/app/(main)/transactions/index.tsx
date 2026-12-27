@@ -5,7 +5,6 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-
 import { useMoney } from "@/hooks/use-money";
 import { StatusText } from "@/components/payments/status-text";
 import { AppText, BalanceToggle, Button, EmptyState, FilterDropdown, FlatRow, Icon, Screen } from "@/components/ui";
-import { inOutletOrUnknown, useNeedsReview } from "@/hooks/use-needs-review";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useApiQuery } from "@/hooks/use-api-query";
@@ -25,7 +24,7 @@ const openPayment = (item: Pick<PaymentDetail, "id" | "status">) =>
 export default function Transactions() {
   const { status: initialStatus } = useLocalSearchParams<{ status?: string }>();
   const [source, setSource] = useState<Source>();
-  const [status, setStatus] = useState<Status>(initialStatus === "PENDING" || initialStatus === "NEEDS_REVIEW" ? initialStatus : "SUCCESS");
+  const [status, setStatus] = useState<Status>(initialStatus === "PENDING" ? "PENDING" : "SUCCESS");
   const [period, setPeriod] = useState<RangeKey | "all">("all");
   const [reload, setReload] = useState(0);
   const { outletId, selectOutlet, outlets, outletName, error: outletError, retry: retryOutlets } = useOutletFilter();
@@ -85,31 +84,8 @@ export default function Transactions() {
       ) : null}
       <TransactionList key={`${outletId}:${source}:${status}:${dateFrom}:${dateTo}:${reload}`}
         outletId={outletId} source={source} status={status} dateFrom={dateFrom} dateTo={dateTo} today={today}
-        header={<>
-          {status !== "NEEDS_REVIEW" ? <NeedsReviewSection outletId={outletId} onAll={() => setStatus("NEEDS_REVIEW")} /> : null}
-          {status !== "PENDING" ? <PendingSection outletId={outletId} source={source} onAll={() => setStatus("PENDING")} /> : null}
-        </>} />
+        header={status !== "PENDING" ? <PendingSection outletId={outletId} source={source} onAll={() => setStatus("PENDING")} /> : null} />
     </Screen>
-  );
-}
-
-const outletLabel = (item: PaymentDetail) => item.outlet?.name ?? (item.status === "NEEDS_REVIEW" ? "Outlet belum diketahui" : "—");
-
-/** Uang masuk yang tidak cocok dengan tagihan, disematkan tanpa mengganti filter Status bawaan (QR-10). */
-function NeedsReviewSection({ outletId, onAll }: { outletId: string | null; onAll: () => void }) {
-  const money = useMoney();
-  const { items, count } = useNeedsReview(outletId);
-  if (!items.length) return null;
-  return (
-    <View style={styles.pending}>
-      <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }}>Perlu ditinjau</AppText>
-      {items.slice(0, 3).map((item) => (
-        <FlatRow key={item.id} dot={colors.danger} title={money(item.amount)}
-          subtitle={[`${dateLong(item.createdAt, "Asia/Jakarta")}, ${timeWib(item.createdAt)} WIB`, outletLabel(item)].join(" · ")}
-          link="Buka" onPress={() => openPayment(item)} testID={`review-${item.id}`} />
-      ))}
-      {items.length > 3 ? <FlatRow icon="list" title={`Lihat semua yang perlu ditinjau (${count})`} chevron onPress={onAll} bottomBorder={false} /> : null}
-    </View>
   );
 }
 
@@ -146,14 +122,13 @@ function TransactionList({ outletId, source, status, dateFrom, dateTo, today, he
   outletId: string | null; source?: Source; status: Status; dateFrom?: string; dateTo?: string; today: string; header?: ReactNode;
 }) {
   const load = useCallback(
-    // Filter outlet di server menyembunyikan pembayaran yang outletnya belum diketahui (lihat useNeedsReview).
-    (page: number) => payments.list({ outletId: status === "NEEDS_REVIEW" ? null : outletId, page, dateFrom, dateTo, status, source }),
+    (page: number) => payments.list({ outletId, page, dateFrom, dateTo, status, source }),
     [dateFrom, dateTo, status, source, outletId],
   );
   const list = usePagedList(["payments", "list", outletId, dateFrom, dateTo, status, source], load, (item: PaymentDetail) => item.id);
   const { loading, error, hasNext } = list;
   // Terbaru di atas, apa pun urutan dari server.
-  const items = useMemo(() => list.items.filter(status === "NEEDS_REVIEW" ? inOutletOrUnknown(outletId) : () => true).sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)), [list.items, outletId, status]);
+  const items = useMemo(() => [...list.items].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)), [list.items]);
 
   // Dikelompokkan per tanggal WIB (Hari ini, Kemarin, …).
   const rows = useMemo<Row[]>(() => {
@@ -197,7 +172,7 @@ function TransactionList({ outletId, source, status, dateFrom, dateTo, today, he
 
 function TransactionRow({ item }: { item: PaymentDetail }) {
   const money = useMoney();
-  const meta = [`${timeWib(item.createdAt)} WIB`, outletLabel(item)].join(" · ");
+  const meta = [`${timeWib(item.createdAt)} WIB`, item.outlet?.name ?? "—"].join(" · ");
   return (
     <Pressable accessibilityRole="button" onPress={() => openPayment(item)} testID={`trx-${item.id}`}
       accessibilityLabel={`${sourceLabel[item.source]}, ${money(item.amount)}, ${statusLabel[item.status]}, ${meta}`}

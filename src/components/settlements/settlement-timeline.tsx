@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { useMoney } from "@/hooks/use-money";
 import { AppText } from "@/components/ui";
-import { timeWib, wibDay } from "@/lib/format";
+import { timeWib } from "@/lib/format";
 import type { SettlementUpcoming } from "@/services/settlements";
 import { colors, fonts } from "@/theme";
 import type { Settlement } from "@/types";
@@ -21,17 +21,15 @@ type SlotKind = "done" | "next" | "later";
  * Linimasa jadwal settlement (Part 3 Arah C): five WIB slots for one day. Past slots list each outlet's result,
  * the next slot (today only) lists what is waiting per outlet, later slots say "Belum berjalan".
  */
-export function SettlementTimeline({ items, schedule, upcoming, isToday, now, allOutlets }: {
+export function SettlementTimeline({ items, schedule, upcoming, isToday, allOutlets }: {
   items: Settlement[];
   schedule: readonly string[];
   upcoming?: SettlementUpcoming;
   isToday: boolean;
-  now: Date;
   allOutlets: boolean;
 }) {
   const money = useMoney();
-  // Setelah jadwal terakhir, pencairan berikutnya jatuh besok: semua jadwal hari ini sudah berjalan.
-  const nextSlot = isToday && upcoming && wibDay(new Date(upcoming.nextSettlementAt)) === wibDay(now) ? timeWib(upcoming.nextSettlementAt) : undefined;
+  const nextSlot = isToday && upcoming ? timeWib(upcoming.nextSettlementAt) : undefined;
   const nextIndex = nextSlot ? schedule.indexOf(nextSlot) : -1;
 
   return (
@@ -128,8 +126,7 @@ const styles = StyleSheet.create({
   node: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, marginTop: 4 },
   line: { flex: 1, width: 2, backgroundColor: colors.divider, marginVertical: 2 },
   body: { flex: 1, paddingBottom: 18 },
-  // Membungkus ke baris berikutnya agar nominal tidak terpotong pada huruf besar.
-  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 8 },
+  head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8 },
   time: { fontFamily: fonts.extrabold, fontSize: 15 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.divider },
   rowTitle: { fontFamily: fonts.bold, fontSize: 14 },

@@ -10,16 +10,15 @@ import { useMoney } from "@/hooks/use-money";
 import { PendingQrRow } from "@/components/payments/pending-qr-row";
 import { PaymentRow, RevenueChart, SettlementList, SettlementUpcomingCard } from "@/components/home";
 import { AppText, BalanceToggle, BottomSheet, Button, confirmDialog, EmptyState, FlatRow, Icon, Logo, Notice, ScheduleStepper, Segmented, SheetOption, SummaryCard } from "@/components/ui";
-import { useNeedsReview } from "@/hooks/use-needs-review";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { dateLong, firstName, greeting, nextRunLabel, rupiah, timeWib, wibDay } from "@/lib/format";
+import { dateLong, firstName, greeting, rupiah, timeWib, wibDay } from "@/lib/format";
 import { errorMessage } from "@/lib/errors";
 import { account } from "@/services/account";
 import { queryKeys } from "@/lib/query-client";
 import { home } from "@/services/home";
 import { useMock } from "@/services/http";
-import { settlements, settlementsForDay, type SettlementUpcoming } from "@/services/settlements";
+import { settlements, type SettlementUpcoming } from "@/services/settlements";
 import { cartTotals, useCart } from "@/store/cart-store";
 import { useOutletStore } from "@/store/outlet-store";
 import { setPosActive, usePos } from "@/store/pos-store";
@@ -56,14 +55,12 @@ export default function Home() {
   const revenue = { value: revenueQuery.data, error: revenueQuery.error ? errorMessage(revenueQuery.error) : undefined };
   const current = homeQuery.data;
   const homeError = homeQuery.error ? { message: homeQuery.error.message } : undefined;
-  // Kueri terpisah: bila gagal, hanya baris ini yang tidak tampil.
-  const { items: needsReview, count: needsReviewCount, refresh: refetchNeedsReview } = useNeedsReview(outletId);
   const { refetch: refetchHome } = homeQuery;
   const { refetch: refetchRevenue } = revenueQuery;
   const load = useCallback(async () => {
     setToday(new Date());
-    await Promise.all([refetchHome(), refetchRevenue(), refetchNeedsReview()]);
-  }, [refetchHome, refetchRevenue, refetchNeedsReview]);
+    await Promise.all([refetchHome(), refetchRevenue()]);
+  }, [refetchHome, refetchRevenue]);
 
   useEffect(() => {
     if (current) setPosActive(current.posActive);
@@ -80,13 +77,10 @@ export default function Home() {
   const loadSettlements = useCallback(async () => {
     const [recent, successful] = await Promise.all([
       settlements.list({ outletId, size: 20, now: today }),
-      settlements.list({ outletId, size: 1, status: "SUCCESS", now: today }),
+      settlements.list({ outletId, size: 20, status: "SUCCESS", now: today }),
     ]);
     const first = successful.data[0];
-    // Teksnya menyebut satu tanggal, jadi semua jadwal di tanggal WIB itu dijumlahkan.
-    const latest = first
-      ? (await settlementsForDay(outletId, wibDay(new Date(first.createdAt)), today)).filter((item) => item.status === "SUCCESS")
-      : [];
+    const latest = first ? successful.data.filter((item) => item.periodEnd === first.periodEnd) : [];
     const last = first && {
       ...first,
       netAmount: latest.reduce((sum, item) => sum + item.netAmount, 0),
@@ -96,15 +90,15 @@ export default function Home() {
   }, [outletId, today]);
   // Riwayat hanya dimuat saat tab Settlement dibuka.
   const { value: history, error: settlementError, retry: retrySettlements } = useApiQuery(["settlements", "home", outletId, today], loadSettlements, { enabled: tab === "set" });
-  // Jadwal berikutnya dipakai di sheet Jadwal settlement, jadi dimuat di kedua tab.
+  // Jadwal berikutnya dipakai di kartu Transaksi hari ini, jadi dimuat di kedua tab.
   const { value: upcoming, error: upcomingError, retry: retryUpcoming } = useApiQuery(["settlements", "upcoming", outletId, today], () => settlements.upcoming(outletId, today));
   const todayTotal = revenue?.value?.todayTotal;
   const todayCount = revenue?.value?.todayCount ?? revenue?.value?.daily?.find((day) => day.date === wibDay(today))?.count;
   const last = history?.last;
-  const failedItems = history?.items.filter((item) => item.status !== "SUCCESS" && today.getTime() - new Date(item.periodEnd).getTime() <= 7 * 86400000) ?? [];
+  const failedRecent = history?.items.filter((item) => item.status !== "SUCCESS" && today.getTime() - new Date(item.periodEnd).getTime() <= 7 * 86400000).length ?? 0;
   const nextToday = upcoming ? wibDay(new Date(upcoming.nextSettlementAt)) === wibDay(today) : false;
   const nextTime = upcoming && nextToday ? timeWib(upcoming.nextSettlementAt) : undefined;
-  const nextLabel = upcoming ? nextRunLabel(upcoming.nextSettlementAt, today) : "";
+  const nextLabel = upcoming ? `${timeWib(upcoming.nextSettlementAt)} WIB` : "";
   const outletInactive = (onlyOutlet ?? outlet)?.status === "INACTIVE";
   // Nama outlet sudah ada di pill atas; di kartu hanya perlu saat cakupan "Semua outlet" atau outlet nonaktif.
   const showOutletLine = (hasMultipleOutlets && !outletId) || outletInactive;
@@ -142,16 +136,6 @@ export default function Home() {
       setBar(null);
     }
     setSheet(null);
-  }
-
-  /** Buka hari yang memuat kegagalan terbaru; layar Settlement hanya punya Hari ini dan Kemarin. */
-  function openFailedSettlement() {
-    const latest = failedItems[0];
-    if (!latest) return;
-    const day = wibDay(new Date(latest.createdAt));
-    if (day === wibDay(new Date())) router.push("/settlements");
-    else if (day === wibDay(new Date(Date.now() - 86_400_000))) router.push({ pathname: "/settlements", params: { day: "yesterday" } });
-    else router.push({ pathname: "/settlements/[id]", params: { id: latest.id } });
   }
 
   const eye = <BalanceToggle />;
@@ -208,7 +192,7 @@ export default function Home() {
                 {outletInactive ? <AppText variant="caption" color={colors.muted}>· Nonaktif</AppText> : null}
               </View> : null}
               <View>
-                <AppText variant="caption" color={colors.muted}>QRIS hari ini</AppText>
+                <AppText variant="caption" color={colors.muted}>Transaksi hari ini</AppText>
                 <View style={styles.amtRow}>
                   <AppText style={styles.todayAmt} numberOfLines={1} adjustsFontSizeToFit>{todayTotal === undefined ? "—" : money(todayTotal)}</AppText>
                   {eye}
@@ -216,11 +200,7 @@ export default function Home() {
                 <AppText variant="caption" color={colors.muted}>{todayCount === undefined ? dateLong(today, "Asia/Jakarta") : `${todayCount} transaksi berhasil`}</AppText>
               </View>
               {revenue?.error ? (
-                <FlatRow dot={colors.danger} title="QRIS hari ini gagal dimuat" link="Coba lagi" onPress={() => void load()} testID="btn-retry-today" />
-              ) : null}
-              {needsReview.length ? (
-                <FlatRow dot={colors.danger} title={`Perlu ditinjau (${needsReviewCount})`} subtitle="Uang masuk yang tidak cocok dengan tagihan" link="Lihat"
-                  onPress={() => router.push({ pathname: "/transactions", params: { status: "NEEDS_REVIEW" } })} testID="needs-review" />
+                <FlatRow dot={colors.danger} title="Transaksi hari ini gagal dimuat" link="Coba lagi" onPress={() => void load()} testID="btn-retry-today" />
               ) : null}
               <PendingQrRow outletId={outletId} />
               <RevenueChart daily={revenue?.value?.daily} hide={hide} error={revenue?.error} picked={bar} onPick={setBar} onRetry={() => void load()}
@@ -275,10 +255,7 @@ export default function Home() {
           </>
         ) : (
           <>
-            {failedItems.length ? (
-              <FlatRow dot={colors.danger} danger title={`${failedItems.length} settlement gagal dalam 7 hari terakhir`}
-                subtitle="Dana ikut jadwal berikutnya setelah rekening diperbaiki." link="Lihat" onPress={openFailedSettlement} testID="failed-settlements" />
-            ) : null}
+            {failedRecent > 0 ? <Notice tone="err">{`${failedRecent} settlement gagal dalam 7 hari terakhir. Cek di Riwayat Settlement.`}</Notice> : null}
 
             {/* 1. Total settlement terakhir */}
             <SummaryCard
@@ -326,7 +303,6 @@ export default function Home() {
                     {upcoming.pendingCount > 0 ? `Estimasi dari ${upcoming.pendingCount} transaksi · ${destination(upcoming, !outletId)}` : "Tidak ada dana yang menunggu."}
                   </AppText>
                   <View style={{ paddingTop: 10 }}><ScheduleStepper times={upcoming.scheduleWib} nextTime={nextTime} showNextLabel={false} /></View>
-                  <AppText variant="caption" color={colors.muted} style={{ paddingTop: 6 }}>{`Pencairan berikutnya ${nextLabel}`}</AppText>
                 </>
               ) : upcomingError ? (
                 <EmptyState title={upcomingError} action={<Button title="Coba lagi" onPress={retryUpcoming} />} />

@@ -1,8 +1,6 @@
 import { useInfiniteQuery, useQueryClient, type InfiniteData, type QueryKey } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
-import { errorMessage } from "@/lib/errors";
-
 /** Bentuk minimal halaman yang dibutuhkan; `Page` dari service pos/orders/payments semuanya memenuhinya. */
 type Page<T> = { data: T[]; meta: { totalPages: number; total?: number } };
 type Pages<T> = InfiniteData<Page<T>, number>;
@@ -58,7 +56,7 @@ export function usePagedList<T>(queryKey: QueryKey, load: (page: number) => Prom
   return {
     items,
     loading: isFetching,
-    error: query.isError && !isFetching ? errorMessage(query.error, "Gagal memuat data.") : "",
+    error: query.isError && !isFetching ? (query.error instanceof Error ? query.error.message : "Gagal memuat data.") : "",
     hasNext: !!hasNextPage,
     total: data?.pages[0]?.meta.total,
     refresh,

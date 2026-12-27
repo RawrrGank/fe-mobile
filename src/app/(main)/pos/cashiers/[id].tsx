@@ -160,7 +160,7 @@ export default function CashierDetail() {
       </BottomSheet>
 
       <PasswordReveal visible={password !== undefined} onClose={() => setPassword(undefined)} title="Password baru kasir"
-        username={cashier.username} password={password} />
+        outlet={cashier.outlet} username={cashier.username} password={password} />
     </Screen>
   );
 }

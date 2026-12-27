@@ -6,7 +6,7 @@ import { LocationPicker } from "@/components/onboarding";
 import { OutletOtp } from "@/components/outlets";
 import { AppText, Button, EmptyState, Icon, Notice, Screen, SelectField, TextField } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, fieldErrors } from "@/lib/errors";
 import { matchCity } from "@/lib/match-city";
 import { formatBusinessLocation, parseBusinessLocation } from "@/lib/validation";
 import { ApiError, useMock } from "@/services/http";
@@ -26,6 +26,14 @@ const titles = {
   ACTIVATE: "Aktifkan outlet", DEACTIVATE: "Nonaktifkan outlet",
 };
 type Mode = keyof typeof titles;
+
+type Field = "name" | "qrisName" | "coordinates" | "address" | "city" | "account";
+type Errors = Partial<Record<Field, string>>;
+/** Nama kolom di API → kolom di form. */
+const API_FIELD: Record<string, Field> = {
+  name: "name", displayNameQris: "qrisName", location: "coordinates", "location.lat": "coordinates", "location.lng": "coordinates",
+  address: "address", cityCode: "city", settlementAccountId: "account",
+};
 
 /**
  * Part 3 P2: show the effect of a change, and block a deactivation that would be refused, BEFORE asking for OTP.
@@ -115,7 +123,13 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   const email = maskEmail(useAuthStore((state) => state.user?.email));
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const [error, setError] = useState<{ message: string; field?: "name" | "account"; pending?: boolean }>();
+  const [error, setError] = useState<{ message: string; pending?: boolean }>();
+  const [errors, setErrors] = useState<Errors>({});
+  /** Mengubah isian sekaligus menghapus galat kolom itu. */
+  const edit = (field: Field, set: (value: string) => void) => (value: string) => {
+    set(value);
+    setErrors((current) => ({ ...current, [field]: undefined }));
+  };
   const editFields = mode === "CREATE" || mode === "UPDATE";
   const pickAccount = mode === "CREATE" || mode === "CHANGE_ACCOUNT";
 
@@ -128,6 +142,7 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   function clearFields() {
     for (const set of [setName, setQrisName, setAddress, setCity, setCoordinates, setAccountId, setLocationHint]) set("");
     setError(undefined);
+    setErrors({});
   }
 
   async function request(body: OutletChange) {
@@ -139,12 +154,15 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
       setPending(await outlets.request(body));
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : undefined;
-      setError({
-        message: errorMessage(failure),
-        field: code === "OUTLET_NAME_ALREADY_USED" ? "name" :
-          code && ["BANK_ACCOUNT_NOT_OWNED", "BANK_ACCOUNT_ALREADY_LINKED", "BANK_ACCOUNT_NOT_FOUND"].includes(code) ? "account" : undefined,
-        pending: code === "OUTLET_HAS_PENDING_PAYMENTS",
-      });
+      const found: Errors = {};
+      for (const [key, message] of Object.entries(fieldErrors(failure))) {
+        const field = API_FIELD[key.replace(/^data\./, "")];
+        if (field) found[field] ??= message;
+      }
+      if (code === "OUTLET_NAME_ALREADY_USED") found.name = errorMessage(failure);
+      if (code && ["BANK_ACCOUNT_NOT_OWNED", "BANK_ACCOUNT_ALREADY_LINKED", "BANK_ACCOUNT_NOT_FOUND"].includes(code)) found.account = errorMessage(failure);
+      setErrors(found);
+      if (!Object.keys(found).length) setError({ message: errorMessage(failure), pending: code === "OUTLET_HAS_PENDING_PAYMENTS" });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -152,23 +170,21 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   }
 
   function submit() {
-    if (pickAccount && !accounts.some((account) => account.id === accountId)) {
-      setError({ field: "account", message: "Pilih rekening pencairan." });
-      return;
-    }
+    // Semua kolom diperiksa sekaligus, bukan berhenti di galat pertama.
+    const found: Errors = {};
     if (editFields) {
-      if (coordinates.trim() && !location) {
-        setError({ message: "Isi koordinat dengan format lintang, bujur atau pilih titik di peta." });
-        return;
-      }
-      if (name.trim().length < 3) {
-        setError({ field: "name", message: "Nama outlet minimal 3 karakter." });
-        return;
-      }
-      if (!/^[A-Za-z0-9 .,-]{1,25}$/.test(qrisName.trim()) || !address.trim() || !city || (mode === "CREATE" && !location)) {
-        setError({ message: "Isi nama QRIS dengan huruf, angka, spasi, titik, koma atau tanda hubung, lalu lengkapi alamat, kota, dan lokasi." });
-        return;
-      }
+      if (name.trim().length < 3) found.name = "Nama outlet minimal 3 karakter.";
+      if (!/^[A-Za-z0-9 .,-]{1,25}$/.test(qrisName.trim())) found.qrisName = "Isi dengan huruf, angka, spasi, titik, koma, atau tanda hubung.";
+      if (coordinates.trim() && !location) found.coordinates = "Isi koordinat dengan format lintang, bujur atau pilih titik di peta.";
+      else if (mode === "CREATE" && !location) found.coordinates = "Pilih titik di peta atau isi koordinatnya.";
+      if (!address.trim()) found.address = "Isi alamat outlet.";
+      if (!city) found.city = "Pilih kota/kabupaten.";
+    }
+    if (pickAccount && !accounts.some((account) => account.id === accountId)) found.account = "Pilih rekening pencairan.";
+    setError(undefined);
+    setErrors(found);
+    if (Object.keys(found).length) return;
+    if (editFields) {
       const fields: Omit<OutletFields, "location"> = { name: name.trim(), displayNameQris: qrisName.trim(), address: address.trim(), cityCode: city };
       if (mode === "CREATE") {
         if (location) void request({ type: mode, data: { ...fields, location, settlementAccountId: accountId } });
@@ -252,7 +268,7 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
   return (
     <Screen title={titles[mode]} back>
       {conflict ? <Notice tone="err">{conflict}</Notice> : null}
-      {error && !error.field ? <Notice tone="err">{error.message}</Notice> : null}
+      {error ? <Notice tone="err">{error.message}</Notice> : null}
       {error?.pending && outlet ? <>
         <Button title="Lihat pembayaran menunggu" variant="outline" onPress={() => {
           useOutletStore.getState().select(outlet.id);
@@ -266,20 +282,21 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
       {!editFields && outlet ? <AppText variant="h2">{outlet.name}</AppText> : null}
       {hasDraft ? <Button title="Kosongkan isian" variant="link" size="sm" disabled={busy} onPress={clearFields} /> : null}
       {editFields ? <>
-        <TextField label="Nama outlet" value={name} onChangeText={setName} maxLength={40} error={error?.field === "name" ? error.message : undefined} />
-        <TextField label="Nama tampilan QRIS" value={qrisName} onChangeText={setQrisName} maxLength={25} />
+        <TextField label="Nama outlet" value={name} onChangeText={edit("name", setName)} maxLength={40} autoCorrect={false} error={errors.name} />
+        <TextField label="Nama tampilan QRIS" value={qrisName} onChangeText={edit("qrisName", setQrisName)} maxLength={25} autoCorrect={false} error={errors.qrisName} />
         <Button title={location ? "Cari atau ubah lokasi" : "Cari alamat"} variant="outline" icon="map"
           disabled={busy} onPress={() => setMapOpen(true)} />
-        <TextField label="Koordinat outlet" value={coordinates} onChangeText={setCoordinates} editable={!busy}
+        <TextField label="Koordinat outlet" value={coordinates} onChangeText={edit("coordinates", setCoordinates)} editable={!busy} error={errors.coordinates}
           placeholder="-6.921846, 107.607083" hint="Lintang, bujur" />
-        <TextField label="Alamat" value={address} onChangeText={setAddress} maxLength={500} multiline />
-        <SelectField label="Kota/kabupaten" value={city} onChange={setCity}
+        <TextField label="Alamat" value={address} onChangeText={edit("address", setAddress)} maxLength={500} multiline error={errors.address} />
+        <SelectField label="Kota/kabupaten" value={city} onChange={edit("city", setCity)} error={errors.city}
           options={cities.map(({ code, name }) => ({ value: code, label: name }))} />
         {locationHint ? <AppText variant="caption" color={colors.muted}>{locationHint}</AppText> : null}
       </> : null}
       {mapOpen ? <LocationPicker value={location} onClose={() => setMapOpen(false)}
         onConfirm={(point, place) => {
           setCoordinates(formatBusinessLocation(point));
+          setErrors((current) => ({ ...current, coordinates: undefined, ...(place ? { address: undefined, city: undefined } : {}) }));
           if (place) {
             const match = matchCity(cities, place.cityNames);
             setAddress(place.address.slice(0, 500));
@@ -291,8 +308,7 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
           setMapOpen(false);
         }} /> : null}
       {pickAccount ? <>
-        <SelectField label="Rekening pencairan" value={accountId} onChange={setAccountId}
-          error={error?.field === "account" ? error.message : undefined}
+        <SelectField label="Rekening pencairan" value={accountId} onChange={edit("account", setAccountId)} error={errors.account}
           options={accounts.map(({ id, holderName, accountNumberMasked }) => ({ value: id, label: `${accountNumberMasked} · ${holderName}` }))} />
         {!accounts.length ? <Notice tone="info">Belum ada rekening aktif yang dapat dipilih.</Notice> : null}
       </> : null}
@@ -320,6 +336,9 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
           useOutletStore.getState().select(outlet.id);
           router.push({ pathname: "/transactions", params: { status: "PENDING" } });
         }} />
+      ) : null}
+      {Object.values(errors).some(Boolean) ? (
+        <AppText variant="small" color={colors.danger} accessibilityRole="alert">Lengkapi atau perbaiki kolom yang ditandai merah.</AppText>
       ) : null}
       <Button title={email ? `Kirim kode ke ${email}` : "Kirim kode OTP"} testID="btn-outlet-send-otp"
         variant={mode === "DEACTIVATE" ? "danger" : "primary"}

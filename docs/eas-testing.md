@@ -37,6 +37,8 @@ Agar workflow jalan:
 
 `bash scripts/eas-build.sh` menjalankan `expo-doctor`, lint, typecheck, dan test lebih dulu, dan berhenti sebelum build bila ada yang gagal.
 
+`bash scripts/eas-deploy.sh` membangun APK dari `origin/main` terbaru lewat worktree sementara, sehingga branch dan perubahan lokal tidak tersentuh. Default profile-nya `staging` (API real); gunakan `bash scripts/eas-deploy.sh preview` untuk APK mock. Skrip ini hanya membuat APK, tidak mengirim OTA atau men-deploy backend.
+
 - Menambah/menghapus library native (mis. `expo-camera`)
 - Memperbarui versi React Native atau library native yang sudah dipakai
 - Mengubah `app.json` yang bersifat native: permission, icon, splash, package name

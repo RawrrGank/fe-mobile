@@ -536,9 +536,10 @@ describe("kasirSummary (real)", () => {
       if (query.get("status") === "PENDING") return page([], 1, 3);
       return query.get("page") === "1" ? page([paid(10_000), paid(5_000, "CASH")], 2) : page([paid(20_000)], 2);
     });
-    const result = await m.kasir.kasirSummary(true, "o1");
+    const result = await m.kasir.kasirSummary("o1");
     expect(result.today).toEqual({ count: 3, amount: 35_000 });
-    expect(result.mine).toEqual({ count: 2, amount: 30_000 }); // hanya QRIS milik kasir
+    expect(result.cash).toEqual({ count: 1, amount: 5_000 });
+    expect(result.qris).toEqual({ count: 2, amount: 30_000 });
     expect(result.pending).toBe(3);
     const first = new URLSearchParams(req(0).path.split("?")[1]);
     expect(first.get("status")).toBe("PAID");
@@ -546,12 +547,12 @@ describe("kasirSummary (real)", () => {
     expect(first.get("dateFrom")).toBe(first.get("dateTo"));
   });
 
-  it("OWNER di mode real tidak punya agregat `mine`; gagal memuat PENDING -> undefined tanpa menggagalkan ringkasan", async () => {
+  it("gagal memuat PENDING -> undefined tanpa menggagalkan ringkasan", async () => {
     fetchMock.mockImplementation(async (url) => {
       if (url.includes("status=PENDING")) return reply(500, { error: { code: "X", message: "x" } });
       return page([paid(7_000)], 1);
     });
-    const result = await m.kasir.kasirSummary(false);
-    expect(result).toEqual({ today: { count: 1, amount: 7_000 }, mine: undefined, pending: undefined });
+    const result = await m.kasir.kasirSummary();
+    expect(result).toEqual({ today: { count: 1, amount: 7_000 }, cash: { count: 0, amount: 0 }, qris: { count: 1, amount: 7_000 }, pending: undefined });
   });
 });

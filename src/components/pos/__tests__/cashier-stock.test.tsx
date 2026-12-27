@@ -53,6 +53,8 @@ describe("CashierStock daftar", () => {
     expect(screen.getByText("Stok 7 gelas")).toBeTruthy();
     expect(screen.getByText("Tanpa stok")).toBeTruthy();
     expect(screen.getByText("Stok 0 gelas · Nonaktif")).toBeTruthy();
+    // S27: hanya produk yang stoknya 0 yang bertanda.
+    expect(screen.getAllByText("Habis")).toHaveLength(1);
   });
 
   it("indikator tarik-untuk-memuat-ulang tampil sampai pemuatan selesai", async () => {

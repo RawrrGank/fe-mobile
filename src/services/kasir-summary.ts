@@ -4,10 +4,10 @@ import { wibDay } from "@/lib/format";
 import { useMock } from "./http";
 import { orders } from "./orders";
 
-export async function kasirSummary(cashier: boolean, outletId?: string) {
+export async function kasirSummary(outletId?: string) {
   const date = wibDay(new Date());
   const today = { count: 0, amount: 0 };
-  const mine = cashier || useMock ? { count: 0, amount: 0 } : undefined;
+  const byMethod = { CASH: { count: 0, amount: 0 }, QRIS: { count: 0, amount: 0 } };
 
   // TODO(BE): gunakan agregat Hari ini per outlet saat endpoint CASHIER tersedia.
   const filters = { outletId, status: "PAID", dateFrom: date, dateTo: date } as const;
@@ -16,10 +16,8 @@ export async function kasirSummary(cashier: boolean, outletId?: string) {
     for (const order of result.data) {
       today.count += 1;
       today.amount += order.netTotal;
-      if (mine && order.method === "QRIS" && (cashier || order.cashierId === null)) {
-        mine.count += 1;
-        mine.amount += order.netTotal;
-      }
+      byMethod[order.method].count += 1;
+      byMethod[order.method].amount += order.netTotal;
     }
     if (page >= result.meta.totalPages) break;
   }
@@ -30,14 +28,14 @@ export async function kasirSummary(cashier: boolean, outletId?: string) {
   const pending = await orders.list({ outletId, status: "PENDING", dateFrom: date, dateTo: date, page: 1 })
     .then((result) => result.meta.total).catch(() => undefined);
 
-  if (useMock && mine) {
+  if (useMock) {
     for (const payment of mockManualPaymentsToday(date, outletId)) {
       today.count += 1;
       today.amount += payment.amount;
-      mine.count += 1;
-      mine.amount += payment.amount;
+      byMethod.QRIS.count += 1;
+      byMethod.QRIS.amount += payment.amount;
     }
   }
 
-  return { today, mine, pending };
+  return { today, cash: byMethod.CASH, qris: byMethod.QRIS, pending };
 }

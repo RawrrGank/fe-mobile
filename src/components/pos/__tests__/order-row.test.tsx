@@ -14,12 +14,12 @@ const order: OrderSummary = {
 };
 
 describe("OrderRow", () => {
-  it("menampilkan nomor, nominal, status, outlet, dan metode", async () => {
+  it("menampilkan nomor, nominal, status, lalu jam lebih dulu daripada metode dan outlet", async () => {
     await render(<OrderRow order={order} onPress={() => undefined} />);
     expect(screen.getByText("ORD-001")).toBeTruthy();
     expect(screen.getByText("Rp25.000")).toBeTruthy();
     expect(screen.getByText("Lunas")).toBeTruthy();
-    expect(screen.getByText(/Outlet Satu.*Tunai/)).toBeTruthy();
+    expect(screen.getByText(/^22 Des 2026 · 10.00 WIB · Tunai · Outlet Satu$/)).toBeTruthy();
   });
 
   it("label aksesibilitas menggabungkan nomor, nominal, dan status", async () => {
@@ -43,7 +43,7 @@ describe("OrderRow", () => {
 
   it("outlet kosong menampilkan strip", async () => {
     await render(<OrderRow order={{ ...order, outlet: null }} onPress={() => undefined} />);
-    expect(screen.getByText(/^—/)).toBeTruthy();
+    expect(screen.getByText(/ · —$/)).toBeTruthy();
   });
 
   it.each([

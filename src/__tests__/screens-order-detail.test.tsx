@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import OrderDetail from "@/app/kasir/order/[id]";
@@ -9,7 +9,8 @@ import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
-  useFocusEffect: jest.fn(),
+  // Seperti aslinya: berjalan saat layar terbuka, dibersihkan saat ditutup.
+  useFocusEffect: (effect: () => void) => jest.requireActual("react").useEffect(effect, [effect]),
   useLocalSearchParams: () => ({ id: "o1" }),
 }));
 
@@ -49,4 +50,24 @@ it("order PENDING tanpa QR dibuka ulang sekali saja", async () => {
   await waitFor(() => expect(screen.getByTestId("btn-order-cancel")).toBeTruthy());
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(reopen).toHaveBeenCalledTimes(1);
+});
+
+it("QR menunggu: memberi tahu saat polling gagal dua kali, lalu hilang setelah berhasil", async () => {
+  jest.useFakeTimers();
+  try {
+    const pending = { ...order, status: "PENDING", method: "QRIS", payment: { paymentId: "p1", qrString: "QR", validityPeriod: "2030-01-01T00:00:00Z" } };
+    const detail = jest.spyOn(orders, "detail").mockResolvedValue(pending as never);
+    await open();
+    await waitFor(() => expect(screen.getByTestId("btn-order-cancel")).toBeTruthy());
+    detail.mockRejectedValue(new Error("x"));
+    await act(async () => { await jest.advanceTimersByTimeAsync(1600); });
+    expect(screen.queryByText(/Koneksi terputus/)).toBeNull();
+    await act(async () => { await jest.advanceTimersByTimeAsync(1600); });
+    expect(screen.getByText("Koneksi terputus, status belum diperbarui.")).toBeTruthy();
+    detail.mockResolvedValue(pending as never);
+    await act(async () => { await jest.advanceTimersByTimeAsync(1600); });
+    expect(screen.queryByText(/Koneksi terputus/)).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
 });

@@ -31,7 +31,7 @@ export function ScheduleStepper({ times, nextTime, showNextLabel = true }: { tim
                 <View style={[styles.dot, styles.ring]} />
               )
               )}
-              <View style={[styles.line, index === times.length - 1 && styles.hidden, done && { backgroundColor: colors.tealDeep }]} />
+              <View style={[styles.line, done && { backgroundColor: colors.tealDeep }, index === times.length - 1 && styles.hidden]} />
             </View>
             <AppText style={{ fontFamily: done || next ? fonts.bold : fonts.medium, fontSize: 12 }} color={done ? colors.tealDeep : next ? colors.ink : colors.muted}>
               {time}

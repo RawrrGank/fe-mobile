@@ -7,12 +7,24 @@ export const rupiah = (n: number) => {
 export const dateLong = (iso: string | number | Date, timeZone?: string) =>
   new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone });
 
+/** "24 Des" (WIB) */
+export const dateShort = (iso: string) =>
+  new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+
 /** Jam di aplikasi selalu WIB, bukan zona waktu perangkat. */
 export const timeWib = (iso: string) =>
   new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":");
 
 export const wibDay = (date: Date) =>
   new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+/** Jam pencairan berikutnya: "14.00 WIB", "besok, 08.00 WIB", atau dengan tanggal bila lebih jauh. */
+export const nextRunLabel = (iso: string, now: Date) => {
+  const time = `${timeWib(iso).replace(":", ".")} WIB`;
+  const day = wibDay(new Date(iso));
+  if (day === wibDay(now)) return time;
+  return `${day === wibDay(new Date(now.getTime() + 86_400_000)) ? "besok" : dateLong(iso, "Asia/Jakarta")}, ${time}`;
+};
 
 export const dateTime = (iso: string) => `${dateLong(iso, "Asia/Jakarta")} · ${timeWib(iso)} WIB`;
 

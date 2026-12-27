@@ -41,6 +41,8 @@ const seed = fixtures.map<PaymentDetail>((item) => ({
   const base = { outlet, source: "TERIMA_PEMBAYARAN", method: "QRIS" } as const;
   generated.set("other-pending", { ...base, id: "other-pending", amount: 60_000, status: "PENDING", createdAt: new Date(now - 4 * 60_000).toISOString(), expires: now + 11 * 60_000 });
   generated.set("other-review", { ...base, id: "other-review", amount: 35_000, status: "NEEDS_REVIEW", createdAt: new Date(now - 50 * 60_000).toISOString() });
+  // Seperti backend saat ini: pembayaran yang perlu ditinjau bisa datang tanpa outlet.
+  generated.set("other-review-no-outlet", { ...base, outlet: null, id: "other-review-no-outlet", amount: 47_000, status: "NEEDS_REVIEW", createdAt: new Date(now - 70 * 60_000).toISOString(), referenceNo: "DEMO-REF-0047" });
   generated.set("other-cancelled", { ...base, id: "other-cancelled", amount: 28_000, status: "CANCELLED", createdAt: new Date(now - 90 * 60_000).toISOString() });
 })();
 
@@ -199,7 +201,7 @@ export const mockPayments: PaymentService = {
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
     return {
       data: items.slice((page - 1) * pageSize, page * pageSize),
-      meta: { totalPages: Math.ceil(items.length / pageSize) },
+      meta: { totalPages: Math.ceil(items.length / pageSize), total: items.length },
     };
   },
 };

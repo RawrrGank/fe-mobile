@@ -19,7 +19,7 @@ const upcoming = (over: Partial<SettlementUpcoming> = {}): SettlementUpcoming =>
 const rp = (n: string) => new RegExp(`Rp\\s?${n}`);
 
 const setup = (props: Partial<Parameters<typeof SettlementTimeline>[0]> = {}) =>
-  render(<SettlementTimeline items={[]} schedule={DEFAULT_SCHEDULE} isToday={false} allOutlets={false} {...props} />);
+  render(<SettlementTimeline items={[]} schedule={DEFAULT_SCHEDULE} isToday={false} now={new Date("2026-12-23T05:00:00Z")} allOutlets={false} {...props} />);
 
 describe("dot", () => {
   it("mengubah HH:MM menjadi HH.MM", () => {

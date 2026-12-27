@@ -16,7 +16,7 @@ describe("notifications (mode mock)", () => {
 
   it("konstanta: ukuran halaman dan daftar tipe", () => {
     expect(NOTIFICATION_PAGE_SIZE).toBe(20);
-    expect(notificationTypes).toHaveLength(10);
+    expect(notificationTypes).toHaveLength(11);
     expect(notificationTypes).toEqual(expect.arrayContaining(["PAYMENT_RECEIVED", "LOW_STOCK", "SETTLEMENT_SUCCESS", "SETTLEMENT_FAILED", "OUTLET_CHANGED"]));
   });
 
@@ -66,6 +66,11 @@ describe("notificationTarget", () => {
     [{ link: "javascript:alert(1)//payments/x" }], [{ link: "ftp://host/payments/x" }], [{ link: "/payments/a%20b" }], [{ link: "/payments/%E0%A4%A" }],
   ])("PAYMENT_RECEIVED tanpa tujuan valid %j -> null", (item) => {
     expect(target({ type: "PAYMENT_RECEIVED", ...item })).toBeNull();
+  });
+
+  it("PAYMENT_NEEDS_REVIEW membuka detail transaksi; tipe yang belum dikenal tidak membuka status pendaftaran", () => {
+    expect(target({ type: "PAYMENT_NEEDS_REVIEW", link: "/payments/p9" })).toEqual({ pathname: "/transactions/[id]", params: { id: "p9" } });
+    expect(target({ type: "TIPE_BARU" as never, link: "/payments/p9" })).toBeNull();
   });
 
   it("SETTLEMENT_*: hanya link /settlements/<id> yang valid", () => {

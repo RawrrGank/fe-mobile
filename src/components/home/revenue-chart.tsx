@@ -20,7 +20,7 @@ function lastSevenDays(daily: DailyRevenue[] | undefined, now = new Date()) {
   });
 }
 
-/** Grafik uang masuk 7 hari (ANL-05), bagian dari kartu "Transaksi hari ini". Hanya pembayaran QRIS SUCCESS. */
+/** Grafik uang masuk 7 hari (ANL-05), bagian dari kartu "QRIS hari ini". Hanya pembayaran QRIS SUCCESS. */
 export function RevenueChart({ daily, hide, error, picked, onPick, onRetry, onOpenReports }: {
   daily?: DailyRevenue[];
   hide?: boolean;

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { useMoney } from "@/hooks/use-money";
 import { AppText } from "@/components/ui";
-import { timeWib } from "@/lib/format";
+import { timeWib, wibDay } from "@/lib/format";
 import type { SettlementUpcoming } from "@/services/settlements";
 import { colors, fonts } from "@/theme";
 import type { Settlement } from "@/types";
@@ -21,15 +21,17 @@ type SlotKind = "done" | "next" | "later";
  * Linimasa jadwal settlement (Part 3 Arah C): five WIB slots for one day. Past slots list each outlet's result,
  * the next slot (today only) lists what is waiting per outlet, later slots say "Belum berjalan".
  */
-export function SettlementTimeline({ items, schedule, upcoming, isToday, allOutlets }: {
+export function SettlementTimeline({ items, schedule, upcoming, isToday, now, allOutlets }: {
   items: Settlement[];
   schedule: readonly string[];
   upcoming?: SettlementUpcoming;
   isToday: boolean;
+  now: Date;
   allOutlets: boolean;
 }) {
   const money = useMoney();
-  const nextSlot = isToday && upcoming ? timeWib(upcoming.nextSettlementAt) : undefined;
+  // Setelah jadwal terakhir, pencairan berikutnya jatuh besok: semua jadwal hari ini sudah berjalan.
+  const nextSlot = isToday && upcoming && wibDay(new Date(upcoming.nextSettlementAt)) === wibDay(now) ? timeWib(upcoming.nextSettlementAt) : undefined;
   const nextIndex = nextSlot ? schedule.indexOf(nextSlot) : -1;
 
   return (

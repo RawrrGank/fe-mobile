@@ -122,6 +122,13 @@ export default function Login() {
               </Animated.View>
             ) : (
               <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={{ flex: 1 }}>
+                {/* Drawn first so the illustration sits on top of the chip. */}
+                <View style={styles.bars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <View style={[styles.bar, { width: 96 }]} />
+                  <View style={[styles.bar, { width: 64, opacity: 0.7 }]} />
+                  <View style={[styles.bar, { width: 36, opacity: 0.45 }]} />
+                </View>
+                <View style={styles.chip} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
                 <Logo variant="white" width={156} />
                 <View style={styles.taglineRow}>
                   <AppText style={styles.tagline} color={colors.white}>
@@ -222,10 +229,15 @@ const SHEET_OVERLAP = 30;
 
 // Positions follow the approved mockup (canvas "Konsep 2"), measured from the logo's top edge.
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#3AA8A1" },
+  root: { flex: 1, backgroundColor: colors.tealDeep },
   band: { height: 276, paddingHorizontal: 24, paddingTop: 16, overflow: "hidden" },
   bandCompact: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 12 + SHEET_OVERLAP, overflow: "hidden" },
   logoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  // Teal bars from the logo's underline and the lime "merchant" chip, both bleeding off the right edge
+  // (negative offsets cancel the band's horizontal padding).
+  bars: { position: "absolute", right: -24, top: 12, alignItems: "flex-end", gap: 10 },
+  bar: { height: 12, borderRadius: 3, backgroundColor: colors.teal },
+  chip: { position: "absolute", right: -84, top: 174, width: 150, height: 56, borderRadius: radius.lg, backgroundColor: colors.lime },
   smallBars: { flexDirection: "row", alignItems: "center", gap: 6 },
   smallBar: { height: 8, borderRadius: 2, backgroundColor: colors.teal },
   // Tagline and illustration side by side; `gap` is the space between them.

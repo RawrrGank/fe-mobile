@@ -1,21 +1,23 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AppText, Button, ErrorView, LoadingView, SelectField, TextField } from "@/components/ui";
+import { AppText, BottomSheet, Button, ErrorView, LoadingView, SheetOption, TextField } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { colors } from "@/theme";
 import { pos, type BundleComponent, type BundleComponentInput } from "@/services/pos";
 
-export function BundleComponentsForm({ outletId, value, initial, errors, disabled, onChange }: {
+export function BundleComponentsForm({ outletId, value, initial, sellPrice, errors, disabled, onChange }: {
   outletId: string;
   value: BundleComponentInput[];
   initial: BundleComponent[];
+  /** Harga paket yang sedang diisi; 0 bila kosong. */
+  sellPrice: number;
   errors: Record<string, string>;
   disabled: boolean;
   onChange: (components: BundleComponentInput[]) => void;
 }) {
-  const [candidate, setCandidate] = useState("");
+  const [picking, setPicking] = useState(false);
   const load = async () => {
     const query = { outletId, productType: "SINGLE", active: true, size: 100 } as const;
     const first = await pos.products({ ...query, page: 1 });
@@ -36,10 +38,14 @@ export function BundleComponentsForm({ outletId, value, initial, errors, disable
   const cost = lines.every((item) => item.cost != null)
     ? lines.reduce((total, item) => total + (item.cost ?? 0) * item.quantity, 0) : null;
 
+  const guide = !value.length ? "Pilih minimal 2 produk untuk dijadikan paket. Contoh: 1 Kopi + 2 Roti."
+    : value.length === 1 && value[0].quantity > 0 ? "Tambah 1 produk lagi." : "Pilih 2–20 produk satuan aktif dari outlet ini.";
+  const complete = lines.length >= 2 && sellPrice > 0 && lines.every((item) => item.price != null && item.quantity > 0);
+
   return (
     <View style={{ gap: 10 }}>
       <AppText variant="h2">Isi paket</AppText>
-      <AppText variant="caption">Pilih 2–20 produk satuan aktif dari outlet ini.</AppText>
+      <AppText variant="caption">{guide}</AppText>
       {error ? <ErrorView message={error} onRetry={retry} /> : !products ? <LoadingView /> : null}
       {lines.map((item, index) => (
         <View key={item.productId} style={{ gap: 4 }}>
@@ -58,12 +64,18 @@ export function BundleComponentsForm({ outletId, value, initial, errors, disable
       ))}
       {choices.length && value.length < 20 ? (
         <>
-          <SelectField label="Produk satuan" value={candidate} disabled={disabled} onChange={setCandidate}
-            options={choices.map((product) => ({ value: product.id, label: product.name }))} />
-          <Button title="Tambah komponen" disabled={disabled || !choices.some(({ id }) => id === candidate)} onPress={() => {
-            onChange([...value, { productId: candidate, quantity: 1 }]);
-            setCandidate("");
-          }} variant="outline" />
+          <Button title="+ Tambah produk ke paket" variant="outline" disabled={disabled} onPress={() => setPicking(true)} />
+          <BottomSheet visible={picking} onClose={() => setPicking(false)} title="Tambah produk ke paket">
+            <View>
+              {choices.map((product) => (
+                <SheetOption key={product.id} label={`${product.name} · ${rupiah(product.sellPrice)}`} selected={false}
+                  onPress={() => {
+                    onChange([...value, { productId: product.id, quantity: 1 }]);
+                    setPicking(false);
+                  }} />
+              ))}
+            </View>
+          </BottomSheet>
         </>
       ) : null}
       {errors.components ? <AppText color={colors.danger}>{errors.components}</AppText> : null}
@@ -71,6 +83,9 @@ export function BundleComponentsForm({ outletId, value, initial, errors, disable
         <>
           <AppText variant="caption">Harga jika dibeli satuan {rupiah(unitTotal)}</AppText>
           <AppText variant="caption">Harga modal paket {cost == null ? "belum lengkap" : rupiah(cost)}</AppText>
+          {complete ? sellPrice < unitTotal
+            ? <AppText weight="semibold">Pembeli hemat {rupiah(unitTotal - sellPrice)}</AppText>
+            : <AppText color={colors.danger}>Harga paket belum lebih murah daripada beli satuan.</AppText> : null}
         </>
       ) : null}
     </View>

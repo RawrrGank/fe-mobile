@@ -305,7 +305,7 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
         error={errors.costPrice || undefined} keyboardType="number-pad" prefix={<AppText color={colors.muted}>Rp</AppText>}
         hint="Dipakai untuk estimasi laba kotor." /> : null}
       {bundle && catalogueOutletId ? (
-        <BundleComponentsForm key={catalogueOutletId} outletId={catalogueOutletId} initial={initialComponents}
+        <BundleComponentsForm key={catalogueOutletId} outletId={catalogueOutletId} initial={initialComponents} sellPrice={Number(form.sellPrice)}
           value={form.components} errors={errors} disabled={busy} onChange={(value) => {
             set("components", value);
             setErrors((previous) => Object.fromEntries(Object.entries(previous).filter(([field]) => !field.startsWith("components."))));

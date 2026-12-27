@@ -23,10 +23,12 @@ import { useOutletStore } from "@/store/outlet-store";
 import { colors } from "@/theme";
 import { isCashier, useAuthStore } from "@/store/session-store";
 
-export function CpmReceive({ initialOutletId, resume, initialAmount, tab }: {
+export function CpmReceive({ initialOutletId, resume, initialAmount, fromCart, tab }: {
   initialOutletId?: string;
   resume?: string;
   initialAmount?: string;
+  /** "1" bila ditagih dari keranjang Kasir; diteruskan ke layar status. */
+  fromCart?: string;
   /** Diisi saat tampil sebagai tab di layar QRIS. */
   tab?: QrisTabPanel & {
     setBack: (handler: (() => void) | null) => void;
@@ -102,11 +104,11 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tab }: {
       }
       if (useAuthStore.getState().user?.id !== userId) return;
       const result = await writes.createCpm({ amount: value, qrContent, outletId: cashier ? undefined : outlet.id, requestId: savedId });
-      if (useAuthStore.getState().user?.id === userId) router.replace({ pathname: "/qris-cpm/[id]", params: { id: result.id } });
+      if (useAuthStore.getState().user?.id === userId) router.replace({ pathname: "/qris-cpm/[id]", params: { id: result.id, fromCart } });
     } catch (error) {
       if (useAuthStore.getState().user?.id !== userId) return;
       if (savedId && user.id && (!(error instanceof ApiError) || error.status >= 500 || previous)) {
-        router.replace({ pathname: "/qris-cpm/[id]", params: { id: savedId } });
+        router.replace({ pathname: "/qris-cpm/[id]", params: { id: savedId, fromCart } });
         return;
       }
       if (savedId && user.id) {

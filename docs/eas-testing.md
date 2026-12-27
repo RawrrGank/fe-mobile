@@ -26,7 +26,7 @@ Manual:
 eas update --channel preview --message "pesan perubahan"
 ```
 
-Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `eas update --channel preview` bila semuanya lolos.
+Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `eas update --channel preview` bila semuanya lolos. Setelah merge, pastikan **EAS Update (preview)** di tab Actions hijau; bila gagal, OTA tidak terbit. Workflow ini hanya mengisi channel `preview`, jadi APK `staging` tidak ikut diperbarui.
 
 Agar workflow jalan:
 

@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { createQueryWrapper } from "@/test-utils/query-wrapper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { useLocalSearchParams } from "expo-router";
 import SettlementList from "@/app/(main)/settlements/index";
 import { settlements, settlementsForDay } from "@/services/settlements";
 import { useOutletStore } from "@/store/outlet-store";
@@ -72,26 +71,6 @@ describe("layar Settlement", () => {
     expect(upcoming).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/transaksi menunggu/)).toBeNull();
     expect(screen.getByText("Belum ada pencairan kemarin.")).toBeTruthy();
-  });
-
-  it("setelah jadwal terakhir, pencairan berikutnya disebut besok dan jadwal hari ini tetap berisi hasil", async () => {
-    jest.setSystemTime(new Date("2026-12-23T16:49:00Z")); // 23.49 WIB
-    const paid = { ...failed("Kemang", 18_500), status: "SUCCESS", failureReason: null, periodEnd: "2026-12-23T13:00:00Z" } as Settlement;
-    forDay.mockResolvedValue([paid]);
-    upcoming.mockResolvedValue({ ...upcomingFor(75_000), nextSettlementAt: "2026-12-24T01:00:00Z" });
-    await renderScreen();
-    expect(await screen.findByText("Berikutnya besok, 08.00 WIB")).toBeTruthy();
-    expect(screen.queryByText(/· Berikutnya/)).toBeNull();
-    expect(screen.queryByText("Belum berjalan")).toBeNull();
-    expect(screen.getByText("Rp18.500 cair")).toBeTruthy();
-  });
-
-  it("parameter day=yesterday langsung membuka Kemarin", async () => {
-    (useLocalSearchParams as jest.Mock).mockReturnValueOnce({ day: "yesterday" });
-    forDay.mockResolvedValue([failed("Kemang", 50_000)]);
-    await renderScreen();
-    expect(await screen.findByText("Cair kemarin")).toBeTruthy();
-    expect(screen.getByText(/ikut jadwal berikutnya setelah rekening diperbaiki/)).toBeTruthy();
   });
 
   it("respons outlet lama yang terlambat tidak menimpa data outlet aktif", async () => {

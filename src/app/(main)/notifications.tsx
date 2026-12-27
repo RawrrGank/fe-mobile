@@ -15,8 +15,8 @@ type Tab = "payments" | "others";
 type Row = { kind: "head"; key: string; label: string } | { kind: "item"; key: string; item: AppNotification };
 
 /** Types that ask the owner to act; their unread dot is amber instead of teal. */
-const NEEDS_ACTION: readonly NotificationType[] = ["APPLICATION_NEED_REVISION", "APPLICATION_REJECTED", "LOW_STOCK", "SETTLEMENT_FAILED", "PAYMENT_NEEDS_REVIEW"];
-const tabOf = (item: AppNotification): Tab => (item.type === "PAYMENT_RECEIVED" || item.type === "PAYMENT_NEEDS_REVIEW" ? "payments" : "others");
+const NEEDS_ACTION: readonly NotificationType[] = ["APPLICATION_NEED_REVISION", "APPLICATION_REJECTED", "LOW_STOCK", "SETTLEMENT_FAILED"];
+const tabOf = (item: AppNotification): Tab => (item.type === "PAYMENT_RECEIVED" ? "payments" : "others");
 
 function dayLabel(day: string, today: string) {
   const yesterday = wibDay(new Date(Date.parse(`${today}T00:00:00+07:00`) - 24 * 60 * 60 * 1000));

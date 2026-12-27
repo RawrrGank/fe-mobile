@@ -23,9 +23,6 @@ export const statusLabel: Record<Status, string> = {
   FAILED: "Gagal",
 };
 
-/** Berlaku untuk semua sebab NEEDS_REVIEW: telat, nominal berbeda, atau dibayar dua kali (server belum mengirim sebabnya). */
-export const NEEDS_REVIEW_TEXT = "Uang masuk, tetapi tidak cocok dengan tagihan. Bisa karena dibayar terlambat, nominalnya berbeda, atau dibayar dua kali.";
-
 export type PaymentDetail = {
   id: string;
   outlet: OutletRef | null;
@@ -63,7 +60,7 @@ export type DynamicQr = {
 
 type Query = { outletId?: string | null; page: number; date?: string; dateFrom?: string; dateTo?: string; source?: Source; status?: Status };
 export const PAGE_SIZE = 20;
-type Page = { data: PaymentDetail[]; meta: { totalPages: number; total?: number } };
+type Page = { data: PaymentDetail[]; meta: { totalPages: number } };
 
 export type PaymentService = {
   limits: () => Promise<{ min: number; max: number; cpmMax?: number }>;

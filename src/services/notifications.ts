@@ -13,7 +13,6 @@ export const notificationTypes = [
   "APPLICATION_APPROVED",
   "APPLICATION_REJECTED",
   "PAYMENT_RECEIVED",
-  "PAYMENT_NEEDS_REVIEW",
   "LOW_STOCK",
   "SETTLEMENT_SUCCESS",
   "SETTLEMENT_FAILED",
@@ -79,8 +78,7 @@ function paymentIdFromLink(link: AppNotification["link"]): string | undefined {
 export function notificationTarget(item: Pick<AppNotification, "type" | "link" | "paymentId">): Href | null {
   const id = (prefix: string) => item.link?.match(new RegExp(`^${prefix}/([A-Za-z0-9_-]+)/?$`))?.[1];
   switch (item.type) {
-    case "PAYMENT_RECEIVED":
-    case "PAYMENT_NEEDS_REVIEW": {
+    case "PAYMENT_RECEIVED": {
       const payment = validPaymentId(item.paymentId) ?? paymentIdFromLink(item.link);
       return payment ? { pathname: "/transactions/[id]", params: { id: payment } } : null;
     }
@@ -103,14 +101,7 @@ export function notificationTarget(item: Pick<AppNotification, "type" | "link" |
         params: { id: product, outletId: outletId && /^[A-Za-z0-9_-]+$/.test(outletId) ? outletId : undefined },
       } : "/pos/products";
     }
-    case "APPLICATION_SUBMITTED":
-    case "APPLICATION_IN_REVIEW":
-    case "APPLICATION_NEED_REVISION":
-    case "APPLICATION_APPROVED":
-    case "APPLICATION_REJECTED":
-      return { pathname: "/onboarding/status", params: { source: "notification" } };
-    // Tipe baru dari backend yang belum dikenal versi aplikasi ini.
     default:
-      return null;
+      return { pathname: "/onboarding/status", params: { source: "notification" } };
   }
 }

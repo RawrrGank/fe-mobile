@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
@@ -74,12 +74,6 @@ export default function OutletFormRoute() {
     return { outlet, cities, accounts, preflight };
   }, [id, mode]);
   const { value, error, retry } = useApiQuery(["outlets", "form", id, mode], load);
-  // Kembali dari "Lihat pembayaran menunggu": periksa ulang tanpa menutup form (isian tetap, kuncinya sama).
-  const focusedBefore = useRef(false);
-  useFocusEffect(useCallback(() => {
-    if (focusedBefore.current) retry();
-    focusedBefore.current = true;
-  }, [retry]));
   const [conflict, setConflict] = useState("");
   if (suspended) return <Screen title={titles[mode]} back><Notice tone="warn">{suspendedMessage}</Notice></Screen>;
   if (!value) return <Screen title={titles[mode]} back>

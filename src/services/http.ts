@@ -24,17 +24,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Permintaan tidak sampai atau tidak dijawab. Sengaja bukan `ApiError`: alur Pindai QR memakai perbedaannya
- * untuk menganggap hasil pembayaran belum pasti, bukan gagal.
- */
-export class NetworkError extends Error {
-  constructor(cause?: unknown) {
-    super("Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.", { cause });
-    this.name = "NetworkError";
-  }
-}
-
 type RequestOptions = {
   method?: string;
   body?: object;
@@ -57,10 +46,6 @@ async function request(path: string, options: RequestOptions) {
     headers,
     body: options.form ?? (options.body ? JSON.stringify(options.body) : undefined),
     signal: options.signal,
-  }).catch((failure: unknown) => {
-    if (options.signal?.aborted || (failure instanceof Error && failure.name === "AbortError")) throw failure;
-    // Pesan asli memuat nama server dan berbahasa Inggris; simpan sebagai `cause` saja.
-    throw new NetworkError(failure);
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => undefined);

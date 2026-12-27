@@ -15,7 +15,7 @@ import { dateLong, timeWib } from "@/lib/format";
 import { account } from "@/services/account";
 import { orders } from "@/services/orders";
 import { outlets } from "@/services/outlets";
-import { NEEDS_REVIEW_TEXT, payments, sourceLabel, statusLabel, type PaymentDetail, type Status } from "@/services/payments";
+import { payments, sourceLabel, statusLabel, type PaymentDetail, type Status } from "@/services/payments";
 import { colors, fonts, radius } from "@/theme";
 
 const MONO = Platform.select({ ios: "Menlo", default: "monospace" });
@@ -25,7 +25,7 @@ const shorten = (value: string) => (value.length > 24 ? `${value.slice(0, 8)}…
 const explanation: Partial<Record<Status, string>> = {
   EXPIRED: "QR kedaluwarsa. Pelanggan tidak bisa membayar QR ini lagi.",
   CANCELLED: "QR dibatalkan. Pelanggan tidak bisa membayar QR ini lagi.",
-  NEEDS_REVIEW: `${NEEDS_REVIEW_TEXT} Sebelum menyerahkan barang, hubungi bantuan dengan kode referensi di bawah.`,
+  NEEDS_REVIEW: "Pembayaran masuk setelah QR berakhir dan sedang diperiksa.",
   FAILED: "Pembayaran gagal. Periksa hasil transaksi sebelum meminta pelanggan membayar ulang.",
 };
 
@@ -91,13 +91,10 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
     }
   };
 
-  // Satu kode ditonjolkan supaya jelas kode mana yang disebutkan ke bantuan.
-  const main = item.referenceNo
-    ? { key: "ref", label: "Nomor referensi", value: item.referenceNo }
-    : { key: "id", label: "ID transaksi", value: item.id };
   const refs: { key: string; label: string; value: string }[] = [
     ...(order?.orderNumber ? [{ key: "order", label: "Nomor order", value: order.orderNumber }] : []),
-    ...(main.key === "ref" ? [{ key: "id", label: "ID transaksi", value: item.id }] : []),
+    { key: "id", label: "ID transaksi", value: item.id },
+    ...(item.referenceNo ? [{ key: "ref", label: "Nomor referensi", value: item.referenceNo }] : []),
     ...(item.partnerReferenceNo ? [{ key: "partner", label: "Referensi mitra", value: item.partnerReferenceNo }] : []),
   ];
 
@@ -167,22 +164,11 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
           <View style={styles.qrBox}><QrMiniIllustration size={66} /></View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText style={{ fontFamily: fonts.extrabold, fontSize: 16 }}>Kode referensi</AppText>
-            <AppText variant="caption" color={colors.muted}>{`Sebutkan ${main.label} ini bila menghubungi bantuan.`}</AppText>
+            <AppText variant="caption" color={colors.muted}>Sebutkan kode ini bila menghubungi bantuan.</AppText>
             <AppText variant="caption" color={colors.muted} style={{ marginTop: 6 }}>NMID outlet</AppText>
             <AppText selectable style={{ fontFamily: MONO, fontSize: 13 }}>{outlet?.nmid ?? "—"}</AppText>
           </View>
         </View>
-        <View style={styles.refRow}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }}>{main.label}</AppText>
-            <AppText selectable style={{ fontFamily: MONO, fontSize: 15, fontWeight: "700" }} testID="main-reference">{main.value}</AppText>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Salin ${main.label}`} hitSlop={4} style={styles.copy}
-            onPress={() => copy(main.key, main.value)}>
-            <Icon name={copied === main.key ? "check" : "copy"} size={18} color={colors.tealDeep} />
-          </Pressable>
-        </View>
-        {refs.length ? <AppText variant="caption" color={colors.muted} style={{ marginTop: 10 }}>Kode lainnya</AppText> : null}
         {refs.map((ref) => (
           <View key={ref.key} style={styles.refRow}>
             <View style={{ flex: 1, minWidth: 0 }}>

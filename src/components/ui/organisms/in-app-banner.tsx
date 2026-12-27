@@ -95,12 +95,13 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
 
   const t = TONE[tone];
   const label = [eyebrow, title, message, extra].filter(Boolean).join(". ");
-  const color = { color: t.fg };
+  // Notifikasi pembayaran: kartu lime wondr tanpa ikon, teks ink.
+  const color = { color: payment ? colors.ink : t.fg };
 
   return (
     <GestureDetector gesture={swipe}>
     <Animated.View
-      style={[styles.card, { backgroundColor: t.bg, borderColor: t.border, opacity, transform: [{ translateY }] }]}
+      style={[styles.card, { backgroundColor: t.bg, borderColor: t.border }, payment && styles.paymentCard, { opacity, transform: [{ translateY }] }]}
       accessibilityLiveRegion="polite"
       testID="in-app-banner"
     >
@@ -117,9 +118,11 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
         accessibilityLabel={label}
         accessibilityHint={onPress ? "Buka detail" : undefined}
       >
-        <View style={[styles.icon, { backgroundColor: t.fg }]}>
-          <AppText style={styles.mark}>{t.mark}</AppText>
-        </View>
+        {payment ? null : (
+          <View style={[styles.icon, { backgroundColor: t.fg }]}>
+            <AppText style={styles.mark}>{t.mark}</AppText>
+          </View>
+        )}
         <View style={styles.text}>
           {eyebrow ? <AppText style={[styles.message, color]} numberOfLines={1}>{eyebrow}</AppText> : null}
           <AppText style={[styles.title, color, payment && styles.paymentTitle]} numberOfLines={2}>{title}</AppText>
@@ -128,8 +131,9 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
         </View>
       </Pressable>
       <Pressable style={styles.close} onPress={dismiss} hitSlop={4} accessibilityRole="button" accessibilityLabel="Tutup notifikasi" testID="btn-banner-close">
-        <Icon name="x" size={16} color={t.fg} strokeWidth={2.2} />
+        <Icon name="x" size={payment ? 18 : 16} color={color.color} strokeWidth={2.2} />
       </Pressable>
+      {payment ? <View style={styles.handle} pointerEvents="none" /> : null}
     </Animated.View>
     </GestureDetector>
   );
@@ -158,5 +162,16 @@ const styles = StyleSheet.create({
   message: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
   extra: { fontFamily: fonts.bold },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  paymentTitle: { fontFamily: fonts.extrabold, fontSize: 18, lineHeight: 24 },
+  paymentCard: {
+    paddingLeft: 16,
+    paddingRight: 4,
+    paddingTop: 12,
+    paddingBottom: 14,
+    borderRadius: radius.lg,
+    borderWidth: 0,
+    backgroundColor: colors.lime,
+    ...shadow.floating,
+  },
+  paymentTitle: { fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 28 },
+  handle: { position: "absolute", bottom: 5, left: "50%", marginLeft: -16, width: 32, height: 4, borderRadius: 2, backgroundColor: "rgba(18,48,45,0.25)" },
 });

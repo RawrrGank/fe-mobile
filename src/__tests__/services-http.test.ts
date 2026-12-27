@@ -150,6 +150,25 @@ describe("http: request dan respons", () => {
   });
 });
 
+describe("http: gagal terhubung", () => {
+  it("menyembunyikan pesan asli dan tidak menjadi ApiError", async () => {
+    const mods = load();
+    fetchMock.mockRejectedValueOnce(new TypeError('Unable to resolve host "api.test"'));
+    const failure = await mods.http.http("/x").catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(mods.http.NetworkError);
+    // Alur Pindai QR menganggap galat selain ApiError sebagai hasil yang belum pasti.
+    expect(failure).not.toBeInstanceOf(mods.http.ApiError);
+    expect(mods.errors.errorMessage(failure)).toBe("Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.");
+  });
+
+  it("pembatalan (AbortError) diteruskan apa adanya", async () => {
+    const mods = load();
+    const abort = Object.assign(new Error("Aborted"), { name: "AbortError" });
+    fetchMock.mockRejectedValueOnce(abort);
+    await expect(mods.http.http("/x")).rejects.toBe(abort);
+  });
+});
+
 describe("http: ApiError", () => {
   it("memetakan status, code, details (FieldError), requestId dari body, dan Retry-After", async () => {
     const { http } = load();

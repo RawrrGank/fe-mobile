@@ -13,7 +13,7 @@ import { useOrderWrites, usePaymentWrites } from "@/hooks/use-mutations";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { useMerchant } from "@/hooks/use-reference";
 import { outlets } from "@/services/outlets";
-import { errorMessage } from "@/lib/errors";
+import { CONNECTION_LOST, errorMessage } from "@/lib/errors";
 import { dateTime, rupiah, wibDay } from "@/lib/format";
 import { simulateMockPayment } from "@/mocks/payments";
 import { useMock } from "@/services/http";
@@ -66,6 +66,7 @@ export default function OrderDetail() {
   const [refundOpen, setRefundOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
+  const [disconnected, setDisconnected] = useState(false);
   const locked = useRef(false);
   const validity = order?.payment?.validityPeriod ? Date.parse(order.payment.validityPeriod) : 0;
   const seconds = Math.max(0, Math.ceil((validity - now) / 1000));
@@ -82,12 +83,17 @@ export default function OrderDetail() {
   useFocusEffect(useCallback(() => {
     if (!pending || !id) return;
     let alive = true;
+    let failures = 0;
     const tick = async () => {
       try {
         const detail = await orders.detail(id);
+        failures = 0;
+        if (alive) setDisconnected(false);
         if (alive && detail.status !== "PENDING") client.setQueryData(["order-detail", id, owner, suspended, cashierOutletId], detail);
       } catch {
-        // "Cek status" shows errors explicitly.
+        // Satu kegagalan sesaat diabaikan; "Cek status" menampilkan galatnya sendiri.
+        failures += 1;
+        if (alive && failures >= 2) setDisconnected(true);
       }
     };
     let running = false;
@@ -207,6 +213,8 @@ export default function OrderDetail() {
 
       {useMock && pending ? <AppText variant="caption" color={colors.muted} center>Mode demo · QR tidak menerima pembayaran sungguhan</AppText> : null}
 
+      {pending && disconnected ? <Notice tone="err">{CONNECTION_LOST}</Notice> : null}
+
       {live && graphic ? (
         <View style={{ alignItems: "center", gap: 8 }}>
           <Pressable onPress={() => setFullscreen(true)} style={[styles.qr, qrFrame]} accessibilityRole="button" accessibilityLabel="Tampilkan QR layar penuh">
@@ -256,6 +264,7 @@ export default function OrderDetail() {
           <AppText style={{ fontFamily: fonts.extrabold, fontSize: 30 }}>{rupiah(order.netTotal)}</AppText>
           <View style={[styles.fullQr, fullscreenQrFrame]}>{graphic ? <QrCode graphic={graphic} /> : null}</View>
           <AppText color={colors.muted}>Pindai dengan aplikasi pembayaran · ketuk untuk menutup</AppText>
+          {pending && disconnected ? <AppText color={colors.danger} center>{CONNECTION_LOST}</AppText> : null}
         </Pressable>
       </Modal>
     </Screen>

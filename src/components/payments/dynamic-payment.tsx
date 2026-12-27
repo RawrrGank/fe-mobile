@@ -8,6 +8,7 @@ import { QrCode, useQrGraphic } from "@/components/payments/qr-code";
 import { StatusText } from "@/components/payments/status-text";
 import { usePaymentWrites } from "@/hooks/use-mutations";
 import { paymentStatusQuery } from "@/hooks/use-payment-status";
+import { CONNECTION_LOST, errorMessage } from "@/lib/errors";
 import { rupiah, timeWib } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { NEEDS_REVIEW_TEXT, type Status } from "@/services/payments";
@@ -31,7 +32,7 @@ export type PayQr = {
 };
 
 const QR_SECONDS = 900;
-const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
+const POLL_MS = 1500;
 
 /**
  * Layar QR untuk pelanggan: status, nominal, QR, sisa waktu, Cek/Batalkan. Dipakai setelah Buat QR,
@@ -49,8 +50,10 @@ export function DynamicPayment({ qr, onBack, onNew, kasir = false, visible = tru
   const [checked, setStatus] = useState(qr.status);
   const focused = useIsFocused();
   const [polling, setPolling] = useState(qr.status === "PENDING");
-  // Galat polling diabaikan: aksi Cek Pembayaran yang menampilkan galat jaringan.
-  const { data } = useQuery({ ...paymentStatusQuery(qr.paymentId), enabled: visible && focused && polling, refetchInterval: 1500 });
+  const [openedAt] = useState(Date.now);
+  const { data, dataUpdatedAt, errorUpdatedAt } = useQuery({ ...paymentStatusQuery(qr.paymentId), enabled: visible && focused && polling, refetchInterval: POLL_MS });
+  // Satu kegagalan sesaat diabaikan; tampil bila sudah dua putaran tanpa hasil.
+  const disconnected = errorUpdatedAt - Math.max(dataUpdatedAt, openedAt) >= POLL_MS * 2;
   const polled = data && data.status !== "PENDING" ? data.status : undefined;
   const status = checked === "PENDING" ? polled ?? checked : checked;
   const completedAt = data?.completedAt ?? undefined;
@@ -162,7 +165,8 @@ export function DynamicPayment({ qr, onBack, onNew, kasir = false, visible = tru
         {shown === "CANCELLED" ? <AppText color={colors.muted} center>QR ini dibatalkan. Pelanggan tidak bisa membayar lagi.</AppText> : null}
         {shown === "NEEDS_REVIEW" ? <AppText color={colors.muted} center>{`${NEEDS_REVIEW_TEXT} Buka detail untuk melihat kode referensinya.`}</AppText> : null}
       </View>
-      {error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText> : null}
+      {error ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{error}</AppText>
+        : active && disconnected ? <AppText color={colors.danger} accessibilityLiveRegion="polite">{CONNECTION_LOST}</AppText> : null}
       <View style={{ flexGrow: 1 }} />
       {active ? <>
         <Button title="Cek Pembayaran" disabled={checking} loading={checking} onPress={() => void check()} />

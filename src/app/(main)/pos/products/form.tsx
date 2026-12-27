@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert } from "react-native";
 
 import { OutletSelect } from "@/components/outlets";
 import { pickProductPhoto, ProductOutletSheet, ProductPhotos } from "@/components/pos";
@@ -149,6 +149,7 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
     if (!photoOnly && !categories?.some((item) => item.id === categoryId)) e.categoryId = "Pilih kategori";
     if (!(Number(form.sellPrice) >= 1)) e.sellPrice = "Harga jual minimal Rp1";
     if (!form.unit.trim()) e.unit = "Isi satuan, mis. pcs atau gelas";
+    else if (!/[a-z]/i.test(form.unit)) e.unit = "Satuan berupa nama, mis. pcs atau gelas, bukan angka";
     if (bundle && (form.components.length < 2 || form.components.some(({ quantity }) => quantity < 1))) {
       e.components = "Pilih minimal 2 produk dengan jumlah per paket antara 1 dan 999.";
     }
@@ -310,15 +311,8 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
             setErrors((previous) => Object.fromEntries(Object.entries(previous).filter(([field]) => !field.startsWith("components."))));
           }} />
       ) : null}
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <TextField label="Satuan" value={form.unit} disabled={photoOnly || busy} onChangeText={(v) => set("unit", v)} error={errors.unit || undefined} maxLength={20} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <TextField label="SKU (opsional)" value={form.sku} disabled={photoOnly || busy} onChangeText={(v) => set("sku", v)} error={errors.sku || undefined}
-            maxLength={30} autoCapitalize="characters" hint={editing ? undefined : "Dibuat otomatis jika kosong"} />
-        </View>
-      </View>
+      <TextField label="SKU (opsional)" value={form.sku} disabled={photoOnly || busy} onChangeText={(v) => set("sku", v)} error={errors.sku || undefined}
+        maxLength={30} autoCapitalize="characters" hint={editing ? undefined : "Dibuat otomatis jika kosong"} />
       <TextField label="Deskripsi (opsional)" value={form.description} disabled={photoOnly || busy} onChangeText={(v) => set("description", v)} maxLength={200} multiline />
       {additionalOutletIds.length > 0 ? (
         <AppText variant="caption" color={colors.muted}>
@@ -334,18 +328,20 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
           label="Tanpa stok (produk jasa atau tak terbatas)" />
       </> : null}
       {!bundle && !form.unlimitedStock ? (
-        <>
-          {needsOutlet ? (
-            <TextField label="Stok awal" value={form.initialStock} onChangeText={(v) => set("initialStock", onlyDigits(v).slice(0, 6))}
-              error={errors.initialStock || undefined} disabled={busy} keyboardType="number-pad" placeholder="0"
-              hint={additionalOutletIds.length ? "Jumlah ini berlaku untuk setiap outlet yang dipilih." : undefined} />
-          ) : (
-            <AppText variant="caption" color={colors.muted}>Ubah jumlah stok lewat Stok masuk atau Koreksi di halaman produk.</AppText>
-          )}
-          <TextField label="Batas stok menipis (opsional)" value={form.minStockThreshold} disabled={photoOnly || busy}
-            onChangeText={(v) => set("minStockThreshold", onlyDigits(v).slice(0, 6))} error={errors.minStockThreshold || undefined}
-            keyboardType="number-pad" hint="Kamu dapat notifikasi saat stok turun ke angka ini." />
-        </>
+        needsOutlet ? (
+          <TextField label="Stok awal" value={form.initialStock} onChangeText={(v) => set("initialStock", onlyDigits(v).slice(0, 6))}
+            error={errors.initialStock || undefined} disabled={busy} keyboardType="number-pad" placeholder="0"
+            hint={additionalOutletIds.length ? "Jumlah ini berlaku untuk setiap outlet yang dipilih." : "Jumlah barang yang tersedia, mis. 50."} />
+        ) : (
+          <AppText variant="caption" color={colors.muted}>Ubah jumlah stok lewat Stok masuk atau Koreksi di halaman produk.</AppText>
+        )
+      ) : null}
+      <TextField label="Satuan" value={form.unit} disabled={photoOnly || busy} onChangeText={(v) => set("unit", v)} error={errors.unit || undefined}
+        maxLength={20} selectTextOnFocus placeholder="pcs" hint="Nama satuan, bukan jumlah. Mis. pcs, gelas, porsi." />
+      {!bundle && !form.unlimitedStock ? (
+        <TextField label="Batas stok menipis (opsional)" value={form.minStockThreshold} disabled={photoOnly || busy}
+          onChangeText={(v) => set("minStockThreshold", onlyDigits(v).slice(0, 6))} error={errors.minStockThreshold || undefined}
+          keyboardType="number-pad" hint="Kamu dapat notifikasi saat stok turun ke angka ini." />
       ) : null}
     </Screen>
   );

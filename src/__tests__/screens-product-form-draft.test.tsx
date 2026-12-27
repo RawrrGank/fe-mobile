@@ -45,3 +45,15 @@ it("draf dibuang setelah produk tersimpan agar tidak terbuat dua kali", async ()
   await waitFor(() => expect(pos.createProduct).toHaveBeenCalled());
   await waitFor(() => expect(useFormDraft.getState().product).toBeNull());
 });
+
+it("angka di kolom Satuan ditolak agar jumlah stok tidak tersimpan sebagai satuan", async () => {
+  const create = jest.spyOn(pos, "createProduct").mockClear();
+  await open();
+  await fireEvent.changeText(screen.getByLabelText("Nama produk"), "Kopi Susu");
+  await fireEvent.changeText(screen.getByLabelText("Harga jual"), "15000");
+  await fireEvent.changeText(screen.getByLabelText("Satuan"), "50");
+  await waitFor(() => expect(screen.getByTestId("btn-product-save").props.accessibilityState?.disabled).toBeFalsy());
+  await fireEvent.press(screen.getByTestId("btn-product-save"));
+  expect(screen.getByText("Satuan berupa nama, mis. pcs atau gelas, bukan angka")).toBeTruthy();
+  expect(create).not.toHaveBeenCalled();
+});

@@ -116,6 +116,22 @@ describe("PosHomeContent", () => {
     expect(screen.queryByText("MULAI JUALAN")).toBeNull();
   });
 
+  it("stok gagal dimuat: menampilkan pesan gagal, bukan Semua aman, dan Coba lagi memuat ulang", async () => {
+    m.low.mockRejectedValueOnce(new Error("x"));
+    await setup();
+    await fireEvent.press(await screen.findByTestId("attention-failed"));
+    expect(await screen.findByText(/Semua aman/)).toBeTruthy();
+    expect(screen.queryByText("Stok gagal dimuat")).toBeNull();
+    expect(m.low).toHaveBeenCalledTimes(2);
+  });
+
+  it("selama stok dimuat belum menyatakan aman", async () => {
+    m.low.mockReturnValue(new Promise(() => undefined));
+    await setup();
+    expect(await screen.findByText("Memuat stok dan akun kasir…")).toBeTruthy();
+    expect(screen.queryByText(/Semua aman/)).toBeNull();
+  });
+
   it("stok habis dan menipis muncul di Perlu perhatian; tombol + Stok membuka form stok", async () => {
     m.low.mockResolvedValue([
       { productId: "a", name: "Gula", stockCurrent: 0, outlet: { id: "o1", name: "Kota" } },

@@ -63,7 +63,9 @@ export function StockChangeSheet({ product, outletName, type, onClose, onSaved }
         hint={!incoming && quantity ? `Selisih ${delta >= 0 ? "+" : ""}${delta}` : undefined} />
       <TextField label={incoming ? "Catatan (opsional)" : "Catatan koreksi (wajib)"} value={note}
         onChangeText={(value) => { setNote(value); setErrors((current) => ({ ...current, note: "", request: "" })); }}
-        error={errors.note || undefined} maxLength={500} editable={!busy} />
+        error={errors.note || undefined} maxLength={500} editable={!busy}
+        placeholder={incoming ? "Contoh: kiriman dari supplier" : "Contoh: 2 barang rusak"}
+        hint={incoming ? undefined : "Tulis alasan stok dikoreksi, mis. barang rusak, hilang, atau hasil stok opname."} />
       <Button title="Simpan" loading={busy} onPress={() => void submit()} testID="btn-stock-save" />
     </BottomSheet>
   );

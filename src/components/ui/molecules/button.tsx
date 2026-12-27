@@ -5,7 +5,7 @@ import { colors, fonts, radius } from "@/theme";
 import { AppText } from "./app-text";
 import { Icon, type IconName } from "./icon";
 
-type Variant = "primary" | "outline" | "dark" | "danger" | "link";
+type Variant = "primary" | "tonal" | "outline" | "dark" | "danger" | "link";
 
 type Props = {
   title: string;
@@ -60,6 +60,7 @@ export function Button({ title, onPress, variant = "primary", size = "md", icon,
 
 const VARIANT: Record<Variant, { bg: string; fg: string; border?: string }> = {
   primary: { bg: colors.teal, fg: colors.ink },
+  tonal: { bg: colors.tealSoft, fg: colors.tealDeep },
   outline: { bg: colors.white, fg: colors.ink, border: colors.ink },
   dark: { bg: colors.dark, fg: colors.white },
   danger: { bg: colors.white, fg: colors.danger, border: colors.dangerBorderSoft },

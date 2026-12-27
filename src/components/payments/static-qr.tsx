@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import type Svg from "react-native-svg";
 
 import { AppText, Button } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
@@ -12,6 +13,7 @@ import { colors } from "@/theme";
 import { exportQr, exportQrPdf } from "./export-qr";
 import { useIPadQrFrame } from "./ipad-qr-layout";
 import { QrCode, useQrGraphic } from "./qr-code";
+import { buildQrPoster, distinctOutletName, QrPosterCapture } from "./qr-poster";
 
 const STATIC_DEMO_AMOUNT = 22_000;
 
@@ -20,9 +22,18 @@ export function StaticQrPanel({ outletId, cashier, children }: { outletId?: stri
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  const posterRef = useRef<Svg>(null);
   const staticQr = useApiQuery(["payments", "static-qr", outletId], () => payments.staticQr(outletId!), { enabled: !!outletId });
   const graphic = useQrGraphic(staticQr.value?.qrString);
   const qrFrame = useIPadQrFrame(250, 74);
+
+  const info = staticQr.value && {
+    merchantName: staticQr.value.displayNameQris,
+    outletName: staticQr.value.outlet?.name,
+    nmid: staticQr.value.nmid,
+  };
+  const poster = graphic && info ? buildQrPoster(graphic, info) : undefined;
+  const outletName = info && distinctOutletName(info);
 
   async function run(action: () => Promise<void>) {
     if (locked.current) return;
@@ -44,18 +55,26 @@ export function StaticQrPanel({ outletId, cashier, children }: { outletId?: stri
       {staticQr.error ? <>
         <AppText>{staticQr.error}</AppText>
         <Button title="Coba Lagi" variant="outline" onPress={staticQr.retry} />
-      </> : !graphic ? outletId ? <ActivityIndicator color={colors.tealDark} /> : null : (
+      </> : !graphic || !info || !poster ? outletId ? <ActivityIndicator color={colors.tealDark} /> : null : (
         <>
           <View style={styles.card}>
-            <AppText variant="h2" center>{staticQr.value?.displayNameQris}</AppText>
-            <AppText center>{staticQr.value?.outlet?.name}</AppText>
-            <AppText color={colors.muted}>NMID {staticQr.value?.nmid}</AppText>
-            <View style={[styles.code, qrFrame]}><QrCode graphic={graphic} /></View>
-            <AppText color={colors.muted} center>Pelanggan memasukkan nominal setelah memindai QR.</AppText>
+            <View style={styles.header}>
+              <AppText variant="h1" center>{info.merchantName}</AppText>
+              {outletName ? <AppText variant="small" center>{outletName}</AppText> : null}
+              <AppText variant="caption">NMID {info.nmid}</AppText>
+            </View>
+            <View style={styles.body}>
+              <View style={[styles.code, qrFrame]}><QrCode graphic={graphic} /></View>
+              <AppText variant="h2">Scan untuk bayar</AppText>
+            </View>
+            <View style={styles.footer}>
+              <AppText variant="small" color={colors.muted} center>Pelanggan isi nominal setelah memindai QR</AppText>
+            </View>
           </View>
+          <QrPosterCapture ref={posterRef} poster={poster} />
           <View style={styles.actions}>
-            <View style={styles.action}><Button title="Unduh" variant="outline" disabled={busy} onPress={() => void run(() => exportQr(graphic, true))} /></View>
-            <View style={styles.action}><Button title="Bagikan" variant="outline" disabled={busy} onPress={() => void run(() => exportQr(graphic, false))} /></View>
+            <View style={styles.action}><Button title="Unduh" variant="tonal" disabled={busy} onPress={() => void run(() => exportQr(poster, posterRef.current!, true))} /></View>
+            <View style={styles.action}><Button title="Bagikan" disabled={busy} onPress={() => void run(() => exportQr(poster, posterRef.current!, false))} /></View>
           </View>
           {useMock && !cashier && outletId ? (
             <Button title={`Simulasikan pembayaran ${rupiah(STATIC_DEMO_AMOUNT)}`} variant="outline"
@@ -73,8 +92,11 @@ export function StaticQrPanel({ outletId, cashier, children }: { outletId?: stri
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderColor: colors.borderSoft, borderWidth: 1, borderRadius: 20, padding: 20, alignItems: "center", gap: 8 },
-  code: { width: "100%", maxWidth: 250, aspectRatio: 1, marginVertical: 8 },
+  card: { backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 20, overflow: "hidden" },
+  header: { backgroundColor: colors.teal, alignItems: "center", paddingVertical: 16, paddingHorizontal: 20, gap: 2 },
+  body: { alignItems: "center", paddingTop: 12, paddingBottom: 16, paddingHorizontal: 20, gap: 8 },
+  code: { width: "100%", maxWidth: 250, aspectRatio: 1 },
+  footer: { borderTopColor: colors.borderSoft, borderTopWidth: 1, paddingVertical: 12, paddingHorizontal: 20 },
   actions: { flexDirection: "row", gap: 12 },
   action: { flex: 1 },
 });

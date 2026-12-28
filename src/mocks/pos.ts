@@ -1009,6 +1009,30 @@ export const mockOrders: OrderService = {
   },
 };
 
+// ---------------------------------------------------------------- shifts (lihat mocks/shifts.ts)
+
+/** Pemeriksaan akses yang sama dengan order. `write`: outlet harus aktif, dan outlet kasir dari sesinya. */
+export function mockShiftContext(outletId?: string, write = false) {
+  requirePos();
+  return { actor: mockActor(), outlet: write ? outletRef(checkoutOutlet(outletId)) : undefined };
+}
+
+/** Penjualan satu kasir (`null` = pemilik) di satu outlet sejak shift dibuka. */
+export function mockShiftTotals(outletId: string, cashierId: string | null, openedAt: string) {
+  syncAll();
+  const since = (iso?: string | null) => !!iso && Date.parse(iso) >= Date.parse(openedAt);
+  const own = orderList.filter((order) => order.outlet?.id === outletId && (order.cashierId ?? null) === cashierId);
+  const total = (list: Order[]) => ({ count: list.length, amount: list.reduce((sum, order) => sum + order.netTotal, 0) });
+  // Order yang kemudian direfund tetap terhitung sebagai penjualan; refund-nya dicatat terpisah.
+  const sold = own.filter((order) => (order.status === "PAID" || order.status === "REFUNDED") && since(order.completedAt));
+  return {
+    cash: total(sold.filter((order) => order.method === "CASH")),
+    qris: total(sold.filter((order) => order.method === "QRIS")),
+    cashRefund: total(own.filter((order) => order.method === "CASH" && order.status === "REFUNDED" && since(order.refundedAt))),
+    pendingCount: own.filter((order) => order.status === "PENDING" && since(order.createdAt)).length,
+  };
+}
+
 // ---------------------------------------------------------------- reports
 
 const inRange = (iso: string | null | undefined, from: string, to: string) => {

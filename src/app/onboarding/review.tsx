@@ -2,17 +2,20 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
-import { ApplicationDocuments } from "@/components/onboarding";
+import { ApplicationDocuments, TermsConsent } from "@/components/onboarding";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { AppText, Button, Checkbox, Notice, Screen, ScreenTitle } from "@/components/ui";
 import { BUSINESS_DOCUMENTS, businessTypeLabel, MONTHLY_TURNOVER_OPTIONS, PHOTO_SLOTS, photoTitle, scaleTitle } from "@/constants/onboarding";
 import { CATEGORIES, DUMMY_ACCOUNT } from "@/mocks/fixtures";
 import { errorMessage } from "@/lib/errors";
 import { formatPhone } from "@/lib/format";
+import { legalConfig } from "@/lib/legal";
+import { mdrScaleOf } from "@/lib/mdr";
 import { stepRoute } from "@/lib/routing";
 import { qrisDisplayNameSchema } from "@/lib/validation";
 import { ApiError, useMock } from "@/services/http";
 import { bankAccountError, documentTitles, isDocumentType, onboarding, photoTypes, type Summary } from "@/services/onboarding";
+import { track } from "@/services/product-analytics";
 import { useAuthStore, withSession } from "@/store/session-store";
 import { useOnboarding } from "@/store/onboarding-store";
 import { colors, fonts, radius } from "@/theme";
@@ -118,6 +121,7 @@ function MockReview() {
         return;
       }
       const result = await run((token) => onboarding.submit(token, consent));
+      track("onboarding_submitted", { kind: "first" });
       o.set({ application: result, status: "submitted", submittedAt: result.submittedAt ?? null, revisionNotes: [] });
       router.replace("/onboarding/status");
     } catch (error) {
@@ -192,11 +196,8 @@ function MockReview() {
         ...(o.photos.SUPPORTING_DOC ? ["Pilih jenis lampiran sebelumnya di langkah 9."] : []),
       ]} />
 
-      <Checkbox
-        checked={agree1}
-        onChange={setAgree1}
-        label="Saya menyetujui Syarat & Ketentuan merchant wondr dan biaya MDR QRIS sesuai ketentuan Bank Indonesia."
-      />
+      <TermsConsent checked={agree1} onChange={setAgree1}
+        scale={mdrScaleOf({ turnover: turnover?.value, businessScale: o.businessScale })} />
       <Checkbox checked={agree2} onChange={setAgree2} label="Data yang saya isi benar dan saya izinkan BNI memverifikasinya." />
     </Screen>
   );
@@ -243,8 +244,9 @@ function LiveReview() {
       const result = await loadSummary();
       setLatestSummary(result);
       if (!result.complete) return;
-      // TODO(BE): validasi versi syarat dan privasi dengan dokumen legal yang disetujui PM.
-      const submitted = await withSession((token) => onboarding.submit(token, { agreeTerms, agreeDataPrivacy }));
+      // TODO(BE): validasi versi syarat dan privasi dengan dokumen legal yang disetujui PM (EXPO_PUBLIC_TERMS_VERSION).
+      const submitted = await withSession((token) => onboarding.submit(token, { agreeTerms, agreeDataPrivacy, termsVersion: legalConfig().termsVersion }));
+      track("onboarding_submitted", { kind: "first" });
       set({ application: submitted, returnToReview: false });
       router.dismissTo("/onboarding/status");
     } catch (failure) {
@@ -297,7 +299,7 @@ function LiveReview() {
       <SumCard title="Berkas KYC dan KYB" onEdit={() => edit("/onboarding/photos")}>
         <ApplicationDocuments documents={application?.documents ?? []} />
       </SumCard>
-      <Checkbox checked={agreeTerms} onChange={setAgreeTerms} label="Saya menyetujui Syarat & Ketentuan merchant wondr dan biaya MDR QRIS sesuai ketentuan Bank Indonesia." />
+      <TermsConsent checked={agreeTerms} onChange={setAgreeTerms} scale={mdrScaleOf({ turnover: business?.monthlyTurnover })} />
       <Checkbox checked={agreeDataPrivacy} onChange={setAgreeDataPrivacy} label="Saya menyetujui pengolahan data pribadi untuk verifikasi pengajuan." />
     </Screen>
   );

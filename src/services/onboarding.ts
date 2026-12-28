@@ -1,5 +1,6 @@
 import { PHOTO_SLOTS, photoTitle } from "@/constants/onboarding";
 import { fieldErrors } from "@/lib/errors";
+import type { MdrTariff } from "@/lib/mdr";
 import { mockOnboarding } from "@/mocks/onboarding";
 import type { Address, DocumentType, MonthlyTurnover, Photo, RevisionNote } from "@/types";
 import { ApiError, data, http, useMock } from "./http";
@@ -66,6 +67,7 @@ export type OnboardingService = {
   remove: (token: string, id: string) => Promise<void>;
   categories: (token: string) => Promise<BusinessCategory[]>;
   cities: (token: string) => Promise<City[]>;
+  mdrTariffs: (token: string) => Promise<MdrTariff[]>;
 };
 
 const path = "/onboarding/application";
@@ -87,6 +89,7 @@ const realOnboarding: OnboardingService = {
   // TODO(BE): konfirmasi kebutuhan bearer; deskripsi dan security: [] berbeda.
   categories: (token) => data("/reference/business-types", { token }),
   cities: (token) => data("/reference/cities", { token }),
+  mdrTariffs: (token) => data("/reference/mdr-tariffs", { token }),
 };
 
 export const onboarding = useMock ? mockOnboarding : realOnboarding;

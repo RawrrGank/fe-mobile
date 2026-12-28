@@ -17,6 +17,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppLock } from "@/components/app-lock";
 import { HydrationGate } from "@/components/hydration-gate";
 import { PrivacyGuard } from "@/components/privacy-guard";
+import { ProductAnalytics } from "@/components/product-analytics";
 import { PushNotifications } from "@/components/push";
 import { SessionSplash } from "@/components/splash/session-loading";
 import { Button, DialogHost, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
@@ -95,6 +96,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <PushNotifications />
+      <ProductAnalytics />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white }, animation: "slide_from_right" }}>
         <Stack.Screen name="index" options={{ animation: "fade" }} />
         <Stack.Screen name="(auth)" options={{ animation: "fade" }} />

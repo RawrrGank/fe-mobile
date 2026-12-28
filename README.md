@@ -80,7 +80,7 @@ Daftar lengkap: [gap backend dan keputusan PM](docs/backend-gaps.md).
 
 ## Ukuran keberhasilan (usulan)
 
-PRD belum menetapkan metrik produk. Berikut usulan yang perlu divalidasi; instrumentasinya belum ada di aplikasi.
+PRD belum menetapkan metrik produk. Berikut usulan yang perlu divalidasi; instrumentasinya sudah ada di aplikasi tetapi [menunggu endpoint backend](docs/product-analytics-handoff.md).
 
 | Tujuan | Metrik |
 | --- | --- |

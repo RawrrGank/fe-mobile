@@ -6,6 +6,7 @@ import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { CopyRow, MenuSection, ProfileHead, SuspendedRow } from "@/components/account";
 import { AppText, Button, FlatRow, Screen, Segmented } from "@/components/ui";
 import { VoiceSwitch } from "@/components/payment-voice";
+import { ProductAnalyticsSwitch } from "@/components/product-analytics";
 import { useLogout } from "@/hooks/use-logout";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useApiQuery } from "@/hooks/use-api-query";
@@ -114,6 +115,7 @@ export default function Account() {
           <MenuSection band={false}>
             <FlatRow title="Ubah password" chevron onPress={() => router.push("/change-password")} testID="menu-change-password" />
             {secureStoreAvailable ? <AppLockRows /> : null}
+            <ProductAnalyticsSwitch />
             <FlatRow
               title="Keluar dari semua perangkat"
               subtitle="Pakai bila HP hilang atau dipinjam"

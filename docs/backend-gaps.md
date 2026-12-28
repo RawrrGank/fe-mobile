@@ -15,16 +15,19 @@ Status setelah integrasi frontend M10, 17 Desember 2026. Acuan kontrak ada di [e
 | Stok per outlet (PRD v2.3: BC-51, PRD-10, POS-18) | Siap di backend M10 tetapi belum dirilis (branch `feat/stock-per-outlet`): stok per outlet, `outletId` di endpoint produk dan stok, kasir boleh stok masuk (IN) di outletnya, tanpa transfer antaroutlet. ADJUSTMENT memakai selisih bertanda (`quantity` negatif untuk mengurangi). Implementasi mobile M11 tersedia dan menunggu uji staging; lihat [handoff stok per outlet](stock-per-outlet-handoff.md). |
 | Batas diskon kasir (POS-09) | Simpan `maxDiscountPercent` per kasir, tolak checkout di atas batas, dan kirim total diskon per kasir di laporan. Batas bawaan 100%, jadi ini hanya diperlukan untuk batas yang lebih rendah per kasir; tanpa backend, batas itu bisa dilewati lewat API. Lihat [handoff batas diskon](batas-diskon-kasir-handoff.md). |
 | Pencarian transaksi (T5) dan pengaduan | Terima `amount` dan `reference` di `GET /payments`, dan sediakan `/support/tickets`. [Handoff](bantuan-pengaduan-handoff.md) |
-| Struk CASHIER (POS-06) | Jamin nama merchant dan alamat outlet saat transaksi di respons yang dapat diakses CASHIER. Untuk gambar/PDF, dokumentasikan media type `Accept` dan format respons. |
+| Struk CASHIER (POS-06) | Jamin nama merchant dan alamat outlet saat transaksi di respons yang dapat diakses CASHIER. Gambar dan PDF dibuat di aplikasi, jadi `application/pdf` pada endpoint struk di OpenAPI bisa dihapus bila tidak dikerjakan. |
+| Shift kasir | Sediakan `/pos/shifts`. PRD menaruhnya di luar cakupan, jadi tunggu persetujuan PM. [Handoff](shift-kasir-handoff.md) |
+| Analytics produk | Sediakan `POST /telemetry/events` untuk event pemakaian aplikasi tanpa data pribadi. [Handoff](product-analytics-handoff.md) |
 
 ## Keputusan PM yang masih terbuka
 
 | Alur | Keputusan yang dibutuhkan |
 | --- | --- |
 | Register dan onboarding (AUTH-01/02, ONB-01) | Sahkan urutan dan copy untuk membuat akun, verifikasi email, dan login. Putuskan apakah pengguna perlu bisa mengganti email setelah akun dibuat. Sahkan urutan onboarding serta cakupan EDC, badan usaha, skala tahunan, tahun berdiri, referral, dan SKU/surat keterangan dari prototipe. |
-| Persetujuan onboarding (BC-11) | Sediakan teks serta versi resmi Syarat & Ketentuan dan persetujuan pengolahan data. Sepakati dengan backend versi persetujuan yang berlaku saat pengajuan dikirim ulang. |
+| Persetujuan onboarding (BC-11) | Tarif MDR sudah tampil; tautan S&K menunggu URL naskah (`EXPO_PUBLIC_TERMS_URL` dan `EXPO_PUBLIC_TERMS_VERSION`). Sediakan teks serta versi resmi Syarat & Ketentuan dan persetujuan pengolahan data. Sepakati dengan backend versi persetujuan yang berlaku saat pengajuan dikirim ulang. |
 | Wilayah onboarding | Putuskan apakah provinsi, kecamatan, dan kelurahan perlu dipilih dari master data. Jika diperlukan, tetapkan sumber datanya. |
 | Detail pembayaran dan suara | Putuskan apakah nama dan aplikasi pembayar perlu tersedia di mutasi real serta cakupan notifikasi suara di luar demo. |
+| Analytics produk | Sahkan metrik, dasar persetujuan pengguna, masa simpan, dan teks kebijakan privasi bersama legal. |
 | Dukungan pemilik | Tetapkan tautan pusat bantuan dan kontak Merchant Care. |
 
 ## Verifikasi staging yang masih tertunda

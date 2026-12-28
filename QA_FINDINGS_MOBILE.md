@@ -56,7 +56,7 @@ Berisi 10 temuan yang selesai di kode dan 2 yang selesai sebagian. Typecheck, li
 | S11 | Selesai | Tanggal ditulis bila transaksinya bukan hari ini | Unit test, browser (mock) |
 | S12 | Selesai | Pemberitahuan gagal bisa diketuk dan membuka hari yang gagal, dengan keterangan dana ikut jadwal berikutnya | Unit test, emulator (mock) |
 | S13 | Selesai | Ditulis "besok, 08.00 WIB". Jadwal hari ini tetap menunjukkan hasilnya | Unit test, browser (mock) |
-| S28 | Sebagian | Satu kode ditonjolkan dan kalimat bantuan menyebut namanya. **Sisa: tautan S&K dan tarif MDR** | Unit test, browser (mock) |
+| S28 | Sebagian | Satu kode ditonjolkan dan kalimat bantuan menyebut namanya. Tarif MDR tampil sebelum persetujuan bisa dicentang. **Sisa: URL naskah S&K dari PM/legal; tautannya sudah siap** | Unit test, browser (mock) |
 | S30 | Selesai | Nominal di ringkasan tetap satu baris, dan di Jadwal settlement tidak keluar dari tepi layar | Emulator (360dp, font 2.0) |
 
 **Temuan baru:** R33, di Login dengan font 2.0.
@@ -732,7 +732,7 @@ BUG diulang atau dicocokkan dengan API/kode, kecuali T6, S5, S18, S20, S25, R31 
 
 **UX** · Mobile · Live + mock · Detail transaksi, Ringkasan pengajuan, Revisi
 
-- **Status:** Sebagian di `abc3137`: kode bantuan sudah jelas. S&K dan tarif MDR belum.
+- **Status:** Sebagian. Kode bantuan sudah jelas (`abc3137`) dan tarif MDR sudah tampil. Tautan S&K menunggu URL naskah resmi.
 - **Langkah:** Buka ketiga layar.
 - **Aktual:** "Sebutkan kode ini" tidak menunjuk kode yang mana. S&K bukan tautan dan tarif MDR tidak disebut. Di mock, Revisi tidak punya tombol kembali atau foto lama; versi live sudah punya keduanya.
 - **Seharusnya:** Satu kode ditonjolkan, S&K bisa dibuka, MDR ditulis.

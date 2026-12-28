@@ -2,11 +2,12 @@ import * as Print from "expo-print";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Modal, Pressable, Share, StyleSheet, View } from "react-native";
+import { Alert, Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { iPadQrColumn, QrCode, useIPadQrFrame, useQrGraphic } from "@/components/payments";
 import { ORDER_STATUS_COLOR } from "@/components/pos/order-row";
-import { Receipt, receiptHtml, receiptText } from "@/components/pos/receipt";
+import { Receipt, receiptHtml } from "@/components/pos/receipt";
+import { ReceiptShareSheet } from "@/components/pos/receipt-share-sheet";
 import { AppText, BottomSheet, Button, ErrorView, Icon, LoadingView, Notice, Screen, TextField, confirmDialog } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
 import { useOrderWrites, usePaymentWrites } from "@/hooks/use-mutations";
@@ -18,6 +19,7 @@ import { dateTime, rupiah, wibDay } from "@/lib/format";
 import { simulateMockPayment } from "@/mocks/payments";
 import { useMock } from "@/services/http";
 import { methodLabel, orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
+import { track } from "@/services/product-analytics";
 import { verifyOwner } from "@/store/app-lock-store";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { isCashier, useAuthStore } from "@/store/session-store";
@@ -66,6 +68,7 @@ export default function OrderDetail() {
   const qrFrame = useIPadQrFrame(260, 32);
   const fullscreenQrFrame = useIPadQrFrame(520, 48, 0.65);
   const [refundOpen, setRefundOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
   const [disconnected, setDisconnected] = useState(false);
@@ -154,16 +157,11 @@ export default function OrderDetail() {
     }, "Refund ditolak");
   };
 
-  const share = () =>
-    run(async () => {
-      const receipt = await orders.receipt(id).catch(() => order);
-      await Share.share({ message: receiptText({ ...receipt, outletAddress: receipt.outletAddress ?? receiptOutlet?.address }, merchantName), title: receipt.orderNumber });
-    }, "Gagal membagikan struk");
-
   const reprint = () =>
     run(async () => {
       const receipt = await orders.receipt(id).catch(() => order);
       await Print.printAsync({ html: receiptHtml({ ...receipt, outletAddress: receipt.outletAddress ?? receiptOutlet?.address }, merchantName) });
+      track("receipt_exported", { format: "pdf", action: "print" });
     }, "Gagal mencetak struk");
 
   const done = order.status === "PAID" || order.status === "REFUNDED";
@@ -196,7 +194,7 @@ export default function OrderDetail() {
             {done ? (
               <View style={{ flexDirection: "row", gap: 10 }}>
                 <View style={{ flex: 1 }}><Button title="Cetak ulang" icon="receipt" variant="outline" disabled={busy} onPress={() => void reprint()} testID="btn-order-print" /></View>
-                <View style={{ flex: 1 }}><Button title="Bagikan" icon="share" variant="outline" disabled={busy} onPress={() => void share()} testID="btn-order-share" /></View>
+                <View style={{ flex: 1 }}><Button title="Bagikan" icon="share" variant="outline" disabled={busy} onPress={() => setShareOpen(true)} testID="btn-order-share" /></View>
               </View>
             ) : null}
             {/* T-6: kembali ke katalog yang sama (bukan instance baru) agar tombol X Pemilik tetap sekali ketuk. */}
@@ -267,6 +265,8 @@ export default function OrderDetail() {
           maxLength={200} autoFocus placeholder="Contoh: pesanan salah dibuat" />
         <Button title="Refund" variant="danger" loading={busy} onPress={refund} testID="btn-refund-confirm" />
       </BottomSheet>
+
+      <ReceiptShareSheet orderId={id} outletAddress={receiptOutlet?.address} visible={shareOpen} onClose={() => setShareOpen(false)} />
 
       <Modal visible={fullscreen && !!graphic} animationType="fade" onRequestClose={() => setFullscreen(false)}>
         <Pressable style={styles.full} onPress={() => setFullscreen(false)} accessibilityLabel="Tutup layar penuh">

@@ -29,7 +29,7 @@ describe("Diskon persen (S6)", () => {
   const disabled = (id: string) => screen.getByTestId(id).props.accessibilityState?.disabled;
 
   it("di atas 100 ditolak dan mematikan semua tombol bayar; 100 tetap bisa tunai", async () => {
-    useAuthStore.setState({ user: { id: "c1", role: "CASHIER", maxDiscountPercent: 100, outlet: { id: "o1", name: "Kemang", code: "K7Q2-01" } } as never });
+    useAuthStore.setState({ user: { id: "c1", role: "CASHIER", outlet: { id: "o1", name: "Kemang", code: "K7Q2-01" } } as never });
     useCart.getState().clear();
     useCart.getState().add({ productId: "p1", name: "Kopi", price: 20_000, max: 10 });
     await open(<Checkout />);
@@ -47,7 +47,8 @@ describe("Diskon persen (S6)", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
   });
 
-  it("kasir tanpa batas khusus memakai batas bawaan 20% untuk persen dan rupiah; pemilik tidak dibatasi", async () => {
+  it("batas khusus kasir berlaku untuk persen dan rupiah; tanpa batas khusus 100%, pemilik tidak dibatasi", async () => {
+    useAuthStore.setState({ user: { id: "c1", role: "CASHIER", maxDiscountPercent: 20, outlet: { id: "o1", name: "Kemang", code: "K7Q2-01" } } as never });
     useCart.getState().clear();
     useCart.getState().add({ productId: "p1", name: "Kopi", price: 20_000, max: 10 });
     await open(<Checkout />);
@@ -65,6 +66,7 @@ describe("Diskon persen (S6)", () => {
     await fireEvent.changeText(screen.getByLabelText("Diskon (Rp)"), "4000");
     expect(disabled("btn-pay-cash")).toBeFalsy();
     expect(discountLimitOf({ role: "OWNER", maxDiscountPercent: 5 })).toBe(100);
+    expect(discountLimitOf({ role: "CASHIER" })).toBe(100);
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
   });
 });

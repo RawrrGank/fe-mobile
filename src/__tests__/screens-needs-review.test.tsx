@@ -102,6 +102,26 @@ describe("Detail Transaksi: sebab perlu ditinjau (K1)", () => {
   });
 });
 
+describe("Detail Transaksi: catatan (S23)", () => {
+  const openPaid = async (note?: string | null) => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "paid" });
+    jest.spyOn(payments, "detail").mockResolvedValue(payment("paid", { status: "SUCCESS", note }));
+    await open(<TransactionDetail />);
+    await screen.findByTestId("main-reference");
+  };
+
+  it("tampil setelah pembayaran lunas", async () => {
+    await openPaid("Meja 4");
+    expect(screen.getByText("Catatan")).toBeTruthy();
+    expect(screen.getByTestId("trx-note").props.children).toBe("Meja 4");
+  });
+
+  it.each([null, undefined, "", "  "])("tidak tampil bila isinya %p", async (note) => {
+    await openPaid(note);
+    expect(screen.queryByText("Catatan")).toBeNull();
+  });
+});
+
 describe("Detail Transaksi: kode untuk bantuan", () => {
   it("menonjolkan nomor referensi dan menjelaskan langkah berikutnya", async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "lost" });

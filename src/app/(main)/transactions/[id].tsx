@@ -75,6 +75,7 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
   const mdr = item.mdr?.mdrAmount;
   const net = item.mdr?.netAmount;
   const reason = explain(item);
+  const note = item.note?.trim();
 
   const shareReceipt = async () => {
     if (!orderId || sharing) return;
@@ -153,6 +154,13 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
           <Step done last title={statusLabel[item.status]} sub={stamp(when)} />
         )}
       </View>
+
+      {note ? (
+        <View style={[styles.card, { gap: 2 }]}>
+          <AppText variant="caption" color={colors.muted}>Catatan</AppText>
+          <AppText selectable testID="trx-note">{note}</AppText>
+        </View>
+      ) : null}
 
       {/* Dana */}
       {mdr != null || net != null ? (

@@ -171,14 +171,14 @@ export const mockPayments: PaymentService = {
     const outlet = getMockOutlet(id);
     return { merchantName: "Kopi Senja", displayNameQris: outlet.displayNameQris, nmid: outlet.nmid, qrString: outlet.qrString, outlet: outletRef(outlet) };
   },
-  async create(amount, _note, outletId) {
+  async create(amount, note, outletId) {
     if (!Number.isInteger(amount) || amount < 1 || amount > 10_000_000) throw new ApiError(422, "Nominal QRIS tidak valid.");
     const outlet = outletRef(requireActiveMockOutlet(outletId));
     const now = Date.now();
     const paymentId = `demo-${now}-${generated.size}`;
     const expires = now + 900_000;
     generated.set(paymentId, {
-      id: paymentId, amount, expires, outlet, createdAt: new Date(now).toISOString(),
+      id: paymentId, amount, expires, outlet, note: note?.trim() || null, createdAt: new Date(now).toISOString(),
       source: "TERIMA_PEMBAYARAN", method: "QRIS", status: "PENDING", creator: mockActor(),
     });
     return {

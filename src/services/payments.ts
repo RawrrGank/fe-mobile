@@ -48,6 +48,8 @@ export type PaymentDetail = {
   orderId?: string | null;
   referenceNo?: string | null;
   partnerReferenceNo?: string | null;
+  /** Catatan dari pembuat pembayaran. */
+  note?: string | null;
   /** Sebab dan pembayaran asal, hanya terisi untuk NEEDS_REVIEW. */
   reviewReason?: ReviewReason | null;
   relatedPaymentId?: string | null;

@@ -13,6 +13,7 @@ Status setelah integrasi frontend M10, 17 Desember 2026. Acuan kontrak ada di [e
 | Ringkasan Kasir | Sediakan agregat `Hari ini` per outlet yang dapat diakses CASHIER. Untuk tampilan `Dibuat saya` pada OWNER, tetapkan atribut pembuat order dan QR dinamis yang dapat dipakai untuk filter. |
 | Akun kasir (AUTH-05/06) | Tetapkan cara mengirim sufiks username 3–15 karakter jika OWNER tetap wajib mengisinya. Konfirmasi apakah reset password juga membuka lockout. Jika tidak, tetapkan aksi buka kunci. |
 | Stok per outlet (PRD v2.3: BC-51, PRD-10, POS-18) | Siap di backend M10 tetapi belum dirilis (branch `feat/stock-per-outlet`): stok per outlet, `outletId` di endpoint produk dan stok, kasir boleh stok masuk (IN) di outletnya, tanpa transfer antaroutlet. ADJUSTMENT memakai selisih bertanda (`quantity` negatif untuk mengurangi). Implementasi mobile M11 tersedia dan menunggu uji staging; lihat [handoff stok per outlet](stock-per-outlet-handoff.md). |
+| Batas diskon kasir (POS-09) | Simpan `maxDiscountPercent` per kasir, tolak checkout di atas batas, dan kirim total diskon per kasir di laporan. Tanpa ini batas di aplikasi bisa dilewati lewat API. Lihat [handoff batas diskon](batas-diskon-kasir-handoff.md). |
 | Struk CASHIER (POS-06) | Jamin nama merchant dan alamat outlet saat transaksi di respons yang dapat diakses CASHIER. Untuk gambar/PDF, dokumentasikan media type `Accept` dan format respons. |
 
 ## Keputusan PM yang masih terbuka

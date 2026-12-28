@@ -21,21 +21,22 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -- --runInBand
-      # Pesan commit dilewatkan lewat env agar tidak pernah ditafsirkan shell (job ini memegang EXPO_TOKEN).
-      - run: eas update --channel preview --environment preview --message "$MSG" --non-interactive
+      # Pesan commit dan kunci dilewatkan lewat env agar tidak pernah ditafsirkan shell (job ini memegang EXPO_TOKEN).
+      - name: Kirim OTA preview, staging, dan production
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            export EAS_UPDATE_PRIVATE_KEY_PATH="$RUNNER_TEMP/ota-private-key.pem"
+            trap 'rm -f "$EAS_UPDATE_PRIVATE_KEY_PATH"' EXIT
+            (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$EAS_UPDATE_PRIVATE_KEY_PATH")
+          fi
+          unset SIGNING_KEY
+          # Skrip membaca channel dan env dari eas.json, jadi flag profile tidak perlu diulang di sini.
+          for profile in preview staging production; do
+            bash scripts/eas-update.sh "$profile" "$MSG"
+          done
         env:
           MSG: ${{ github.event.head_commit.message }}
-      # APK staging memakai channel sendiri. `eas update` tidak membaca `env` di eas.json,
-      # jadi flag profile staging harus diulang di sini (nilai di server EAS tetap menang).
-      - run: eas update --channel staging --environment preview --message "$MSG" --non-interactive
-        env:
-          MSG: ${{ github.event.head_commit.message }}
-          EXPO_PUBLIC_USE_MOCK: "false"
-          EXPO_PUBLIC_POS_ITEM_NOTES_ENABLED: "true"
-          EXPO_PUBLIC_POS_BUNDLES_ENABLED: "true"
-      - run: eas update --channel production --environment production --message "$MSG" --non-interactive
-        env:
-          MSG: ${{ github.event.head_commit.message }}
-          EXPO_PUBLIC_USE_MOCK: "false"
-          EXPO_PUBLIC_POS_ITEM_NOTES_ENABLED: "true"
-          EXPO_PUBLIC_POS_BUNDLES_ENABLED: "true"
+          SIGNING_KEY: ${{ secrets.EAS_UPDATE_PRIVATE_KEY }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}

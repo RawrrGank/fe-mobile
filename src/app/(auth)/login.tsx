@@ -70,6 +70,7 @@ export default function Login() {
           role: "CASHIER",
           username: user.username ?? username.trim(),
           mustChangePassword: !!user.mustChangePassword,
+          maxDiscountPercent: user.maxDiscountPercent,
         }, tokens);
         router.replace(user.mustChangePassword ? "/change-password" : "/kasir");
         return;

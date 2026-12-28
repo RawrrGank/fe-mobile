@@ -23,10 +23,12 @@ Setelah build selesai, bagikan link/QR APK dari expo.dev ke penguji.
 Manual:
 
 ```bash
-eas update --channel preview --message "pesan perubahan"
+bash scripts/eas-update.sh preview "pesan perubahan"   # atau staging / production
 ```
 
-Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `eas update` ke channel `preview`, `staging`, dan `production` bila semuanya lolos. Setiap merge ke `main` langsung sampai ke APK production. Setelah merge, pastikan **EAS Update (preview + staging + production)** di tab Actions hijau; bila gagal, OTA tidak terbit. `eas update` tidak membaca `env` di `eas.json`, jadi flag baru pada profile `staging` atau `production` juga harus ditambahkan di workflow atau di environment EAS `preview`.
+Jangan memanggil `eas update` langsung: perintah itu tidak membaca `env` di `eas.json`. Skrip di atas mengisinya, sehingga OTA memakai mode yang sama dengan APK-nya.
+
+Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `scripts/eas-update.sh` untuk channel `preview`, `staging`, dan `production` bila semuanya lolos. Setiap merge ke `main` langsung sampai ke APK production dengan `version` yang sama. Setelah merge, pastikan **EAS Update (preview + staging + production)** di tab Actions hijau; bila gagal, periksa channel mana yang belum terkirim. Flag baru cukup ditambahkan pada `env` profile terkait di `eas.json`.
 
 Agar workflow jalan:
 
@@ -57,9 +59,35 @@ Runtime `0.1.11` menambahkan `@react-native-community/netinfo` agar data dimuat 
 
 Runtime `0.1.12` menambahkan Expo LocalAuthentication untuk kunci aplikasi pemilik. Buat APK baru dengan `bash scripts/eas-build.sh` (atau `bash scripts/eas-build.sh staging`) dan minta penguji memasangnya; APK `0.1.11` tidak menerima OTA runtime ini. Uji di HP: buat PIN setelah masuk sebagai OWNER, tinggalkan aplikasi lebih dari 30 detik, buka dengan PIN dan sidik jari, lakukan refund dan ganti rekening, masukkan PIN salah 5 kali, lalu pakai Lupa PIN. Pastikan layar PIN menutupi dialog refund yang sedang terbuka. Membuka ulang setelah aplikasi ditutup paksa perlu APK `staging`, karena mode demo tidak menyimpan sesi. Face ID tidak berjalan di Expo Go.
 
+Runtime `0.1.13` menambahkan Sentry (modul native). Buat APK baru dengan `bash scripts/eas-build.sh` (atau `staging`) dan minta penguji memasangnya; APK `0.1.12` tidak menerima OTA runtime ini.
+
+## Pengaman mode demo
+
+`app.config.js` menghentikan build dan OTA `staging`/`production` jika `EXPO_PUBLIC_USE_MOCK` bukan `"false"`. Semua bundle rilis lain, termasuk `expo export`, wajib mengisi variabel itu dengan `"true"` atau `"false"`. Hanya server pengembangan yang memakai demo secara bawaan.
+
+## Pelaporan crash (Sentry)
+
+Sentry mati sampai DSN diisi. Setup sekali:
+
+1. Buat project React Native di Sentry, lalu set `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, dan `SENTRY_PROJECT` di environment EAS `preview` dan `production`.
+2. Set `SENTRY_AUTH_TOKEN` sebagai variabel sensitif di EAS dan secret GitHub. Isi juga variabel GitHub `SENTRY_ORG` dan `SENTRY_PROJECT`. Tanpa token, build tetap jalan tetapi stack trace tidak terbaca.
+3. Buat APK baru, picu crash uji, dan pastikan laporannya masuk.
+
+[crash-reporting.ts](../src/lib/crash-reporting.ts) membuang identitas pengguna, URL, isi konsol, dan deret angka panjang sebelum laporan JavaScript dikirim.
+
+## Penandatanganan OTA
+
+Membutuhkan paket EAS Production atau Enterprise. Setup sekali:
+
+1. `bash scripts/eas-signing-setup.sh ~/wondr-ota-keys "<nama organisasi>"`. Simpan kunci privat di password manager atau KMS, jangan di repo.
+2. Isi secret GitHub `EAS_UPDATE_PRIVATE_KEY` dengan isi `private-key.pem`. Untuk OTA manual, set `EAS_UPDATE_PRIVATE_KEY_PATH`.
+3. Naikkan `version` di `app.json`, commit bersama `certs/certificate.pem`, lalu buat dan bagikan APK baru.
+
+`app.config.js` mengaktifkan verifikasi begitu sertifikat ada, dan skrip OTA menolak mengirim tanpa kunci. Rotasi kunci mengulang langkah yang sama dengan `version` baru.
+
 ## Catatan
 
-- Update tidak otomatis saat `git push` kecuali GitHub Actions di atas aktif; tanpa itu jalankan `eas update` manual.
+- Update tidak otomatis saat `git push` kecuali GitHub Actions di atas aktif; tanpa itu jalankan `scripts/eas-update.sh` manual.
 - Update diunduh saat app dibuka dan biasanya aktif di pembukaan berikutnya.
 - `.env` diabaikan Git dan dipakai untuk pengujian lokal. Profile EAS `preview` memakai mock, sedangkan `staging` memakai API real di channel terpisah.
 - iOS butuh Apple Developer account/TestFlight; panduan ini hanya untuk Android.

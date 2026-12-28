@@ -39,6 +39,27 @@ const setup = async (props: Partial<Parameters<typeof SalesSummary>[0]> = {}) =>
   return { onOpenOrders, onPickOutlet };
 };
 
+describe("SalesSummary: diskon per kasir", () => {
+  beforeEach(() => { sales.mockReset().mockResolvedValue(full); });
+
+  it("mengurutkan diskon terbesar dan menyembunyikan bagian bila backend belum mengirimnya", async () => {
+    cashiers.mockReset().mockResolvedValue([
+      { ...perCashier[0], discountTotal: 15000, discountCount: 2 }, { ...perCashier[1], discountTotal: 0, discountCount: 0 },
+    ]);
+    await setup();
+    expect(await screen.findByText("Diskon per kasir")).toBeTruthy();
+    expect(screen.getByText(/2 dari 2 transaksi diberi diskon/)).toBeTruthy();
+    expect(screen.queryByText(/0 dari 4/)).toBeNull();
+  });
+
+  it("tanpa data dari backend bagian tidak tampil", async () => {
+    cashiers.mockReset().mockResolvedValue(perCashier);
+    await setup();
+    await screen.findByText("Tunai per kasir");
+    expect(screen.queryByText("Diskon per kasir")).toBeNull();
+  });
+});
+
 describe("SalesSummary", () => {
   beforeEach(() => {
     sales.mockReset().mockResolvedValue(full);

@@ -22,6 +22,7 @@
         "buildType": "apk"
       },
       "env": {
+        "APP_ENV": "preview",
         "EXPO_PUBLIC_USE_MOCK": "true"
       }
     },
@@ -33,6 +34,7 @@
         "buildType": "apk"
       },
       "env": {
+        "APP_ENV": "staging",
         "EXPO_PUBLIC_USE_MOCK": "false",
         "EXPO_PUBLIC_POS_ITEM_NOTES_ENABLED": "true",
         "EXPO_PUBLIC_POS_BUNDLES_ENABLED": "true"
@@ -47,6 +49,7 @@
         "buildType": "apk"
       },
       "env": {
+        "APP_ENV": "production",
         "EXPO_PUBLIC_USE_MOCK": "false",
         "EXPO_PUBLIC_POS_ITEM_NOTES_ENABLED": "true",
         "EXPO_PUBLIC_POS_BUNDLES_ENABLED": "true"

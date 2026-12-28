@@ -86,6 +86,10 @@ describe("pesanan yang belum dibayar (S17)", () => {
     expect(receiptText(base)).not.toContain("***");
     expect(receiptHtml({ ...base, status: "REFUNDED" })).toContain("DIREFUND");
     expect(receiptHtml({ ...base, status: "REFUNDED" })).toContain("Terima kasih");
+    const refunded = receiptHtml({ ...base, status: "REFUNDED", refundedAt: "2026-12-23T03:00:00Z", refundReason: "Salah <pesan>" });
+    expect(refunded).toContain("23 Des 2026");
+    expect(refunded).toContain("Salah &lt;pesan&gt;");
+    expect(receiptHtml(base)).not.toContain("Direfund");
   });
 });
 

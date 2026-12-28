@@ -29,6 +29,8 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+# Sertifikat publik OTA harus ikut di repo dan build EAS; kunci privat tidak boleh.
+!/certs/certificate.pem
 
 # local env files
 .env*.local

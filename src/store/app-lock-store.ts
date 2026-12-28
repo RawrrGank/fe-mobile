@@ -2,7 +2,8 @@ import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from "expo-crypt
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { createSecureStorage, secureStoreAvailable } from "@/lib/secure-storage";
+import { createSafeStorage } from "@/lib/persist-storage";
+import { secureGet, secureRemove, secureSet, secureStoreAvailable } from "@/lib/secure-storage";
 
 import { showBanner } from "./in-app-banner-store";
 
@@ -29,8 +30,13 @@ type AppLockState = {
   /** Biometrik berhasil: hitungan PIN salah kembali ke nol. */
   passBiometric: () => void;
   lock: () => void;
+  /** Pemilik baru saja masuk dengan password: tidak perlu PIN, dan hitungan salah kembali ke nol. */
+  signedIn: () => void;
   unlock: () => void;
+  /** Logout: PIN tetap disimpan untuk akun yang sama. */
   reset: () => void;
+  /** Lupa PIN atau salah terlalu sering: PIN harus dibuat ulang. */
+  forget: () => void;
 };
 
 const KEY = "wondr-app-lock";
@@ -75,17 +81,20 @@ export const useAppLock = create<AppLockState>()(persist((set, get) => ({
     finishVerification(false);
     set({ locked: true, changing: false });
   },
+  signedIn: () => set(({ record }) => ({ record: record && { ...record, failed: 0 }, locked: false })),
   unlock: () => set({ locked: false }),
   reset: () => {
     finishVerification(false);
-    set({ record: null, locked: true, changing: false });
+    set({ locked: true, changing: false });
   },
+  forget: () => set({ record: null }),
 }), {
   name: KEY,
   version: 1,
-  storage: createSecureStorage(KEY, () => showBanner({
+  // Sengaja tidak didaftarkan ke `clearSecureData`, supaya PIN bertahan setelah logout.
+  storage: createSafeStorage({ getItem: secureGet, setItem: secureSet, removeItem: secureRemove }, { onWriteError: () => showBanner({
     title: "PIN tidak tersimpan", message: "Kamu mungkin perlu membuat PIN lagi saat aplikasi dibuka ulang.", tone: "warning",
-  })),
+  }) }),
   partialize: ({ record }) => ({ record }),
 }));
 

@@ -20,12 +20,16 @@ import { PrivacyGuard } from "@/components/privacy-guard";
 import { PushNotifications } from "@/components/push";
 import { AppText, Button, DialogHost, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
+import { startCrashReporting } from "@/lib/crash-reporting";
 import { queryClient } from "@/lib/query-client";
 import { useQueryLifecycle } from "@/lib/query-lifecycle";
 import { canRestoreSession } from "@/lib/session-storage";
 import { useAllHydrated } from "@/store/hydration";
 import { restoreSession, useAuthStore } from "@/store/session-store";
 import { colors } from "@/theme";
+
+// Before anything else, so startup crashes are reported too.
+startCrashReporting();
 
 // Keep the native splash visible until fonts are ready (then our animated splash in index.tsx takes over).
 SplashScreen.preventAutoHideAsync();

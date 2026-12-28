@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build APK dari origin/main terbaru, tanpa mengubah branch atau file di folder kerja.
-# Pemakaian: bash scripts/eas-deploy.sh [staging|preview]   (default: staging)
+# Pemakaian: bash scripts/eas-deploy.sh [staging|preview|production]   (default: staging)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -8,8 +8,8 @@ repo=$PWD
 
 profile=${1:-staging}
 case "$profile" in
-  preview|staging) ;;
-  *) printf 'Gunakan profile preview atau staging.\n' >&2; exit 2 ;;
+  preview|staging|production) ;;
+  *) printf 'Gunakan profile preview, staging, atau production.\n' >&2; exit 2 ;;
 esac
 
 git fetch origin main

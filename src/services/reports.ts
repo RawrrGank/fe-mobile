@@ -31,6 +31,9 @@ export type CashierSales = {
   netSales?: number;
   transactionCount?: number;
   cashTotal?: number;
+  /** TODO(BE): total diskon dan jumlah transaksi berdiskon. Kosong berarti backend belum mengirimnya. */
+  discountTotal?: number;
+  discountCount?: number;
 };
 
 export type ReportService = {

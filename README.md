@@ -6,7 +6,7 @@ Satu aplikasi untuk merchant: daftar, terima pembayaran QRIS, pantau uang masuk 
 
 | | |
 | --- | --- |
-| Versi | 0.1.11 |
+| Versi | 0.1.13 |
 | Platform utama | Android (APK internal) |
 | Mode | Demo (data mock) dan staging (API backend) |
 | Stack | Expo SDK 58, React Native, TypeScript |

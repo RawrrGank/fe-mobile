@@ -138,6 +138,26 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
     </>
   );
 
+  // Bagian ini hanya tampil jika backend mengirim diskon per kasir, supaya data kosong tidak terbaca "tanpa diskon".
+  const discounts = perCashier.filter((row) => row.discountTotal != null).sort((a, b) => b.discountTotal! - a.discountTotal!);
+  const discounted = discounts.filter((row) => row.discountTotal! > 0);
+  const maxDiscount = Math.max(1, ...discounted.map((row) => row.discountTotal!));
+  const discountSection = discounts.length ? (
+    <>
+      <AppText style={[styles.sectionTitle, styles.sectionHead]}>Diskon per kasir</AppText>
+      {discounted.length ? discounted.map((row) => (
+        <BarRow
+          key={`${row.cashierId ?? "owner"}:${row.outlet?.id ?? "unknown"}`}
+          title={row.cashierId ? row.cashierName ?? "Kasir" : "Pemilik"}
+          value={money(row.discountTotal)}
+          share={row.discountTotal! / maxDiscount}
+          meta={[!outletId ? row.outlet?.name : null, `${row.discountCount ?? 0} dari ${row.transactionCount ?? 0} transaksi diberi diskon`].filter(Boolean).join(" · ")}
+          onPress={() => onOpenOrders(row.cashierId ? { cashierId: row.cashierId, cashierName: row.cashierName } : {})}
+        />
+      )) : <AppText variant="small" color={colors.muted} style={{ paddingVertical: 10 }}>Tidak ada diskon di periode ini.</AppText>}
+    </>
+  ) : null;
+
   const outletSection = outlets.length ? (
     <>
       <AppText style={[styles.sectionTitle, styles.sectionHead]}>Per outlet</AppText>
@@ -205,6 +225,7 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
           {breakdown}
           <View style={{ height: 12 }} />
           {cashierSection}
+          {discountSection}
           {outletSection ? <><View style={{ height: 16 }} />{outletSection}</> : null}
         </View>
         <View style={styles.columnRule} />
@@ -223,6 +244,7 @@ export function SalesSummary({ range, outletId, onOpenOrders, onPickOutlet, atte
       {attention}
       <SectionBand />
       {cashierSection}
+      {discountSection}
       {outletSection ? <><SectionBand />{outletSection}</> : null}
       <SectionBand />
       {productSection}

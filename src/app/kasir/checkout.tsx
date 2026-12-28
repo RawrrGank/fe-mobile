@@ -14,6 +14,7 @@ import { useOutletStore } from "@/store/outlet-store";
 import { isCashier, useAuthStore } from "@/store/session-store";
 import { useOrderWrites } from "@/hooks/use-mutations";
 import { useApiQuery } from "@/hooks/use-api-query";
+import { discountLimitOf, exceedsDiscountLimit } from "@/lib/discount";
 import { errorMessage } from "@/lib/errors";
 import { onlyDigits, rupiah } from "@/lib/format";
 import { ApiError } from "@/services/http";
@@ -143,13 +144,18 @@ export default function Checkout() {
   };
 
   const tooBig = discountType === "PERCENT" ? Number(discountValue) > 100 : cut > 0 && discount?.type === "NOMINAL" && discount.value > gross;
+  const discountLimit = discountLimitOf(user);
+  const overLimit = !tooBig && gross > 0 && exceedsDiscountLimit(gross, discount, discountLimit);
+  const discountError = tooBig
+    ? discountType === "PERCENT" ? "Diskon maksimal 100%" : "Diskon tidak boleh melebihi total"
+    : overLimit ? `Batas diskon kamu ${discountLimit}% (${rupiah(Math.floor((gross * discountLimit) / 100))}). Minta pemilik untuk diskon lebih besar.` : undefined;
   const { value: limits } = useApiQuery(["payments", "limits"], payments.limits, { staleTime: 60_000 });
   const { min, max } = limits ?? DEFAULT_QRIS_LIMITS;
   const qrisDisabled = total < min || total > max;
   const cashValue = Number(cash);
   // `cpmMax` dan checkout CPM hadir di versi backend yang sama; tanpa batas ini server belum mendukungnya.
   const cpmMax = limits?.cpmMax;
-  const scanDisabled = suspended || !outlet || !count || busy || unsettled || tooBig || total < min || cpmMax == null || total > cpmMax;
+  const scanDisabled = suspended || !outlet || !count || busy || unsettled || !!discountError || total < min || cpmMax == null || total > cpmMax;
 
   const openScan = async () => {
     if (locked.current || scanDisabled) return;
@@ -200,13 +206,13 @@ export default function Checkout() {
       footerBorder
       footer={
         <>
-          <Button title="Buat QR" icon="qr" loading={busy} disabled={suspended || !outlet || !count || unsettled || qrisDisabled || tooBig} onPress={() => void pay("QRIS")} testID="btn-pay-qris" />
+          <Button title="Buat QR" icon="qr" loading={busy} disabled={suspended || !outlet || !count || unsettled || qrisDisabled || !!discountError} onPress={() => void pay("QRIS")} testID="btn-pay-qris" />
           <View style={{ flexDirection: "row", gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Button title="Pindai QR" icon="scan" variant="outline" disabled={scanDisabled} onPress={() => void openScan()} testID="btn-scan-qr-checkout" />
             </View>
             <View style={{ flex: 1 }}>
-              <Button title="Tunai" icon="cash" variant="outline" disabled={suspended || !outlet || !count || busy || unsettled || tooBig}
+              <Button title="Tunai" icon="cash" variant="outline" disabled={suspended || !outlet || !count || busy || unsettled || !!discountError}
                 onPress={() => { setCash(""); setCashOpen(true); }} testID="btn-pay-cash" />
             </View>
           </View>
@@ -242,7 +248,7 @@ export default function Checkout() {
             value={discountValue}
             onChangeText={(v) => setDiscountValue(onlyDigits(v).slice(0, discountType === "PERCENT" ? 3 : 9))}
             keyboardType="number-pad"
-            error={!tooBig ? undefined : discountType === "PERCENT" ? "Diskon maksimal 100%" : "Diskon tidak boleh melebihi total"}
+            error={discountError}
           />
         ) : null}
       </View>

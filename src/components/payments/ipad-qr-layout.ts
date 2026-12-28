@@ -14,3 +14,16 @@ export function useIPadQrFrame(maxSize: number, horizontalPadding: number, heigh
   const size = Math.max(0, Math.floor(Math.min(maxSize, width - horizontalPadding, height * heightFraction)));
   return { width: size, height: size };
 }
+
+/** Lebar kolom layar pindai saat ringkasan dan tombol ada di samping kamera. */
+export const scanWideColumn: ViewStyle = { width: "100%", maxWidth: 860, alignSelf: "center" };
+
+/** Ukuran kamera untuk layar lebar mendatar (tablet); undefined berarti susun ke bawah seperti di HP. */
+export function useScanSideBySide() {
+  const { width, height } = useWindowDimensions();
+  if (width < 900 || width <= height) return undefined;
+
+  // 180: perkiraan tinggi status bar, judul, dan jarak layar, supaya kamera muat tanpa digulir.
+  const frameHeight = Math.max(240, Math.min(560, Math.floor(height - 180)));
+  return { width: Math.floor(frameHeight * 0.75), height: frameHeight };
+}

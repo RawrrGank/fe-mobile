@@ -47,4 +47,18 @@ describe("ipad-qr-layout", () => {
     const { result } = await renderHook(() => layout.useIPadQrFrame(400, 100));
     expect(result.current).toEqual({ width: 0, height: 0 });
   });
+
+  it("samping kamera: hanya untuk layar lebar mendatar", async () => {
+    const portrait = load("ios", true, 820, 1180);
+    const a = await renderHook(() => portrait.useScanSideBySide());
+    expect(a.result.current).toBeUndefined();
+
+    const landscape = load("ios", true, 1148, 802);
+    const b = await renderHook(() => landscape.useScanSideBySide());
+    expect(b.result.current).toEqual({ width: 420, height: 560 });
+
+    const short = load("ios", true, 1024, 600);
+    const c = await renderHook(() => short.useScanSideBySide());
+    expect(c.result.current).toEqual({ width: 315, height: 420 });
+  });
 });

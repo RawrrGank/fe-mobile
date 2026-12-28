@@ -15,10 +15,10 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AppLock } from "@/components/app-lock";
-import { HydrationGate } from "@/components/hydration-gate";
+import { HydrationGate, SessionSplash } from "@/components/hydration-gate";
 import { PrivacyGuard } from "@/components/privacy-guard";
 import { PushNotifications } from "@/components/push";
-import { AppText, Button, DialogHost, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
+import { Button, DialogHost, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
 import { startCrashReporting } from "@/lib/crash-reporting";
 import { queryClient } from "@/lib/query-client";
@@ -74,18 +74,15 @@ export default function RootLayout() {
   if (sessionStatus !== "ready") {
     return (
       <HydrationGate>
-      <SafeAreaProvider>
-        <Screen scroll={false} contentStyle={{ justifyContent: "center", gap: 16 }}>
-          {sessionStatus === "restoring" ? (
-            <AppText accessibilityLiveRegion="polite">Memeriksa sesi…</AppText>
-          ) : (
-            <>
+        {sessionStatus === "restoring" ? <SessionSplash /> : (
+          <SafeAreaProvider>
+            <StatusBar style="dark" />
+            <Screen scroll={false} contentStyle={{ justifyContent: "center", gap: 16 }}>
               <ScreenTitle title="Sesi belum bisa dibuka" subtitle="Periksa koneksi internet, lalu coba lagi." />
               <Button title="Coba lagi" onPress={() => setSessionStatus("restoring")} />
-            </>
-          )}
-        </Screen>
-      </SafeAreaProvider>
+            </Screen>
+          </SafeAreaProvider>
+        )}
       </HydrationGate>
     );
   }

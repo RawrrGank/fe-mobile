@@ -16,6 +16,7 @@ import { outlets, type OutletChange, type OutletDetail, type OutletFields, type 
 import { payments } from "@/services/payments";
 import { settlements } from "@/services/settlements";
 import { colors, fonts } from "@/theme";
+import { verifyOwner } from "@/store/app-lock-store";
 import { suspendedMessage, useMerchantStatus } from "@/store/merchant-status-store";
 import { useFormDraft } from "@/store/form-draft-store";
 import { useOutletStore } from "@/store/outlet-store";
@@ -211,7 +212,10 @@ function OutletForm({ mode, outlet, cities, accounts, preflight, conflict, onCon
     }
     if (!outlet) return;
     if (mode === "CHANGE_ACCOUNT") {
-      void request({ type: mode, outletId: outlet.id, data: { settlementAccountId: accountId } });
+      // Kode OTP masuk ke email yang biasanya terbuka di HP yang sama, jadi pemilik diverifikasi dulu.
+      void verifyOwner(`Ganti rekening pencairan ${outlet.name}.`).then((ok) => {
+        if (ok) void request({ type: mode, outletId: outlet.id, data: { settlementAccountId: accountId } });
+      });
     } else {
       void request({ type: mode, outletId: outlet.id });
     }

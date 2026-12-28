@@ -7,6 +7,7 @@ import { expoSecureAdapter } from "@/lib/session-storage";
 import { auth, type Tokens } from "@/services/auth";
 import { ApiError } from "@/services/http";
 import type { OutletRef } from "@/types";
+import { useAppLock } from "./app-lock-store";
 import { suspendedMessage, useMerchantStatus } from "./merchant-status-store";
 import { showBanner } from "./in-app-banner-store";
 import { resetAccountData } from "./logout-reset";
@@ -56,6 +57,8 @@ export const useAuthStore = create<AuthState>()(
       },
       login: async (user, token) => {
         verified = true;
+        // Password baru saja diperiksa, jadi PIN tidak diminta lagi.
+        useAppLock.getState().unlock();
         await get().setSession(token ?? null, { role: "OWNER", ...user });
       },
       update: (patch) =>

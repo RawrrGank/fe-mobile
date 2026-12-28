@@ -1,4 +1,4 @@
-name: EAS Update (preview)
+name: EAS Update (preview + staging + production)
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- --runInBand
       # Pesan commit dan kunci dilewatkan lewat env agar tidak pernah ditafsirkan shell (job ini memegang EXPO_TOKEN).
-      - name: Kirim OTA preview
+      - name: Kirim OTA preview, staging, dan production
         run: |
           if [ -n "$SIGNING_KEY" ]; then
             export EAS_UPDATE_PRIVATE_KEY_PATH="$RUNNER_TEMP/ota-private-key.pem"
@@ -30,7 +30,10 @@ jobs:
             (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$EAS_UPDATE_PRIVATE_KEY_PATH")
           fi
           unset SIGNING_KEY
-          bash scripts/eas-update.sh preview "$MSG"
+          # Skrip membaca channel dan env dari eas.json, jadi flag profile tidak perlu diulang di sini.
+          for profile in preview staging production; do
+            bash scripts/eas-update.sh "$profile" "$MSG"
+          done
         env:
           MSG: ${{ github.event.head_commit.message }}
           SIGNING_KEY: ${{ secrets.EAS_UPDATE_PRIVATE_KEY }}

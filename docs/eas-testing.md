@@ -28,12 +28,16 @@ bash scripts/eas-update.sh preview "pesan perubahan"   # atau staging / producti
 
 Jangan memanggil `eas update` langsung: perintah itu tidak membaca `env` di `eas.json`. Skrip di atas mengisinya, sehingga OTA memakai mode yang sama dengan APK-nya.
 
-Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `scripts/eas-update.sh preview` bila semuanya lolos. Setelah merge, pastikan **EAS Update (preview)** di tab Actions hijau; bila gagal, OTA tidak terbit. Workflow ini hanya mengisi channel `preview`, jadi APK `staging` tidak ikut diperbarui.
+Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `scripts/eas-update.sh` untuk channel `preview`, `staging`, dan `production` bila semuanya lolos. Setiap merge ke `main` langsung sampai ke APK production dengan `version` yang sama. Setelah merge, pastikan **EAS Update (preview + staging + production)** di tab Actions hijau; bila gagal, periksa channel mana yang belum terkirim. Flag baru cukup ditambahkan pada `env` profile terkait di `eas.json`.
 
 Agar workflow jalan:
 
 1. Buat token di expo.dev → Account Settings → Access Tokens.
 2. Simpan sebagai GitHub secret `EXPO_TOKEN` (Repo → Settings → Secrets and variables → Actions).
+
+## APK production
+
+APK production dipasang langsung dari link/QR EAS (bukan Play Store). Buat lewat GitHub: tab Actions > **EAS Build APK production** > **Run workflow** pada `main`, atau `bash scripts/eas-deploy.sh production`. Backend-nya saat ini sama dengan staging.
 
 ## Kapan perlu build APK baru
 
@@ -53,7 +57,9 @@ Runtime `0.1.10` menambahkan Expo Camera untuk QRIS CPM dan Expo Crypto untuk ID
 
 Runtime `0.1.11` menambahkan `@react-native-community/netinfo` agar data dimuat ulang saat jaringan pulih. Buat APK baru dengan `bash scripts/eas-build.sh` (atau `bash scripts/eas-build.sh staging`) dan minta penguji memasangnya; APK `0.1.10` tidak menerima OTA runtime ini.
 
-Runtime `0.1.12` menambahkan Sentry (modul native). Buat APK baru dengan `bash scripts/eas-build.sh` (atau `staging`) dan minta penguji memasangnya; APK `0.1.11` tidak menerima OTA runtime ini.
+Runtime `0.1.12` menambahkan Expo LocalAuthentication untuk kunci aplikasi pemilik. Buat APK baru dengan `bash scripts/eas-build.sh` (atau `bash scripts/eas-build.sh staging`) dan minta penguji memasangnya; APK `0.1.11` tidak menerima OTA runtime ini. Uji di HP: buat PIN setelah masuk sebagai OWNER, tinggalkan aplikasi lebih dari 30 detik, buka dengan PIN dan sidik jari, lakukan refund dan ganti rekening, masukkan PIN salah 5 kali, lalu pakai Lupa PIN. Pastikan layar PIN menutupi dialog refund yang sedang terbuka. Membuka ulang setelah aplikasi ditutup paksa perlu APK `staging`, karena mode demo tidak menyimpan sesi. Face ID tidak berjalan di Expo Go.
+
+Runtime `0.1.13` menambahkan Sentry (modul native). Buat APK baru dengan `bash scripts/eas-build.sh` (atau `staging`) dan minta penguji memasangnya; APK `0.1.12` tidak menerima OTA runtime ini.
 
 ## Pengaman mode demo
 
@@ -81,7 +87,7 @@ Membutuhkan paket EAS Production atau Enterprise. Setup sekali:
 
 ## Catatan
 
-- Update tidak otomatis saat `git push` kecuali GitHub Actions di atas aktif; tanpa itu jalankan `eas update` manual.
+- Update tidak otomatis saat `git push` kecuali GitHub Actions di atas aktif; tanpa itu jalankan `scripts/eas-update.sh` manual.
 - Update diunduh saat app dibuka dan biasanya aktif di pembukaan berikutnya.
 - `.env` diabaikan Git dan dipakai untuk pengujian lokal. Profile EAS `preview` memakai mock, sedangkan `staging` memakai API real di channel terpisah.
 - iOS butuh Apple Developer account/TestFlight; panduan ini hanya untuk Android.

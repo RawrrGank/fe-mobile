@@ -2,7 +2,7 @@
   "expo": {
     "name": "wondr merchant",
     "slug": "wondr-merchant-mobile",
-    "version": "0.1.12",
+    "version": "0.1.13",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "wondrmerchant",
@@ -31,6 +31,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      ["expo-local-authentication", { "faceIDPermission": "wondr merchant memakai Face ID untuk membuka aplikasi dan menyetujui refund atau ganti rekening." }],
       "expo-sharing",
       "expo-status-bar",
       ["expo-notifications", { "defaultChannel": "merchant" }],

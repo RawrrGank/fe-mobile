@@ -1,4 +1,4 @@
-import { rupiah, wibDay } from "@/lib/format";
+import { wibDay } from "@/lib/format";
 import { simulateMockPayment, simulateMockStaticPayment } from "@/mocks/payments";
 import { account } from "@/services/account";
 import { analytics, RECAP_MIME } from "@/services/analytics";
@@ -121,21 +121,28 @@ describe("analytics (mode mock)", () => {
     expect((await analytics.bySource({ dateFrom: "2026-11-10", dateTo: "2026-11-10" }, "o2")).staticQris.total).toBe(previousDay.staticQris.total);
   });
 
-  it("rekap CSV bulanan: judul, total, jumlah transaksi, dan satu baris per hari", async () => {
+  it("rekap CSV bulanan: satu tabel berpemisah titik koma, totalnya sama dengan rincian sumber", async () => {
     const month = today().slice(0, 7);
-    const [year, mon] = month.split("-").map(Number);
-    const lastDay = new Date(Date.UTC(year, mon, 0)).getUTCDate();
-    const lines = text(await analytics.exportRecap(month, "csv")).split("\n");
-    expect(lines[0]).toBe(`Rekap uang masuk QRIS (demo),${month}`);
-    expect(lines[3]).toBe("Tanggal,Total,Transaksi");
-    expect(lines).toHaveLength(4 + lastDay);
-    expect(lines[4].startsWith(`${month}-01,`)).toBe(true);
+    const lines = text(await analytics.exportRecap(month, "csv")).trim().split("\r\n");
+    expect(lines[0].replace("\uFEFF", "")).toBe("Tanggal;Kode Outlet;Nama Outlet;Sumber;Transaksi;Uang Masuk (Rp);MDR (Rp);Dana Bersih (Rp)");
+    const rows = lines.slice(1).map((line) => line.split(";"));
+    expect(rows.every((row) => row.length === 8 && row[0].startsWith(month))).toBe(true);
+    const { staticQris, receivePayment, pos: cashier } = await analytics.bySource({ dateFrom: `${month}-01`, dateTo: today() });
+    const sum = (index: number) => rows.reduce((total, row) => total + Number(row[index]), 0);
+    expect(sum(4)).toBe(staticQris.count + receivePayment.count + cashier.count);
+    expect(sum(5)).toBe(staticQris.total + receivePayment.total + cashier.total);
+    expect(sum(5) - sum(6)).toBe(sum(7));
+  });
 
-    const rows = lines.slice(4).map((line) => line.split(",").map((cell, index) => (index ? Number(cell) : cell)));
-    const total = rows.reduce((sum, row) => sum + (row[1] as number), 0);
-    const count = rows.reduce((sum, row) => sum + (row[2] as number), 0);
-    expect(lines[1]).toBe(`Total,${rupiah(total)}`);
-    expect(lines[2]).toBe(`Transaksi,${count}`);
+  it.each([
+    ["order-kasir", "Tanggal;Kode Outlet;Nama Outlet;Metode;"],
+    ["produk", "Kode Outlet;Nama Outlet;Produk;"],
+    ["paket", "Kode Outlet;Nama Outlet;Paket;"],
+  ] as const)("rekap CSV %s memakai kolomnya sendiri", async (dataset, header) => {
+    await pos.activate();
+    const lines = text(await analytics.exportRecap(today().slice(0, 7), "csv", null, dataset)).trim().split("\r\n");
+    expect(lines[0].replace("\uFEFF", "").startsWith(header)).toBe(true);
+    expect(new Set(lines.map((line) => line.split(";").length)).size).toBe(1);
   });
 
   it("rekap PDF berupa dokumen PDF yang valid secara struktur dasar", async () => {
@@ -147,7 +154,8 @@ describe("analytics (mode mock)", () => {
 
   it("jumlah transaksi rekap per outlet menjumlah ke rekap semua outlet", async () => {
     const month = today().slice(0, 7);
-    const countOf = async (outletId?: string) => Number(text(await analytics.exportRecap(month, "csv", outletId)).split("\n")[2].split(",")[1]);
+    const countOf = async (outletId?: string) =>
+      text(await analytics.exportRecap(month, "csv", outletId)).trim().split("\r\n").slice(1).reduce((sum, line) => sum + Number(line.split(";")[4]), 0);
     expect((await countOf("o1")) + (await countOf("o2"))).toBe(await countOf());
   });
 });

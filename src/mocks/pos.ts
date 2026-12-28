@@ -1041,6 +1041,33 @@ const inRange = (iso: string | null | undefined, from: string, to: string) => {
   return day >= from && day <= to;
 };
 
+type OrderRecapRow = Pick<Order, "outlet" | "method"> & {
+  date: string; count: number; gross: number; discount: number; net: number; refundCount: number; refundTotal: number;
+};
+
+/** Order kasir per tanggal × outlet × metode untuk rekap CSV; order yang direfund dihitung terpisah (ANL-03). */
+export function mockOrderRecap(dateFrom: string, dateTo: string, outletId?: string | null) {
+  syncAll();
+  const rows = new Map<string, OrderRecapRow>();
+  for (const order of orderList) {
+    if ((order.status !== "PAID" && order.status !== "REFUNDED") || (outletId && order.outlet?.id !== outletId) || !inRange(order.createdAt, dateFrom, dateTo)) continue;
+    const date = wibDay(new Date(order.createdAt));
+    const key = [date, order.outlet?.code, order.method].join("|");
+    const row = rows.get(key) ?? { date, outlet: order.outlet, method: order.method, count: 0, gross: 0, discount: 0, net: 0, refundCount: 0, refundTotal: 0 };
+    if (order.status === "REFUNDED") {
+      row.refundCount += 1;
+      row.refundTotal += order.netTotal;
+    } else {
+      row.count += 1;
+      row.gross += order.grossTotal;
+      row.discount += order.discount ?? 0;
+      row.net += order.netTotal;
+    }
+    rows.set(key, row);
+  }
+  return [...rows.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, row]) => row);
+}
+
 export const mockReports: ReportService = {
   async sales(dateFrom, dateTo, outletId) {
     requirePos();

@@ -26,12 +26,16 @@ Manual:
 eas update --channel preview --message "pesan perubahan"
 ```
 
-Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `eas update` ke channel `preview` dan `staging` bila semuanya lolos. Setelah merge, pastikan **EAS Update (preview + staging)** di tab Actions hijau; bila gagal, OTA tidak terbit. `eas update` tidak membaca `env` di `eas.json`, jadi flag baru pada profile `staging` juga harus ditambahkan di workflow atau di environment EAS `preview`.
+Otomatis lewat GitHub Actions (`.github/workflows/eas-update.yml`): setiap push ke `main` menjalankan lint, typecheck, dan test, lalu `eas update` ke channel `preview`, `staging`, dan `production` bila semuanya lolos. Setiap merge ke `main` langsung sampai ke APK production. Setelah merge, pastikan **EAS Update (preview + staging + production)** di tab Actions hijau; bila gagal, OTA tidak terbit. `eas update` tidak membaca `env` di `eas.json`, jadi flag baru pada profile `staging` atau `production` juga harus ditambahkan di workflow atau di environment EAS `preview`.
 
 Agar workflow jalan:
 
 1. Buat token di expo.dev → Account Settings → Access Tokens.
 2. Simpan sebagai GitHub secret `EXPO_TOKEN` (Repo → Settings → Secrets and variables → Actions).
+
+## APK production
+
+APK production dipasang langsung dari link/QR EAS (bukan Play Store). Buat lewat GitHub: tab Actions > **EAS Build APK production** > **Run workflow** pada `main`, atau `bash scripts/eas-deploy.sh production`. Backend-nya saat ini sama dengan staging.
 
 ## Kapan perlu build APK baru
 

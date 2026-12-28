@@ -1,4 +1,4 @@
-name: EAS Update (preview + staging)
+name: EAS Update (preview + staging + production)
 
 on:
   push:
@@ -28,6 +28,12 @@ jobs:
       # APK staging memakai channel sendiri. `eas update` tidak membaca `env` di eas.json,
       # jadi flag profile staging harus diulang di sini (nilai di server EAS tetap menang).
       - run: eas update --channel staging --environment preview --message "$MSG" --non-interactive
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          EXPO_PUBLIC_USE_MOCK: "false"
+          EXPO_PUBLIC_POS_ITEM_NOTES_ENABLED: "true"
+          EXPO_PUBLIC_POS_BUNDLES_ENABLED: "true"
+      - run: eas update --channel production --environment production --message "$MSG" --non-interactive
         env:
           MSG: ${{ github.event.head_commit.message }}
           EXPO_PUBLIC_USE_MOCK: "false"

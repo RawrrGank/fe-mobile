@@ -189,7 +189,7 @@ describe("pos (mode mock)", () => {
       const updated = await pos.changeStock(item.id, { type: "IN", quantity: 3, note: " dari supplier " });
       expect(updated.stockCurrent).toBe(8);
       const [latest] = (await pos.stockHistory(item.id, 1)).data;
-      expect(latest).toMatchObject({ type: "IN", quantity: 3, stockBefore: 5, stockAfter: 8, note: "dari supplier", actor: MOCK_OWNER.name });
+      expect(latest).toMatchObject({ type: "IN", quantity: 3, stockBefore: 5, stockAfter: 8, note: "dari supplier", actor: expect.not.stringContaining(MOCK_OWNER.name), actorName: MOCK_OWNER.name });
       expect(latest.outlet?.id).toBe("o1");
     });
 

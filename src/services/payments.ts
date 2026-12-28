@@ -23,8 +23,16 @@ export const statusLabel: Record<Status, string> = {
   FAILED: "Gagal",
 };
 
-/** Berlaku untuk semua sebab NEEDS_REVIEW: telat, nominal berbeda, atau dibayar dua kali (server belum mengirim sebabnya). */
+/** Dipakai bila sebab NEEDS_REVIEW tidak dikirim atau tidak dikenal. */
 export const NEEDS_REVIEW_TEXT = "Uang masuk, tetapi tidak cocok dengan tagihan. Bisa karena dibayar terlambat, nominalnya berbeda, atau dibayar dua kali.";
+
+export type ReviewReason = "LATE" | "AMOUNT_MISMATCH" | "DOUBLE_PAYMENT";
+const reviewReasonText: Record<ReviewReason, string> = {
+  LATE: "Uang masuk, tetapi dibayar setelah QR berakhir.",
+  AMOUNT_MISMATCH: "Uang masuk, tetapi nominalnya berbeda dengan tagihan.",
+  DOUBLE_PAYMENT: "Uang masuk, tetapi QR ini sudah pernah dibayar.",
+};
+export const needsReviewText = (reason?: ReviewReason | null) => (reason && reviewReasonText[reason]) || NEEDS_REVIEW_TEXT;
 
 export type PaymentDetail = {
   id: string;
@@ -40,6 +48,11 @@ export type PaymentDetail = {
   orderId?: string | null;
   referenceNo?: string | null;
   partnerReferenceNo?: string | null;
+  /** Catatan dari pembuat pembayaran. */
+  note?: string | null;
+  /** Sebab dan pembayaran asal, hanya terisi untuk NEEDS_REVIEW. */
+  reviewReason?: ReviewReason | null;
+  relatedPaymentId?: string | null;
   mdr?: { tariffPercent?: number; mdrAmount?: number; netAmount?: number };
   /**
    * Dikirim backend di GET /payments/{id} hanya untuk QRIS PENDING (null bila sudah lunas/batal/kedaluwarsa),

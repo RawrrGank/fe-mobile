@@ -67,6 +67,61 @@ describe("Riwayat: pembayaran perlu ditinjau", () => {
   });
 });
 
+describe("Detail Transaksi: sebab perlu ditinjau (K1)", () => {
+  const openDetail = async (over: Partial<PaymentDetail>) => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "lost" });
+    jest.spyOn(payments, "detail").mockResolvedValue(payment("lost", over));
+    await open(<TransactionDetail />);
+    await screen.findByTestId("main-reference");
+  };
+
+  it.each([
+    ["LATE", /dibayar setelah QR berakhir\..*hubungi bantuan/],
+    ["AMOUNT_MISMATCH", /nominalnya berbeda dengan tagihan\..*hubungi bantuan/],
+    ["DOUBLE_PAYMENT", /QR ini sudah pernah dibayar\..*hubungi bantuan/],
+  ] as const)("%s menyebut sebabnya", async (reviewReason, text) => {
+    await openDetail({ reviewReason });
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText(/tidak cocok dengan tagihan/)).toBeNull();
+  });
+
+  it.each([null, undefined, "SEBAB_BARU"])("sebab %s memakai teks umum", async (reviewReason) => {
+    await openDetail({ reviewReason: reviewReason as PaymentDetail["reviewReason"] });
+    expect(screen.getByText(/tidak cocok dengan tagihan.*hubungi bantuan/)).toBeTruthy();
+  });
+
+  it("tautan ke pembayaran asal hanya ada bila relatedPaymentId dikirim", async () => {
+    await openDetail({ relatedPaymentId: "asal" });
+    await fireEvent.press(screen.getByTestId("btn-trx-related"));
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/transactions/[id]", params: { id: "asal" } });
+  });
+
+  it.each([null, undefined])("tanpa tautan bila relatedPaymentId %s", async (relatedPaymentId) => {
+    await openDetail({ relatedPaymentId });
+    expect(screen.queryByTestId("btn-trx-related")).toBeNull();
+  });
+});
+
+describe("Detail Transaksi: catatan (S23)", () => {
+  const openPaid = async (note?: string | null) => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "paid" });
+    jest.spyOn(payments, "detail").mockResolvedValue(payment("paid", { status: "SUCCESS", note }));
+    await open(<TransactionDetail />);
+    await screen.findByTestId("main-reference");
+  };
+
+  it("tampil setelah pembayaran lunas", async () => {
+    await openPaid("Meja 4");
+    expect(screen.getByText("Catatan")).toBeTruthy();
+    expect(screen.getByTestId("trx-note").props.children).toBe("Meja 4");
+  });
+
+  it.each([null, undefined, "", "  "])("tidak tampil bila isinya %p", async (note) => {
+    await openPaid(note);
+    expect(screen.queryByText("Catatan")).toBeNull();
+  });
+});
+
 describe("Detail Transaksi: kode untuk bantuan", () => {
   it("menonjolkan nomor referensi dan menjelaskan langkah berikutnya", async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "lost" });

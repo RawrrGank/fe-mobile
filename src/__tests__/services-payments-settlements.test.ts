@@ -67,6 +67,12 @@ describe("payments (mode mock)", () => {
     expect(await failure(payments.cancel(created.paymentId))).toMatchObject({ message: "Pembayaran sudah tidak bisa dibatalkan." });
   });
 
+  it("catatan tetap ada di detail setelah lunas (S23)", async () => {
+    const created = await payments.create(10_000, "meja 1", "o1");
+    simulateMockPayment(created.paymentId);
+    await expect(payments.detail(created.paymentId)).resolves.toMatchObject({ status: "SUCCESS", note: "meja 1" });
+  });
+
   it("batal mengubah PENDING menjadi CANCELLED dan tidak bisa dua kali", async () => {
     const created = await payments.create(10_000, undefined, "o1");
     await expect(payments.cancel(created.paymentId)).resolves.toMatchObject({ id: created.paymentId, status: "CANCELLED" });

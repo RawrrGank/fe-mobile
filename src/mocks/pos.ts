@@ -14,7 +14,7 @@ import { getMockOutlet, mockOutletList, outletRef, requireActiveMockOutlet } fro
 import { checkMockLogin, clearMockLogin } from "./login-attempts";
 import { pushMockNotification } from "./notifications";
 import { cancelMockPayment, chargeMockPosCpm, mockPaymentStatus, mockSuccessPayments, recordMockPaymentRefund, registerMockPosPayment } from "./payments";
-import { mockActor, setMockActor } from "./session";
+import { mockActor, MOCK_OWNER_USER_ID, setMockActor } from "./session";
 
 /**
  * In-memory POS backend for the demo. Catalog, stock, cashiers, and orders share this state so
@@ -254,8 +254,8 @@ function moveStock(
   p.updatedAt = nowIso();
   const list = history.get(p.id) ?? [];
   list.unshift({
-    id: uid("mv"), type, quantity: Math.abs(delta), stockBefore: before, stockAfter: after,
-    actor: mockActor().name, note: note ?? null, orderId: orderId ?? null,
+    id: uid("mv"), type, quantity: delta, stockBefore: before, stockAfter: after,
+    actor: mockActor().id ?? MOCK_OWNER_USER_ID, actorName: mockActor().name, note: note ?? null, orderId: orderId ?? null,
     outlet: outletRef(outlet), createdAt: nowIso(),
   });
   history.set(p.id, list);

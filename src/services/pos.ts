@@ -77,7 +77,9 @@ export type StockMove = {
   quantity: number;
   stockBefore: number;
   stockAfter: number;
+  /** ID pengguna atau "SYSTEM"; untuk ditampilkan pakai `actorName`. */
   actor?: string;
+  actorName?: string | null;
   note?: string | null;
   orderId?: string | null;
   outlet?: OutletRef | null;

@@ -227,6 +227,9 @@ describe("orders (real)", () => {
     const { cashReceived: _unused, ...qris } = cash;
     await m.orders.checkoutQris(qris);
     expectReq(2, "POST", "/pos/orders/checkout/qris", { ...qris, items });
+    const cpm = { qrContent: "QR", requestId: "r1" };
+    await m.orders.checkoutCpm({ ...qris, ...cpm });
+    expectReq(3, "POST", "/pos/orders/checkout/cpm", { ...qris, ...cpm, items });
   });
 
   it("list: page + size 20 selalu ada, filter kosong tidak dikirim", async () => {

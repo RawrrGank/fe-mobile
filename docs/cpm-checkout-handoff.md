@@ -1,6 +1,6 @@
 # Handoff — Checkout keranjang dengan QRIS CPM (PRD v2.6, POS-19)
 
-> Handoff untuk dikerjakan; **belum diimplementasikan di mobile**. Backend sudah di-merge ke `main` (PR #31, 23 Des 2026), M13 di rencana backend.
+> **Sudah diimplementasikan di mobile** (28 Desember 2026, `src/hooks/use-cpm-checkout.ts` dan `src/components/pos/cart-scan.tsx`); checklist uji penerimaan di bawah belum dijalankan di HP. Backend sudah di-merge ke `main` (PR #31, 23 Des 2026), M13 di rencana backend.
 > Salinan PRD dan ekspor Apidog di repo ini belum memuat v2.6; sinkronkan saat mengerjakan.
 
 ## Ringkasan perubahan produk

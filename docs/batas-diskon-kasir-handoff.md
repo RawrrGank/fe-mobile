@@ -19,7 +19,7 @@ Aplikasi sudah membatasi diskon kasir di layar checkout, tetapi batas di aplikas
 | `POST /pos/orders/checkout/cash`, `/checkout/qris`, `/checkout/cpm` | Untuk CASHIER, tolak diskon di atas batas: 422, field `discount`, code `DISCOUNT_LIMIT_EXCEEDED`. Rupiah: maksimal `floor(grossTotal × batas / 100)`. Persen: `value` maksimal sebesar batas. Baca batas dari database, bukan dari token |
 | `GET /pos/reports/cashiers` | Tambah `discountTotal` (rupiah) dan `discountCount` (jumlah transaksi berdiskon) per baris, dengan cakupan order yang sama seperti `transactionCount` |
 
-Pindai QR dari checkout di aplikasi masih memakai alur nominal bebas (`POST /qris/cpm`), yang tidak membawa pesanan atau diskon. Diskonnya baru bisa diperiksa server dan masuk laporan setelah aplikasi pindah ke `/checkout/cpm` ([handoff CPM checkout](cpm-checkout-handoff.md)).
+Pindai QR dari checkout di aplikasi memakai `/checkout/cpm` yang membawa pesanan dan diskon ([handoff CPM checkout](cpm-checkout-handoff.md)), jadi batasnya bisa diperiksa server seperti dua checkout lainnya.
 
 ## Letak perubahan di `be-api-express`
 

@@ -3,8 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
 import { CartLines } from "@/components/pos/cart-lines";
+import { CartScan } from "@/components/pos/cart-scan";
 import { NoteTemplateChips } from "@/components/pos/note-template-chips";
-import { AppText, BottomSheet, Button, Card, Chip, confirmDialog, Icon, InfoRow, Keypad, Notice, Screen, TextField, type KeypadKey } from "@/components/ui";
+import { AppText, BottomSheet, Button, Card, Chip, Icon, InfoRow, Keypad, Notice, Screen, TextField, type KeypadKey } from "@/components/ui";
+import { useCpmCheckout } from "@/hooks/use-cpm-checkout";
 import { useLogout } from "@/hooks/use-logout";
 import { useOutlets } from "@/hooks/use-outlets";
 import { useMerchantStatus } from "@/store/merchant-status-store";
@@ -62,6 +64,10 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const writes = useOrderWrites();
+  const [scanning, setScanning] = useState(false);
+  const cpm = useCpmCheckout();
+  // Selama pembayaran terakhir belum pasti, cara bayar lain ikut dikunci agar pelanggan tidak tertagih dua kali.
+  const unsettled = cpm.recovery === "checking" || cpm.recovery === "unknown";
 
   const { gross, count } = cartTotals(items);
   const cut = discountAmount(gross, discount);
@@ -95,8 +101,24 @@ export default function Checkout() {
     setDiscount(discountType === "none" || !value || (discountType === "PERCENT" && value > 100) ? undefined : { type: discountType, value });
   }, [discountType, discountValue, setDiscount]);
 
+  const checkoutBody = () => ({ outletId, items: lines(), discount, orderNote: note.trim() || undefined });
+
+  const showFailure = async (error: unknown) => {
+    // POS-02/04: perubahan data atau perebutan stok → keranjang dipertahankan lalu diperbarui.
+    if (cashier && error instanceof ApiError && error.status === 403 && error.code === "OUTLET_INACTIVE") return;
+    if (error instanceof ApiError && ["OUTLET_INACTIVE", "OUTLET_NOT_FOUND"].includes(error.code ?? "")) {
+      useOutletStore.getState().invalidate();
+      Alert.alert("Outlet tidak tersedia", "Kembali ke mode Kasir dan pilih outlet aktif.");
+    } else if (error instanceof ApiError && (error.status === 409 || ["INSUFFICIENT_STOCK", "PRODUCT_INACTIVE"].includes(error.code ?? ""))) {
+      await revalidate().catch(() => undefined);
+      Alert.alert("Checkout ditolak", errorMessage(error));
+    } else {
+      Alert.alert("Checkout gagal", errorMessage(error));
+    }
+  };
+
   const pay = async (method: "CASH" | "QRIS") => {
-    if (locked.current || !outlet || suspended) return;
+    if (locked.current || !outlet || suspended || unsettled) return;
     locked.current = true;
     setBusy(true);
     setChanged("");
@@ -105,26 +127,16 @@ export default function Checkout() {
         setCashOpen(false);
         return;
       }
-      const body = { outletId, items: lines(), discount, orderNote: note.trim() || undefined };
       const order = method === "CASH"
-        ? await writes.checkoutCash({ ...body, cashReceived: Number(cash) })
-        : await writes.checkoutQris(body);
+        ? await writes.checkoutCash({ ...checkoutBody(), cashReceived: Number(cash) })
+        : await writes.checkoutQris(checkoutBody());
       setCashOpen(false);
       clear();
+      await cpm.discard().catch(() => undefined);
       router.replace({ pathname: "/kasir/order/[id]", params: { id: order.id } });
     } catch (error) {
       setCashOpen(false);
-      // POS-02/04: perubahan data atau perebutan stok → keranjang dipertahankan lalu diperbarui.
-      if (cashier && error instanceof ApiError && error.status === 403 && error.code === "OUTLET_INACTIVE") return;
-      if (error instanceof ApiError && ["OUTLET_INACTIVE", "OUTLET_NOT_FOUND"].includes(error.code ?? "")) {
-        useOutletStore.getState().invalidate();
-        Alert.alert("Outlet tidak tersedia", "Kembali ke mode Kasir dan pilih outlet aktif.");
-      } else if (error instanceof ApiError && (error.status === 409 || ["INSUFFICIENT_STOCK", "PRODUCT_INACTIVE"].includes(error.code ?? ""))) {
-        await revalidate().catch(() => undefined);
-        Alert.alert("Checkout ditolak", errorMessage(error));
-      } else {
-        Alert.alert("Checkout gagal", errorMessage(error));
-      }
+      await showFailure(error);
     } finally {
       locked.current = false;
       setBusy(false);
@@ -141,21 +153,17 @@ export default function Checkout() {
   const { min, max } = limits ?? DEFAULT_QRIS_LIMITS;
   const qrisDisabled = total < min || total > max;
   const cashValue = Number(cash);
-  const scanDisabled = suspended || !outlet || !count || busy || !!discountError || total < min || (limits?.cpmMax != null && total > limits.cpmMax);
+  // `cpmMax` dan checkout CPM hadir di versi backend yang sama; tanpa batas ini server belum mendukungnya.
+  const cpmMax = limits?.cpmMax;
+  const scanDisabled = suspended || !outlet || !count || busy || unsettled || !!discountError || total < min || cpmMax == null || total > cpmMax;
 
-  // Server belum bisa mengaitkan hasil pindai QR pelanggan ke pesanan, jadi kasir diberi tahu sebelum menagih.
-  const scanQr = async () => {
-    if (locked.current || scanDisabled || !outlet) return;
+  const openScan = async () => {
+    if (locked.current || scanDisabled) return;
     locked.current = true;
     setBusy(true);
     setChanged("");
     try {
-      if (!(await revalidate())) return;
-      confirmDialog("Tagih lewat Pindai QR?",
-        `${rupiah(total)} dicatat sebagai pembayaran QRIS biasa, bukan pesanan. Stok tidak berkurang, dan tidak masuk Riwayat Kasir. Keranjang dikosongkan setelah pembayaran berhasil.`, [
-          { text: "Batal", style: "cancel" },
-          { text: "Lanjut pindai", onPress: () => router.push({ pathname: "/qris-cpm", params: { outletId: outlet.id, amount: String(total), fromCart: "1" } }) },
-        ]);
+      if (await revalidate()) setScanning(true);
     } catch (error) {
       Alert.alert("Pindai QR belum bisa dibuka", errorMessage(error));
     } finally {
@@ -163,6 +171,31 @@ export default function Checkout() {
       setBusy(false);
     }
   };
+
+  const chargeScanned = async (qrContent: string) => {
+    if (locked.current || !outlet) return;
+    locked.current = true;
+    setBusy(true);
+    let left = false;
+    try {
+      // Harga yang berubah sejak kamera dibuka tidak boleh ditagih tanpa dilihat kasir.
+      if (await revalidate()) left = await cpm.charge({ ...checkoutBody(), qrContent });
+    } catch (error) {
+      await showFailure(error);
+    } finally {
+      // Sudah pindah ke layar order: tetap terkunci sampai layar ini dilepas.
+      if (!left) {
+        locked.current = false;
+        setBusy(false);
+        setScanning(false);
+      }
+    }
+  };
+  const closeScan = useCallback(() => setScanning(false), []);
+
+  if (scanning && outlet) {
+    return <CartScan outletName={outlet.name} total={total} busy={busy} onConfirm={(qr) => void chargeScanned(qr)} onClose={closeScan} />;
+  }
 
   return (
     <Screen
@@ -173,13 +206,13 @@ export default function Checkout() {
       footerBorder
       footer={
         <>
-          <Button title="Buat QR" icon="qr" loading={busy} disabled={suspended || !outlet || !count || qrisDisabled || !!discountError} onPress={() => void pay("QRIS")} testID="btn-pay-qris" />
+          <Button title="Buat QR" icon="qr" loading={busy} disabled={suspended || !outlet || !count || unsettled || qrisDisabled || !!discountError} onPress={() => void pay("QRIS")} testID="btn-pay-qris" />
           <View style={{ flexDirection: "row", gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <Button title="Pindai QR" icon="scan" variant="outline" disabled={scanDisabled} onPress={() => void scanQr()} testID="btn-scan-qr-checkout" />
+              <Button title="Pindai QR" icon="scan" variant="outline" disabled={scanDisabled} onPress={() => void openScan()} testID="btn-scan-qr-checkout" />
             </View>
             <View style={{ flex: 1 }}>
-              <Button title="Tunai" icon="cash" variant="outline" disabled={suspended || !outlet || !count || busy || !!discountError}
+              <Button title="Tunai" icon="cash" variant="outline" disabled={suspended || !outlet || !count || busy || unsettled || !!discountError}
                 onPress={() => { setCash(""); setCashOpen(true); }} testID="btn-pay-cash" />
             </View>
           </View>
@@ -188,6 +221,14 @@ export default function Checkout() {
     >
       {outlet ? <Notice tone="info" icon="info">{`${outlet.name} · ${outlet.code}`}</Notice> : <Notice tone="info" icon="info">{outletError ?? "Pilih outlet aktif di mode Kasir."}</Notice>}
       {changed ? <Notice tone="warn" title="Keranjang diperbarui">{changed}</Notice> : null}
+      {cpm.recovery === "unknown" ? (
+        <>
+          <Notice tone="warn" title="Pembayaran terakhir belum pasti">Pelanggan mungkin sudah terdebit. Cek statusnya sebelum menagih lagi.</Notice>
+          <Button title="Cek status" variant="outline" onPress={cpm.recheck} testID="btn-cpm-recheck" />
+        </>
+      ) : null}
+      {cpm.recovery === "unsent" ? <Notice tone="info">Pembayaran Pindai QR terakhir belum tercatat di server. Pesanan ini bisa dipindai atau dibayar ulang.</Notice> : null}
+      {cpm.rejected ? <Notice tone="warn" title="Pembayaran ditolak">Stok sudah dikembalikan. Pindai QR baru dari pelanggan atau pilih cara bayar lain.</Notice> : null}
       <CartLines noteOutletId={outlet?.id} />
       <Button title="Tambah produk lain" variant="link" icon="plus" onPress={() => router.back()} />
 
@@ -220,6 +261,8 @@ export default function Checkout() {
       {count && total < 1 ? <AppText variant="caption" color={colors.muted}>Total Rp0 hanya bisa diselesaikan dengan tunai.</AppText> : null}
       {total > 0 && total < min ? <AppText variant="caption" color={colors.danger}>QRIS minimal {rupiah(min)} per transaksi.</AppText> : null}
       {total > max ? <AppText variant="caption" color={colors.danger}>QRIS maksimal {rupiah(max)} per transaksi.</AppText> : null}
+      {cpmMax != null && total > cpmMax && total <= max ? <AppText variant="caption" color={colors.muted}>Pindai QR maksimal {rupiah(cpmMax)} per transaksi.</AppText> : null}
+      {limits && cpmMax == null ? <AppText variant="caption" color={colors.muted}>Pindai QR belum tersedia di server ini.</AppText> : null}
 
       {/* T-5: layar keypad tunai. Mulai kosong supaya angka baru tidak menyambung ke total. */}
       <BottomSheet visible={cashOpen} onClose={() => setCashOpen(false)} title="Bayar tunai">

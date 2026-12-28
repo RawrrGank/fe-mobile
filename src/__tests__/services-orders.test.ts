@@ -274,6 +274,26 @@ describe("checkout QRIS dan reservasi stok", () => {
   });
 });
 
+describe("checkout QRIS CPM (POS-19)", () => {
+  it("berhasil: PAID, stok berkurang, dan requestId yang sama tidak menagih ulang", async () => {
+    const item = await product(5, 20_000);
+    const body = { items: [line(item.id, 2)], qrContent: "DEMO-CPM-SUCCESS", requestId: "cpm-ok" };
+    const paid = await orders.checkoutCpm(body);
+    expect(paid).toMatchObject({ status: "PAID", method: "QRIS", payment: { paymentId: "cpm-ok", status: "SUCCESS", qrMode: "CPM" } });
+    expect((await orders.checkoutCpm(body)).id).toBe(paid.id);
+    expect(await stockOf(item.id)).toBe(3);
+    expect(await payments.detail("cpm-ok")).toMatchObject({ orderId: paid.id, source: "POS" });
+  });
+
+  it("ditolak: order CANCELLED dan stok tetap", async () => {
+    const item = await product(5);
+    const order = await orders.checkoutCpm({ items: [line(item.id)], qrContent: "DEMO-CPM-FAILED", requestId: "cpm-gagal" });
+    expect(order).toMatchObject({ status: "CANCELLED", payment: { status: "FAILED" } });
+    expect(await stockOf(item.id)).toBe(5);
+    expect((await orders.detail(order.id)).status).toBe("CANCELLED");
+  });
+});
+
 describe("daftar dan detail order", () => {
   it("filter status, metode, dan kasir; urut terbaru; ringkasan tidak memuat item", async () => {
     const item = await product(5);

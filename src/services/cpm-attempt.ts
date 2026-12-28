@@ -16,11 +16,11 @@ function parse(attempt: unknown): CpmAttempt {
   return { id: attempt.id, amount: attempt.amount, outletId: attempt.outletId };
 }
 
-async function write(userId: string, attempt: CpmAttempt | null) {
+async function write(slot: string, attempt: CpmAttempt | string | null) {
   const previous = useCpmAttempts.getState().attempts;
   const attempts = { ...previous };
-  if (attempt) attempts[key(userId)] = attempt;
-  else delete attempts[key(userId)];
+  if (attempt) attempts[slot] = attempt;
+  else delete attempts[slot];
   try {
     await (useCpmAttempts.setState({ attempts }) as unknown as Promise<void>);
   } catch (error) {
@@ -41,15 +41,36 @@ export const cpmAttempt = {
     const old = await AsyncStorage.getItem(legacyKey(userId));
     if (!old) return null;
     const attempt = parse(JSON.parse(old));
-    await write(userId, attempt);
+    await write(key(userId), attempt);
     await AsyncStorage.removeItem(legacyKey(userId));
     return attempt;
   },
   async save(userId: string, attempt: CpmAttempt) {
     await ready();
-    await write(userId, attempt);
+    await write(key(userId), attempt);
   },
   async clear(userId: string, id: string) {
-    if ((await cpmAttempt.read(userId))?.id === id) await write(userId, null);
+    if ((await cpmAttempt.read(userId))?.id === id) await write(key(userId), null);
+  },
+};
+
+const posKey = (userId: string) => `${key(userId)}:pos`;
+
+/**
+ * `requestId` checkout keranjang (POS-19) yang belum pasti. Terpisah dari nominal bebas: bila tertukar,
+ * keranjang bisa ditagih lewat `/qris/cpm` tanpa pesanan dan tanpa stok terpotong.
+ */
+export const posCpmAttempt = {
+  async read(userId: string): Promise<string | null> {
+    await ready();
+    const stored = useCpmAttempts.getState().attempts[posKey(userId)];
+    return typeof stored === "string" ? stored : null;
+  },
+  async save(userId: string, id: string) {
+    await ready();
+    await write(posKey(userId), id);
+  },
+  async clear(userId: string, id: string) {
+    if ((await posCpmAttempt.read(userId)) === id) await write(posKey(userId), null);
   },
 };

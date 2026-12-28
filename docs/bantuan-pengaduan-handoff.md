@@ -11,7 +11,7 @@ Aplikasi sudah punya pencarian transaksi, layar Bantuan, dan pengaduan. Backend 
 | Cari ID transaksi lengkap | Lewat pencarian referensi, karena ID demo bukan UUID | Ya, lewat `GET /payments/{id}` |
 | Cari nomor referensi | Ya | Tidak. Aplikasi menjelaskan cara lain |
 | Salin ringkasan transaksi (BL-03), pertanyaan umum | Ya | Ya |
-| Buat, lihat, dan balas pengaduan | Ya | Disembunyikan; layar Bantuan mengarahkan ke kanal resmi BNI |
+| Buat, lihat, dan balas pengaduan | Ya | Disembunyikan; layar Bantuan dan settlement gagal menyediakan telepon serta email Merchant Care |
 
 ## 1. Pencarian di `GET /payments`
 
@@ -68,5 +68,5 @@ Kedua flag ditambahkan ke `env` profil staging dan production di `eas.json`, ser
 ## Keputusan PM
 
 - Pengaduan belum ada di PRD, dan PRD menyerahkan penyelesaian NEEDS_REVIEW ke alur pengaduan BNI. Sahkan cakupan dan siapa yang menjawab.
-- Nomor atau tautan resmi Merchant Care, serta target waktu jawab. Aplikasi sengaja tidak menjanjikan waktu.
+- Kontak Merchant Care memakai 1500146 dan merchantcare@bni.co.id dari halaman kontak BNI (`src/lib/merchant-care.ts`). Sahkan kontak ini untuk wondr Merchant, serta target waktu jawab. Aplikasi sengaja tidak menjanjikan waktu.
 - Belum dibuat: lampiran foto, notifikasi saat dibalas, dan pengaduan dari CASHIER.

@@ -48,7 +48,7 @@ describe("Bantuan", () => {
     const list = jest.spyOn(support, "list");
     await open(<Help />);
     expect(screen.queryByTestId("help-new-ticket")).toBeNull();
-    expect(screen.getByText(/kanal resmi BNI/)).toBeTruthy();
+    expect(screen.getByTestId("care-phone")).toBeTruthy();
     expect(list).not.toHaveBeenCalled();
   });
 });

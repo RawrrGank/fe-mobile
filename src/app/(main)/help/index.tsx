@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { MenuSection } from "@/components/account";
-import { Faq, TicketRow } from "@/components/help";
+import { Faq, MerchantCareContacts, TicketRow } from "@/components/help";
 import { AppText, FlatRow, PagedFooter, Screen } from "@/components/ui";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
@@ -22,13 +22,15 @@ export default function Help() {
         <SearchRow />
       </MenuSection>
       <MenuSection title="Pertanyaan umum"><Faq /></MenuSection>
-      {/* TODO(PM): nomor atau tautan Merchant Care belum ditetapkan. */}
-      <AppText variant="small" color={colors.muted}>
-        Masih butuh bantuan? Hubungi Merchant Care melalui kanal resmi BNI. Salin ringkasan dari Detail Transaksi supaya datanya lengkap.
-      </AppText>
+      <CareSection />
+      <AppText variant="small" color={colors.muted}>Salin ringkasan dari Detail Transaksi sebelum menghubungi supaya datanya lengkap.</AppText>
     </Screen>
   );
 }
+
+const CareSection = () => (
+  <MenuSection title="Merchant Care"><MerchantCareContacts subject="Bantuan wondr Merchant" /></MenuSection>
+);
 
 const SearchRow = () => (
   <FlatRow icon="search" title="Cari transaksi" subtitle={`Dengan nominal, ${paymentSearchEnabled ? "nomor referensi" : "ID transaksi"}, atau tanggal`} chevron
@@ -60,6 +62,7 @@ function HelpWithTickets({ back }: { back: () => void }) {
         ) : <View />}
       </MenuSection>
       <MenuSection title="Pertanyaan umum"><Faq /></MenuSection>
+      <CareSection />
     </Screen>
   );
 }

@@ -25,7 +25,7 @@ Status setelah integrasi frontend M10, 17 Desember 2026. Acuan kontrak ada di [e
 | Persetujuan onboarding (BC-11) | Sediakan teks serta versi resmi Syarat & Ketentuan dan persetujuan pengolahan data. Sepakati dengan backend versi persetujuan yang berlaku saat pengajuan dikirim ulang. |
 | Wilayah onboarding | Putuskan apakah provinsi, kecamatan, dan kelurahan perlu dipilih dari master data. Jika diperlukan, tetapkan sumber datanya. |
 | Detail pembayaran dan suara | Putuskan apakah nama dan aplikasi pembayar perlu tersedia di mutasi real serta cakupan notifikasi suara di luar demo. |
-| Dukungan pemilik | Tetapkan tautan pusat bantuan dan kontak Merchant Care. |
+| Dukungan pemilik | Tetapkan tautan pusat bantuan. Sahkan kontak Merchant Care yang sudah tampil (1500146, merchantcare@bni.co.id; sumber di `src/lib/merchant-care.ts`) juga melayani wondr Merchant. |
 
 ## Verifikasi staging yang masih tertunda
 

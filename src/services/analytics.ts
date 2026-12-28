@@ -9,6 +9,8 @@ export type SourceAmount = { total: number; count: number };
 export type SourceBreakdown = { staticQris: SourceAmount; receivePayment: SourceAmount; pos: SourceAmount };
 export type BusyHours = DateRange & { hours: { hour: number; count: number }[] };
 export type RecapFormat = "pdf" | "csv";
+/** Isi berkas CSV rekap: satu berkas memuat satu tabel. PDF selalu memuat semuanya. */
+export type RecapDataset = "uang-masuk" | "order-kasir" | "produk" | "paket";
 
 export const RECAP_MIME: Record<RecapFormat, string> = { pdf: "application/pdf", csv: "text/csv" };
 
@@ -20,8 +22,8 @@ export type AnalyticsService = {
   revenue: (range: DateRange, outletId?: string | null) => Promise<Revenue>;
   bySource: (range: DateRange, outletId?: string | null) => Promise<SourceBreakdown>;
   busyHours: (range: DateRange, outletId?: string | null) => Promise<BusyHours>;
-  /** Rekap bulanan, `month` = YYYY-MM. */
-  exportRecap: (month: string, format: RecapFormat, outletId?: string | null) => Promise<Uint8Array>;
+  /** Rekap bulanan, `month` = YYYY-MM. `dataset` hanya untuk CSV (bawaan backend: uang-masuk). */
+  exportRecap: (month: string, format: RecapFormat, outletId?: string | null, dataset?: RecapDataset) => Promise<Uint8Array>;
 };
 
 const query = (params: Record<string, string | null | undefined>) => {
@@ -34,8 +36,8 @@ const real: AnalyticsService = {
   revenue: (range, outletId) => withSession((token) => data(`/analytics/revenue?${query({ ...range, outletId })}`, { token })),
   bySource: (range, outletId) => withSession((token) => data(`/analytics/by-source?${query({ ...range, outletId })}`, { token })),
   busyHours: (range, outletId) => withSession((token) => data(`/analytics/busy-hours?${query({ ...range, outletId })}`, { token })),
-  exportRecap: (month, format, outletId) =>
-    withSession((token) => binary(`/analytics/revenue/export?${query({ month, format, outletId })}`, token, RECAP_MIME[format])),
+  exportRecap: (month, format, outletId, dataset) =>
+    withSession((token) => binary(`/analytics/revenue/export?${query({ month, format, outletId, dataset })}`, token, RECAP_MIME[format])),
 };
 
 export const analytics = useMock ? mockAnalytics : real;

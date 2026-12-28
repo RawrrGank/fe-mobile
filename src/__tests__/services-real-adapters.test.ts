@@ -387,7 +387,8 @@ describe("reports dan analytics (real)", () => {
     expectReq(0, "GET", "/analytics/revenue/export?month=2026-12&format=pdf&outletId=o1");
     expect((fetchMock.mock.calls[0][1] as Init).headers.Accept).toBe("application/pdf");
     fetchMock.mockResolvedValueOnce(reply(200, new Uint8Array([1]), { "Content-Type": "text/csv" }));
-    await m.analytics.exportRecap("2026-12", "csv");
+    await m.analytics.exportRecap("2026-12", "csv", null, "order-kasir");
+    expectReq(1, "GET", "/analytics/revenue/export?month=2026-12&format=csv&dataset=order-kasir");
     expect((fetchMock.mock.calls[1][1] as Init).headers.Accept).toBe("text/csv");
   });
 });

@@ -7,9 +7,14 @@ import { colors, radius } from "@/theme";
 
 import { CpmScanOverlay } from "./cpm-scan-overlay";
 
-export function CpmScan({ detected, onScan }: { detected: boolean; onScan: (value: string) => void }) {
+export function CpmScan({ detected, onScan, frameSize }: {
+  detected: boolean;
+  onScan: (value: string) => void;
+  frameSize?: { width: number; height: number };
+}) {
   const [permission, request] = useCameraPermissions();
-  const scanned = useRef(false);
+  // Dimulai dari detected: kamera yang terpasang ulang (iPad diputar) tidak menimpa QR yang sudah terbaca.
+  const scanned = useRef(detected);
   const [torch, setTorch] = useState(false);
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   // "Pindai ulang" mengembalikan detected ke false: buka kunci pembacaan.
@@ -26,7 +31,7 @@ export function CpmScan({ detected, onScan }: { detected: boolean; onScan: (valu
 
   return (
     // Overlay jadi saudara CameraView: CameraView tidak mendukung children.
-    <View style={styles.box} onLayout={(event) => setFrame(event.nativeEvent.layout)}>
+    <View style={[styles.box, frameSize]} onLayout={(event) => setFrame(event.nativeEvent.layout)}>
       <CameraView
         style={StyleSheet.absoluteFill}
         facing="back"

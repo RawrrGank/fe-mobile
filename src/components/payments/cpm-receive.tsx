@@ -6,9 +6,9 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { usePaymentWrites } from "@/hooks/use-mutations";
 import { OutletSelect } from "@/components/outlets";
 import { AmountDisplay, typeAmount } from "@/components/payments/amount-entry";
-import { iPadQrColumn } from "@/components/payments/ipad-qr-layout";
+import { iPadQrColumn, scanWideColumn, useScanSideBySide } from "@/components/payments/ipad-qr-layout";
 import type { QrisTabPanel } from "@/components/payments/qris-tab";
-import { CpmScan } from "@/components/payments/cpm-scan";
+import { CpmScanLayout } from "@/components/payments/cpm-scan-layout";
 import { CpmConfirm, CpmSummary } from "@/components/payments/cpm-confirm";
 import { AppText, Button, FlatRow, Keypad, Notice, Screen } from "@/components/ui";
 import { useOutlets } from "@/hooks/use-outlets";
@@ -52,6 +52,7 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tab }: {
   const [tried, setTried] = useState(false);
   const locked = useRef(false);
   const writes = usePaymentWrites();
+  const sideBySide = useScanSideBySide();
 
   // Layar QRIS menyembunyikan tab selama memindai, dan Back menutup kamera lebih dulu.
   const tabActive = tab?.active;
@@ -134,40 +135,45 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tab }: {
     </>
   );
 
-  const body = (
+  const notices = (
     <>
-    {compact ? (
-      <CpmSummary outletName={outlet?.name} amount={value} onEdit={closeScanner} disabled={busy} />
-    ) : (
-      <>
-        {cashier ? <FlatRow icon="store" title={outlet ? `Outlet ${outlet.name}` : "Outlet kasir belum tersedia"} /> : (
-          <OutletSelect items={outlets} value={outlet?.id ?? null} onChange={(id) => { setOutletId(id); if (id) tab?.onOutletChange(id); }}
-            error={outletError} retry={retry} disabled={busy || !!previous} />
-        )}
-        <View style={styles.middle}>
-          <AmountDisplay value={value} disabled={busy} testID="cpm-amount" onClear={previous ? undefined : () => setAmount("")} />
-        </View>
-        {/* Setinggi baris "Tambah catatan" di tab Nominal, supaya nominal tidak loncat antar tab. */}
-        <View style={styles.hint}>{amountHint}</View>
-      </>
-    )}
     {attemptError || limitsError ? <Button title="Coba muat ulang" variant="outline" onPress={() => { reloadAttempt(); retryLimits(); }} /> : null}
     {limits && max == null ? <Notice tone="warn">Pindai QR pelanggan belum tersedia di server ini.</Notice> : null}
     {previous && !valid && limits ? <Notice tone="warn">Pembayaran ini harus dipulihkan dari outlet asal dengan batas nominal yang berlaku.</Notice> : null}
     {suspended ? <Notice tone="warn">Merchant sedang dinonaktifkan sementara.</Notice> : null}
     {failure ? <Notice tone="warn">{failure}</Notice> : null}
-    {scanning && focused ? (
-      <CpmScan detected={!!qrContent} onScan={setQrContent} />
-    ) : null}
-    {qrContent ? (
-      <CpmConfirm busy={busy} disabled={!valid}
-        onConfirm={() => void confirm()} onRescan={() => { setQrContent(""); setScanning(true); }} />
-    ) : null}
-    {compact ? null : (
-      <View style={styles.keypad}>
-        <Keypad disabled={busy || !!previous} onKey={(key) => setAmount((current) => typeAmount(current, key))} />
-      </View>
+    </>
+  );
+
+  const body = compact ? (
+    <CpmScanLayout
+      info={<>
+        <CpmSummary outletName={outlet?.name} amount={value} onEdit={closeScanner} disabled={busy} />
+        {notices}
+      </>}
+      camera={scanning && focused}
+      detected={!!qrContent}
+      onScan={setQrContent}
+      confirm={qrContent ? (
+        <CpmConfirm busy={busy} disabled={!valid}
+          onConfirm={() => void confirm()} onRescan={() => { setQrContent(""); setScanning(true); }} />
+      ) : null}
+    />
+  ) : (
+    <>
+    {cashier ? <FlatRow icon="store" title={outlet ? `Outlet ${outlet.name}` : "Outlet kasir belum tersedia"} /> : (
+      <OutletSelect items={outlets} value={outlet?.id ?? null} onChange={(id) => { setOutletId(id); if (id) tab?.onOutletChange(id); }}
+        error={outletError} retry={retry} disabled={busy || !!previous} />
     )}
+    <View style={styles.middle}>
+      <AmountDisplay value={value} disabled={busy} testID="cpm-amount" onClear={previous ? undefined : () => setAmount("")} />
+    </View>
+    {/* Setinggi baris "Tambah catatan" di tab Nominal, supaya nominal tidak loncat antar tab. */}
+    <View style={styles.hint}>{amountHint}</View>
+    {notices}
+    <View style={styles.keypad}>
+      <Keypad disabled={busy || !!previous} onKey={(key) => setAmount((current) => typeAmount(current, key))} />
+    </View>
     </>
   );
 
@@ -181,7 +187,7 @@ export function CpmReceive({ initialOutletId, resume, initialAmount, tab }: {
   );
 
   return (
-    <Screen scroll={compact} footer={footer} contentStyle={iPadQrColumn} title="Pindai QR pelanggan" back={busy ? undefined : () => {
+    <Screen scroll={compact} footer={footer} contentStyle={compact && sideBySide ? scanWideColumn : iPadQrColumn} title="Pindai QR pelanggan" back={busy ? undefined : () => {
       if (scanning) closeScanner();
       else if (router.canGoBack()) router.back();
       else router.replace(cashier ? "/kasir" : "/home");

@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 
 import { CpmConfirm, CpmSummary } from "@/components/payments/cpm-confirm";
-import { CpmScan } from "@/components/payments/cpm-scan";
-import { iPadQrColumn } from "@/components/payments/ipad-qr-layout";
+import { CpmScanLayout } from "@/components/payments/cpm-scan-layout";
+import { iPadQrColumn, scanWideColumn, useScanSideBySide } from "@/components/payments/ipad-qr-layout";
 import { Button, Screen } from "@/components/ui";
 import { useMock } from "@/services/http";
 
@@ -17,6 +17,7 @@ export function CartScan({ outletName, total, busy, onConfirm, onClose }: {
   onClose: () => void;
 }) {
   const [qrContent, setQrContent] = useState("");
+  const sideBySide = useScanSideBySide();
 
   // Back menutup kamera lebih dulu, dan terkunci selama pembayaran diproses.
   useEffect(() => {
@@ -28,12 +29,16 @@ export function CartScan({ outletName, total, busy, onConfirm, onClose }: {
   }, [busy, onClose]);
 
   return (
-    <Screen title="Pindai QR pelanggan" back={busy ? undefined : onClose} contentStyle={iPadQrColumn}
+    <Screen title="Pindai QR pelanggan" back={busy ? undefined : onClose} contentStyle={sideBySide ? scanWideColumn : iPadQrColumn}
       footer={useMock && !qrContent ? <Button title="Pakai QR demo" variant="outline" onPress={() => setQrContent("DEMO-CPM-SUCCESS")} testID="btn-scan-demo" /> : undefined}>
       <Stack.Screen options={{ gestureEnabled: !busy }} />
-      <CpmSummary outletName={outletName} amount={total} onEdit={onClose} disabled={busy} />
-      <CpmScan detected={!!qrContent} onScan={setQrContent} />
-      {qrContent ? <CpmConfirm busy={busy} disabled={false} onConfirm={() => onConfirm(qrContent)} onRescan={() => setQrContent("")} /> : null}
+      <CpmScanLayout
+        info={<CpmSummary outletName={outletName} amount={total} onEdit={onClose} disabled={busy} />}
+        camera
+        detected={!!qrContent}
+        onScan={setQrContent}
+        confirm={qrContent ? <CpmConfirm busy={busy} disabled={false} onConfirm={() => onConfirm(qrContent)} onRescan={() => setQrContent("")} /> : null}
+      />
     </Screen>
   );
 }

@@ -21,7 +21,7 @@ import { DEFAULT_QRIS_LIMITS, payments, type DynamicQr } from "@/services/paymen
 import { useActiveQr } from "@/store/active-qr-store";
 import { colors } from "@/theme";
 
-import { iPadQrColumn } from "./ipad-qr-layout";
+import { iPadQrColumn, scanWideColumn, useScanSideBySide } from "./ipad-qr-layout";
 import type { QrisTabPanel } from "./qris-tab";
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Silakan coba lagi.";
@@ -50,6 +50,7 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   // Tab yang sudah dibuka tetap terpasang, supaya pindah tab tidak memuat dan menggambar ulang.
   const [opened, setOpened] = useState<QrisTab[]>([initialTab]);
   const [scanning, setScanning] = useState(false);
+  const sideBySide = useScanSideBySide();
   const [created, setCreated] = useState<DynamicQr & { note: string }>();
   const [prefill, setPrefill] = useState(initialAmount);
   const backOverride = useRef<(() => void) | null>(null);
@@ -70,7 +71,7 @@ export function Qris({ kasir = false, initialOutletId, startDynamic, initialAmou
   }
 
   return (
-    <Screen title="QRIS" scroll={false} contentStyle={iPadQrColumn} back={() => (backOverride.current ?? leave)()}>
+    <Screen title="QRIS" scroll={false} contentStyle={scanning && sideBySide ? scanWideColumn : iPadQrColumn} back={() => (backOverride.current ?? leave)()}>
       {!kasir && !suspended && active?.length && !scanning ? (
         <Segmented<QrisTab> value={current} label="Cara menerima pembayaran" onChange={changeTab}
           options={[{ value: "static", label: "Statis" }, { value: "amount", label: "Nominal" }, ...(posOn ? [{ value: "cpm" as const, label: "Pindai QR" }] : [])]} />

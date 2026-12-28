@@ -18,11 +18,27 @@ Jumlah di atas adalah temuan yang masih terbuka. R5 dan R26 sudah selesai, sedan
 
 **Lima prioritas**
 
-1. **K1**: beri tahu pemilik saat ada pembayaran yang masuk setelah QR berakhir. Sisi aplikasi selesai, tinggal backend.
+1. **K1**: beri tahu pemilik saat ada pembayaran yang masuk setelah QR berakhir. Aplikasi dan backend selesai, tinggal uji notifikasinya di HP.
 2. **T1**: pesanan dan stok ikut tercatat saat Pindai QR. Selesai di kode, tinggal diuji di HP dengan API live.
 3. **K2**: betulkan "Total settlement terakhir". Selesai di kode, tinggal dicocokkan dengan API di HP.
-4. **T2**: cegah salin katalog dari outlet kosong. Aplikasi dan backend selesai di kode, tinggal deploy backend dan uji di HP.
+4. **T2**: cegah salin katalog dari outlet kosong. Aplikasi dan backend selesai dan sudah ter-deploy, tinggal uji penolakan dari outlet kosong.
 5. **T3**: buat pengirim push di backend, lalu APK dengan Firebase.
+
+### Status setelah backend #38 dan #39 ter-deploy (28 Desember 2026)
+
+Bagian ini menggantikan status K1, S7, S23, S24, dan T2 di tabel-tabel di bawah. Jumlah temuan terbuka tidak diubah, karena penutupannya tetap menunggu uji di HP.
+
+| ID | Status di kode | Yang berubah | Sudah dicek |
+|---|---|---|---|
+| K1 | Selesai | Backend mengirim outlet, notifikasi, sebab, dan pembayaran asal. Detail menyebut sebabnya (dibayar setelah QR berakhir, nominal berbeda, atau QR sudah pernah dibayar) dan memberi tautan ke pembayaran asal | Outlet terisi: emulator (API asli). Sebab dan tautan: unit test. **Notifikasi belum diuji** |
+| S7 | Selesai | Backend membuat SKU saat produk ditambah tanpa SKU. Petunjuk "Dibuat otomatis jika kosong" tampil lagi, hanya saat menambah. Produk lama tanpa SKU tidak diisi saat diubah | Unit test. **SKU otomatis belum diuji dengan API asli** |
+| S23 | Selesai | Catatan tampil di detail pembayaran, juga setelah lunas | Unit test |
+| S24 | Sebagian | Riwayat stok menulis nama pelaku atau "Sistem", tanpa UUID. Backend menyebut outlet di notifikasi pembayaran. **Sisa: nama perangkat di riwayat login kasir**, yang masih berisi User-Agent bawaan | Unit test |
+| T2 | Selesai | Backend menolak sumber tanpa produk aktif | **Penolakan belum diuji dengan API asli** |
+
+**Hasil uji emulator dengan API asli:** K1 (outlet terisi), S6, S8, S9, dan S17 terbukti jalan.
+
+**Temuan tambahan:** penjualan di riwayat stok tertulis "−-1", karena server mengirim jumlah negatif dan aplikasi menambah tanda minus lagi. Sudah dibetulkan, dan data mock disamakan dengan server (unit test).
 
 ### Status perbaikan `abc3137` (27 Desember 2026)
 
@@ -268,7 +284,7 @@ BUG diulang atau dicocokkan dengan API/kode, kecuali T6, S5, S18, S20, S25, R31 
 
 **BUG** · Mobile + backend · Live · Beranda, Notifikasi, Riwayat Transaksi
 
-- **Status:** Sisi aplikasi selesai di `abc3137`. Menunggu backend dan uji di HP.
+- **Status:** Aplikasi dan backend selesai (28 Des 2026). Outlet terisi di emulator dengan API asli. Notifikasi belum diuji.
 - **Langkah:** Buat QR dinamis, batalkan, lalu bayar QR itu lewat simulator. Buka Beranda, Notifikasi, dan Riwayat Transaksi.
 - **Aktual:** Pembayaran tercatat "Dalam pemeriksaan", tetapi tidak ada notifikasi dan tidak ada tanda di Beranda. Riwayat menyembunyikannya karena bawaan filter "Berhasil". Bila pemilik memfilter outletnya, hasilnya 0 dari 6 karena outlet di API null. Detailnya hanya menulis "sedang diperiksa". Terulang di 3 skenario: bayar setelah batal, nominal tidak cocok, dan callback ganda.
 - **Seharusnya:** Pemilik diberi tahu, melihat outlet dan pesanan asalnya, dan tahu langkah berikutnya.
@@ -452,6 +468,7 @@ BUG diulang atau dicocokkan dengan API/kode, kecuali T6, S5, S18, S20, S25, R31 
 
 **BUG** · Backend · Live · Produk & Stok
 
+- **Status:** Selesai di backend dan aplikasi (28 Des 2026), belum diuji dengan API asli.
 - **Langkah:** Simpan produk dengan SKU kosong.
 - **Aktual:** SKU tetap kosong (API: null), padahal form menulis "Dibuat otomatis jika kosong".
 - **Seharusnya:** SKU terisi (PRD-02).
@@ -652,6 +669,7 @@ BUG diulang atau dicocokkan dengan API/kode, kecuali T6, S5, S18, S20, S25, R31 
 
 **BUG** · Backend · Live · Detail transaksi
 
+- **Status:** Selesai di backend dan aplikasi (28 Des 2026), belum diuji dengan API asli.
 - **Langkah:** Buat QR dengan catatan, lalu bayar.
 - **Aktual:** "QA Mobile 1" tidak tampil lagi.
 - **Seharusnya:** Catatan tetap ada.
@@ -664,6 +682,7 @@ BUG diulang atau dicocokkan dengan API/kode, kecuali T6, S5, S18, S20, S25, R31 
 
 **BUG** · Backend + mobile · Live · Detail Produk, Detail Kasir, Notifikasi
 
+- **Status:** Sebagian (28 Des 2026). Riwayat stok dan notifikasi selesai di kode; nama perangkat di riwayat login belum.
 - **Langkah:** Buka riwayat stok, riwayat login kasir, dan notifikasi.
 - **Aktual:** Riwayat stok menulis UUID, riwayat login menulis "okhttp/4.12.0" dan IP, notifikasi tidak menyebut outlet (NOTIF-03).
 - **Seharusnya:** Nama orang, nama perangkat, dan nama outlet.

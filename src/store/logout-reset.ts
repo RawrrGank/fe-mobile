@@ -14,7 +14,8 @@ import { usePos } from "./pos-status-store";
 /**
  * Satu-satunya daftar data akun yang dibuang saat logout (termasuk logout paksa karena 401).
  * Store baru yang menyimpan data akun wajib ditambahkan di sini. Token dan draf di SecureStore dihapus oleh
- * `clearSecureData()`. Penanda perangkat dan percobaan CPM sengaja dipertahankan.
+ * `clearSecureData()`. Penanda perangkat, percobaan CPM, dan PIN aplikasi
+ * (terikat ke akun) sengaja dipertahankan.
  */
 export function resetAccountData() {
   useMerchantStatus.setState({ status: undefined, businessName: undefined }, true);

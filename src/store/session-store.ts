@@ -58,7 +58,7 @@ export const useAuthStore = create<AuthState>()(
       login: async (user, token) => {
         verified = true;
         // Password baru saja diperiksa, jadi PIN tidak diminta lagi.
-        useAppLock.getState().unlock();
+        useAppLock.getState().signedIn();
         await get().setSession(token ?? null, { role: "OWNER", ...user });
       },
       update: (patch) =>

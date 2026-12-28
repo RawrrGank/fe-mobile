@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { AppLock } from "@/components/app-lock";
 import { HydrationGate } from "@/components/hydration-gate";
 import { PrivacyGuard } from "@/components/privacy-guard";
 import { PushNotifications } from "@/components/push";
@@ -103,6 +104,7 @@ export default function RootLayout() {
       </Stack>
       <DialogHost />
       <InAppBannerHost />
+      <AppLock />
       <PrivacyGuard />
     </SafeAreaProvider>
     </QueryClientProvider>

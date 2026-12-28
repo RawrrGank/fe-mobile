@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { colors, fonts } from "@/theme";
@@ -10,12 +11,12 @@ export type KeypadKey = (typeof KEYS)[number];
 
 /**
  * Keypad 3×4 selebar layar (template-ui): tanpa garis dan tanpa latar, tinggi 68,
- * sorotan abu-abu saat ditekan.
+ * sorotan abu-abu saat ditekan. `corner` mengganti tombol 000 (mis. untuk PIN); `null` mengosongkannya.
  */
-export function Keypad({ onKey, disabled, compact }: { onKey: (key: KeypadKey) => void; disabled?: boolean; compact?: boolean }) {
+export function Keypad({ onKey, disabled, compact, corner }: { onKey: (key: KeypadKey) => void; disabled?: boolean; compact?: boolean; corner?: ReactNode }) {
   return (
     <View style={styles.pad}>
-      {KEYS.map((key) => (
+      {KEYS.map((key) => key === "000" && corner !== undefined ? <View key={key} style={[styles.key, compact && styles.compact]}>{corner}</View> : (
         <Pressable
           key={key}
           disabled={disabled}

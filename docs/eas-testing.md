@@ -51,6 +51,8 @@ Runtime `0.1.10` menambahkan Expo Camera untuk QRIS CPM dan Expo Crypto untuk ID
 
 Runtime `0.1.11` menambahkan `@react-native-community/netinfo` agar data dimuat ulang saat jaringan pulih. Buat APK baru dengan `bash scripts/eas-build.sh` (atau `bash scripts/eas-build.sh staging`) dan minta penguji memasangnya; APK `0.1.10` tidak menerima OTA runtime ini.
 
+Runtime `0.1.12` menambahkan Expo LocalAuthentication untuk kunci aplikasi pemilik. Buat APK baru dengan `bash scripts/eas-build.sh` (atau `bash scripts/eas-build.sh staging`) dan minta penguji memasangnya; APK `0.1.11` tidak menerima OTA runtime ini. Uji di HP: buat PIN setelah masuk sebagai OWNER, tinggalkan aplikasi lebih dari 30 detik, buka dengan PIN dan sidik jari, lakukan refund dan ganti rekening, masukkan PIN salah 5 kali, lalu pakai Lupa PIN. Pastikan layar PIN menutupi dialog refund yang sedang terbuka. Membuka ulang setelah aplikasi ditutup paksa perlu APK `staging`, karena mode demo tidak menyimpan sesi. Face ID tidak berjalan di Expo Go.
+
 ## Catatan
 
 - Update tidak otomatis saat `git push` kecuali GitHub Actions di atas aktif; tanpa itu jalankan `eas update` manual.

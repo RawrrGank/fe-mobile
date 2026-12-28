@@ -1,6 +1,7 @@
 import { queryClient } from "@/lib/query-client";
 
 import { useActiveQr } from "./active-qr-store";
+import { useAppLock } from "./app-lock-store";
 import { useCart } from "./cart-store";
 import { useFormDraft } from "./form-draft-store";
 import { hideBanner } from "./in-app-banner-store";
@@ -24,6 +25,7 @@ export function resetAccountData() {
   useFormDraft.getState().reset();
   useCategoryPick.setState({ category: null });
   resetPaymentVoice();
+  useAppLock.getState().reset();
   clearOnboardingDraft();
   hideBanner();
   // Buang cache server agar data akun sebelumnya tidak tampil untuk pengguna berikutnya.

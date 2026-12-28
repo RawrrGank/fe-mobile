@@ -18,6 +18,7 @@ import { dateTime, rupiah, wibDay } from "@/lib/format";
 import { simulateMockPayment } from "@/mocks/payments";
 import { useMock } from "@/services/http";
 import { methodLabel, orders, orderStatusLabel, REFUND_WINDOW_DAYS, type Order } from "@/services/orders";
+import { verifyOwner } from "@/store/app-lock-store";
 import { useMerchantStatus } from "@/store/merchant-status-store";
 import { isCashier, useAuthStore } from "@/store/session-store";
 import { colors, fonts, radius } from "@/theme";
@@ -143,6 +144,7 @@ export default function OrderDetail() {
   const refund = () => {
     if (!reason.trim()) return setReasonError("Alasan refund wajib diisi");
     void run(async () => {
+      if (!(await verifyOwner(`Refund ${rupiah(order.netTotal)} untuk ${order.orderNumber}.`))) return;
       setOrder(await writes.refund(id, reason.trim()));
       setRefundOpen(false);
     }, "Refund ditolak");

@@ -41,7 +41,7 @@ export function StockHistory({ productId, outletId, version, onOpenOrder, onFail
           </View>
           <View style={{ alignItems: "flex-end" }}>
             <AppText style={{ fontFamily: fonts.bold }} color={move.stockAfter >= move.stockBefore ? colors.success : colors.danger}>
-              {move.stockAfter >= move.stockBefore ? "+" : "−"}{move.quantity}
+              {move.stockAfter >= move.stockBefore ? "+" : "−"}{Math.abs(move.quantity)}
             </AppText>
             <AppText variant="caption" color={colors.muted}>{move.stockBefore} → {move.stockAfter}</AppText>
           </View>

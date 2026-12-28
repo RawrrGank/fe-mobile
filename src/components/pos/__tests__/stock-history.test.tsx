@@ -47,7 +47,7 @@ describe("StockHistory", () => {
   });
 
   it("stok berkurang memakai tanda minus dan menampilkan nomor order", async () => {
-    stockHistory.mockResolvedValue(page([move({ id: "m2", type: "SALE", quantity: 2, stockBefore: 15, stockAfter: 13, orderId: "abcdef1234567890" })]));
+    stockHistory.mockResolvedValue(page([move({ id: "m2", type: "SALE", quantity: -2, stockBefore: 15, stockAfter: 13, orderId: "abcdef1234567890" })]));
     await setup();
     expect(await screen.findByText("Terjual")).toBeTruthy();
     expect(screen.getByText("−2")).toBeTruthy();
@@ -55,7 +55,7 @@ describe("StockHistory", () => {
   });
 
   it("tombol Lihat order hanya ada bila onOpenOrder diberikan dan memakai id order penuh", async () => {
-    stockHistory.mockResolvedValue(page([move({ type: "SALE", stockAfter: 5, orderId: "order-123" })]));
+    stockHistory.mockResolvedValue(page([move({ type: "SALE", quantity: -5, stockAfter: 5, orderId: "order-123" })]));
     await setup();
     await screen.findByText("Terjual");
     expect(screen.queryByText("Lihat order")).toBeNull();
@@ -88,7 +88,7 @@ describe("StockHistory", () => {
     stockHistory.mockResolvedValueOnce(page([move({ id: "a" })], 2));
     await setup();
     await screen.findByText("Stok masuk");
-    stockHistory.mockResolvedValueOnce(page([move({ id: "b", type: "ADJUSTMENT", quantity: 1, stockBefore: 15, stockAfter: 14 })], 2));
+    stockHistory.mockResolvedValueOnce(page([move({ id: "b", type: "ADJUSTMENT", quantity: -1, stockBefore: 15, stockAfter: 14 })], 2));
     await fireEvent.press(screen.getByText("Muat Lebih Banyak"));
     expect(await screen.findByText("Koreksi")).toBeTruthy();
     expect(stockHistory).toHaveBeenLastCalledWith("p1", 2, undefined);

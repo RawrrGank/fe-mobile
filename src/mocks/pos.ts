@@ -254,7 +254,7 @@ function moveStock(
   p.updatedAt = nowIso();
   const list = history.get(p.id) ?? [];
   list.unshift({
-    id: uid("mv"), type, quantity: Math.abs(delta), stockBefore: before, stockAfter: after,
+    id: uid("mv"), type, quantity: delta, stockBefore: before, stockAfter: after,
     actor: mockActor().name, note: note ?? null, orderId: orderId ?? null,
     outlet: outletRef(outlet), createdAt: nowIso(),
   });

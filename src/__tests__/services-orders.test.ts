@@ -127,7 +127,7 @@ describe("checkout tunai", () => {
     expect(order.items[0]).toMatchObject({ productId: item.id, quantity: 2, sellPrice: 10_000, total: 20_000, note: "Tanpa gula" });
     expect(order.orderNumber).toMatch(new RegExp(`^TRX-${wibDay(new Date()).replaceAll("-", "")}-\\d{4}$`));
     expect(await stockOf(item.id)).toBe(8);
-    expect((await moves(item.id))[0]).toMatchObject({ type: "SALE", quantity: 2, stockBefore: 10, stockAfter: 8, orderId: order.id });
+    expect((await moves(item.id))[0]).toMatchObject({ type: "SALE", quantity: -2, stockBefore: 10, stockAfter: 8, orderId: order.id });
   });
 
   it("uang pas menghasilkan kembalian 0; uang kurang ditolak 422 tanpa mengubah stok", async () => {
@@ -240,7 +240,7 @@ describe("checkout QRIS dan reservasi stok", () => {
     expect(paid).toMatchObject({ status: "PAID", payment: expect.objectContaining({ status: "SUCCESS" }) });
     expect(paid.completedAt).toBeTruthy();
     expect(await stockOf(item.id)).toBe(3);
-    expect((await moves(item.id))[0]).toMatchObject({ type: "SALE", quantity: 2, orderId: order.id });
+    expect((await moves(item.id))[0]).toMatchObject({ type: "SALE", quantity: -2, orderId: order.id });
     expect(await failure(orders.reopen(order.id))).toMatchObject({ code: "INVALID_TRANSITION" });
   });
 

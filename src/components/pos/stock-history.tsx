@@ -7,6 +7,9 @@ import { dateTime } from "@/lib/format";
 import { pos, stockMoveLabel, type StockMove } from "@/services/pos";
 import { colors, fonts } from "@/theme";
 
+/** `actor` berisi ID pengguna, jadi hanya "SYSTEM" yang boleh diterjemahkan ke layar. */
+const actorLabel = (move: StockMove) => move.actorName || (move.actor === "SYSTEM" ? "Sistem" : null);
+
 export function StockHistory({ productId, outletId, version, onOpenOrder, onFailure }: {
   productId: string;
   outletId?: string;
@@ -32,7 +35,7 @@ export function StockHistory({ productId, outletId, version, onOpenOrder, onFail
           <View style={{ flex: 1, gap: 2 }}>
             <AppText variant="bodyStrong">{stockMoveLabel[move.type]}</AppText>
             <AppText variant="caption" color={colors.muted}>
-              {[dateTime(move.createdAt), move.actor, move.outlet?.name ?? "-", move.orderId ? `Order ${move.orderId.slice(0, 8)}` : null].filter(Boolean).join(" · ")}
+              {[dateTime(move.createdAt), actorLabel(move), move.outlet?.name ?? "-", move.orderId ? `Order ${move.orderId.slice(0, 8)}` : null].filter(Boolean).join(" · ")}
             </AppText>
             {move.orderId && onOpenOrder ? (
               <Button title="Lihat order" variant="link" size="sm" onPress={() => onOpenOrder(move.orderId!)} />
@@ -41,7 +44,7 @@ export function StockHistory({ productId, outletId, version, onOpenOrder, onFail
           </View>
           <View style={{ alignItems: "flex-end" }}>
             <AppText style={{ fontFamily: fonts.bold }} color={move.stockAfter >= move.stockBefore ? colors.success : colors.danger}>
-              {move.stockAfter >= move.stockBefore ? "+" : "−"}{move.quantity}
+              {move.stockAfter >= move.stockBefore ? "+" : "−"}{Math.abs(move.quantity)}
             </AppText>
             <AppText variant="caption" color={colors.muted}>{move.stockBefore} → {move.stockAfter}</AppText>
           </View>

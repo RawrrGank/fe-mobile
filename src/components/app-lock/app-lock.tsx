@@ -46,25 +46,28 @@ export function AppLock() {
 
   if (!owner || !mode) return null;
 
-  const leave = async (blocked: boolean) => {
+  const leave = async (blocked: boolean, forgetPin: boolean) => {
     setLeaving(true);
     await logout(false, true);
+    // Setelah sesi hilang, bukan sebelumnya: tanpa PIN, sesi yang masih ada akan menawarkan PIN baru tanpa password.
+    if (forgetPin && !useAuthStore.getState().user) useAppLock.getState().forget();
     setLeaving(false);
     if (blocked) showBanner({ title: "PIN salah 5 kali", message: "Masuk lagi untuk membuat PIN baru.", tone: "warning" });
   };
-  const exit = (blocked = false) => void leave(blocked);
+  const exit = () => void leave(false, false);
+  const exitWithoutPin = (blocked: boolean) => void leave(blocked, true);
 
   const content = (
     <View style={styles.cover} testID={`app-lock-${mode}`} accessibilityViewIsModal>
       {leaving ? <LoadingView />
-        : mode === "setup" ? <PinSetup key="setup" owner={owner} onLogout={() => exit()} />
-        : mode === "change" ? <PinSetup key="change" owner={owner} onLogout={() => exit()} onCancel={() => useAppLock.setState({ changing: false })} />
+        : mode === "setup" ? <PinSetup key="setup" owner={owner} onLogout={exit} />
+        : mode === "change" ? <PinSetup key="change" owner={owner} onLogout={exit} onCancel={() => useAppLock.setState({ changing: false })} />
         : mode === "unlock" ? (
           <PinCheck key="unlock" title="Masukkan PIN" subtitle="Aplikasi terkunci untuk menjaga data usahamu."
-            onPass={() => useAppLock.getState().unlock()} onLogout={exit} />
+            onPass={() => useAppLock.getState().unlock()} onLogout={exitWithoutPin} />
         ) : (
           <PinCheck key="verify" title="Verifikasi pemilik" subtitle={request?.reason ?? ""}
-            onPass={() => finishVerification(true)} onCancel={() => finishVerification(false)} onLogout={exit} />
+            onPass={() => finishVerification(true)} onCancel={() => finishVerification(false)} onLogout={exitWithoutPin} />
         )}
     </View>
   );

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as LocalAuthentication from "expo-local-authentication";
+import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -38,6 +39,7 @@ beforeEach(async () => {
   local.supportedAuthenticationTypesAsync.mockResolvedValue([]);
   local.authenticateAsync.mockReset().mockResolvedValue({ success: false, error: "user_cancel" });
   await useAuthStore.getState().logout();
+  useAppLock.getState().forget();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -109,8 +111,8 @@ describe("membuka kunci", () => {
       await screen.findByText(new RegExp(`Sisa ${5 - attempt} percobaan`));
     }
     await type("999111");
-    await waitFor(() => expect(useAuthStore.getState().user).toBeNull());
-    expect(useAppLock.getState().record).toBeNull();
+    await waitFor(() => expect(useAppLock.getState().record).toBeNull());
+    expect(useAuthStore.getState().user).toBeNull();
   });
 
   it("hitungan yang sudah habis tidak bisa dipakai lagi setelah aplikasi ditutup paksa", async () => {
@@ -145,7 +147,27 @@ describe("membuka kunci", () => {
     await open();
     await fireEvent.press(screen.getByTestId("btn-pin-forgot"));
     await fireEvent.press(screen.getByTestId("btn-pin-forgot-logout"));
-    await waitFor(() => expect(useAuthStore.getState().user).toBeNull());
+    await waitFor(() => expect(useAppLock.getState().record).toBeNull());
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+});
+
+describe("logout biasa", () => {
+  it("PIN dan biometrik tetap dipakai saat akun yang sama masuk lagi", async () => {
+    await withPin(true);
+    await useAppLock.getState().checkPin("999111");
+    const remove = jest.mocked(SecureStore.deleteItemAsync);
+    remove.mockClear();
+    await useAuthStore.getState().logout();
+    expect(remove).toHaveBeenCalledWith("onboarding-draft");
+    expect(remove).not.toHaveBeenCalledWith("wondr-app-lock");
+    expect(useAppLock.getState().locked).toBe(true);
+
+    await useAuthStore.getState().login(owner);
+    await open();
+    expect(screen.queryByTestId(/app-lock/)).toBeNull();
+    expect(useAppLock.getState().record).toMatchObject({ owner: "u1", biometric: true, failed: 0 });
+    expect(await useAppLock.getState().checkPin(PIN)).toBe("ok");
   });
 });
 

@@ -29,6 +29,7 @@ Status setelah integrasi frontend M10, 17 Desember 2026. Acuan kontrak ada di [e
 | Detail pembayaran dan suara | Putuskan apakah nama dan aplikasi pembayar perlu tersedia di mutasi real serta cakupan notifikasi suara di luar demo. |
 | Analytics produk | Sahkan metrik, dasar persetujuan pengguna, masa simpan, dan teks kebijakan privasi bersama legal. |
 | Dukungan pemilik | Tetapkan tautan pusat bantuan dan kontak Merchant Care. |
+| Dukungan pemilik | Tetapkan tautan pusat bantuan. Sahkan kontak Merchant Care yang sudah tampil (1500146, merchantcare@bni.co.id; sumber di `src/lib/merchant-care.ts`) juga melayani wondr Merchant. |
 
 ## Verifikasi staging yang masih tertunda
 

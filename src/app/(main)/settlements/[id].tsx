@@ -1,17 +1,17 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { useMoney } from "@/hooks/use-money";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { dot } from "@/components/settlements";
 import { SettlementFlowIllustration } from "@/components/detail-illustrations";
+import { SettlementHelp } from "@/components/help";
 import { BalanceToggle, AppText, Button, EmptyState, Icon, Notice, Screen } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, rupiah, timeWib } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { settlements } from "@/services/settlements";
-import { supportTicketsEnabled } from "@/services/support";
 import { colors, fonts, radius } from "@/theme";
 
 const SOURCE_LABEL = { STATIC_QRIS: "QRIS Statis", TERIMA_PEMBAYARAN: "Terima Pembayaran", POS: "Kasir (POS)" } as const;
@@ -112,13 +112,7 @@ export default function SettlementDetail() {
           {!fixed && item.outlet ? (
             <Button title="Ganti rekening outlet" onPress={() => router.push({ pathname: "/outlets/form", params: { id: item.outlet!.id, action: "CHANGE_ACCOUNT" } })} />
           ) : null}
-          <Pressable accessibilityRole="button" style={styles.link}
-            // TODO(PM): kontak Merchant Care belum ditetapkan, jadi tanpa fitur pengaduan hanya tampil petunjuk.
-            onPress={() => supportTicketsEnabled ? router.push({ pathname: "/help/new", params: {
-              category: "SETTLEMENT", description: `Settlement gagal, ID ${item.id}${item.outlet ? `, outlet ${item.outlet.name}` : ""}. `,
-            } }) : Alert.alert("Hubungi Merchant Care", "Hubungi Merchant Care melalui kanal resmi BNI dan sebutkan outlet serta jam settlement ini.")}>
-            <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.link}>Hubungi Merchant Care</AppText>
-          </Pressable>
+          <SettlementHelp item={item} />
         </View>
       ) : null}
 
@@ -175,7 +169,6 @@ const styles = StyleSheet.create({
   perforation: { marginVertical: 8, marginHorizontal: -16, borderTopWidth: 2, borderStyle: "dashed", borderColor: colors.border, borderRadius: 1 },
   notch: { position: "absolute", top: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surface },
   fail: { gap: 8, marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.divider },
-  link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   accordion: { marginTop: 14, marginHorizontal: 16, backgroundColor: colors.white, borderRadius: radius.lg, overflow: "hidden" },
   accHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16, paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: colors.divider },

@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import OrderDetail from "@/app/kasir/order/[id]";
 import { account } from "@/services/account";
 import { orders } from "@/services/orders";
+import { payments } from "@/services/payments";
 import { useAuthStore } from "@/store/session-store";
 import { createQueryWrapper } from "@/test-utils/query-wrapper";
 
@@ -70,4 +71,19 @@ it("QR menunggu: memberi tahu saat polling gagal dua kali, lalu hilang setelah b
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("order CPM menunggu: tanpa buka ulang, tanpa Batalkan, dan Cek status hanya memuat ulang", async () => {
+  const pending = { ...order, status: "PENDING", method: "QRIS", payment: { paymentId: "p1", status: "PENDING", qrMode: "CPM", qrString: null, validityPeriod: null } };
+  const detail = jest.spyOn(orders, "detail").mockResolvedValue(pending as never);
+  const reopen = jest.spyOn(orders, "reopen");
+  const inquiry = jest.spyOn(payments, "inquiry");
+  await open();
+  expect(await screen.findByText(/Jangan menagih ulang/)).toBeTruthy();
+  expect(screen.queryByTestId("btn-order-cancel")).toBeNull();
+  detail.mockResolvedValue({ ...pending, status: "CANCELLED", payment: { ...pending.payment, status: "FAILED" } } as never);
+  await fireEvent.press(screen.getByText("Cek status"));
+  expect(await screen.findByText("Pembayaran ditolak")).toBeTruthy();
+  expect(reopen).not.toHaveBeenCalled();
+  expect(inquiry).not.toHaveBeenCalled();
 });

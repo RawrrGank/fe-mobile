@@ -74,6 +74,17 @@ describe("pos (mode mock)", () => {
       expect(await failure(pos.deleteCategory(empty.id))).toMatchObject({ status: 404 });
     });
 
+    it("salin katalog: sumber tanpa produk aktif ditolak dan tujuan tidak berubah (T2)", async () => {
+      const list = async (outletId: string) => (await pos.products({ outletId, active: true, page: 1, size: 100 })).data;
+      const [source, target] = [await list("o1"), await list("o2")];
+      for (const item of source.filter((entry) => entry.productType === "BUNDLE")) await pos.setProductStatus(item.id, false);
+      for (const item of source.filter((entry) => entry.productType !== "BUNDLE")) await pos.setProductStatus(item.id, false);
+      expect(await failure(pos.copyCatalog("o1", "o2"))).toMatchObject({ status: 422, details: [expect.objectContaining({ field: "sourceOutletId" })] });
+      expect((await list("o2")).map((item) => item.id)).toEqual(target.map((item) => item.id));
+      for (const item of source.filter((entry) => entry.productType !== "BUNDLE")) await pos.setProductStatus(item.id, true);
+      for (const item of source.filter((entry) => entry.productType === "BUNDLE")) await pos.setProductStatus(item.id, true);
+    });
+
     it("salin katalog: outlet sama ditolak 422; outlet berbeda menyalin kategori dan produk aktif", async () => {
       expect(await failure(pos.copyCatalog("o1", "o1"))).toMatchObject({ status: 422, details: [expect.objectContaining({ field: "targetOutletId" })] });
       const result = await pos.copyCatalog("o1", "o2");

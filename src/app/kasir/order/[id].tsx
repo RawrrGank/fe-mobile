@@ -51,7 +51,8 @@ export default function OrderDetail() {
     const detail = await orders.detail(id);
     // POS-17: order PENDING dibuka ulang untuk mendapatkan QR dan sisa masa berlakunya.
     const canReopen = !suspended && (owner || (!!detail.outlet && detail.outlet.id === cashierOutletId));
-    return canReopen && detail.status === "PENDING" && !detail.payment?.qrString ? reopen(id) : detail;
+    // CPM tidak punya QR, jadi tidak ada yang perlu dibuka ulang.
+    return canReopen && detail.status === "PENDING" && detail.payment?.qrMode !== "CPM" && !detail.payment?.qrString ? reopen(id) : detail;
   }, { enabled: !!id });
   const setOrder = (next: Order) => { client.setQueryData(orderKey, next); };
   const canManageOrder = !suspended && (owner || (!!order?.outlet && order.outlet.id === cashierOutletId));
@@ -127,11 +128,14 @@ export default function OrderDetail() {
   if (!order || !id) return <Screen title="Transaksi" back={back}><LoadingView /></Screen>;
 
   const paymentId = order.payment?.paymentId;
+  const cpm = order.payment?.qrMode === "CPM";
+  const rejected = cpm && order.status === "CANCELLED" && order.payment?.status === "FAILED";
 
   // POS-14: cek status manual lewat inquiry pembayaran.
   const check = () =>
     run(async () => {
-      if (paymentId) await paymentWrites.inquiry(paymentId);
+      // Inquiry tidak mengubah status CPM; cukup muat ulang order.
+      if (paymentId && !cpm) await paymentWrites.inquiry(paymentId);
       await client.refetchQueries({ queryKey: orderKey });
     }, "Gagal cek status");
 
@@ -205,6 +209,7 @@ export default function OrderDetail() {
         <AppText style={{ fontFamily: fonts.bold, fontSize: 13 }} color={ORDER_STATUS_COLOR[order.status]} accessibilityLiveRegion="polite">
           {pending && canManageOrder && !live && validity
             ? "QR kedaluwarsa"
+            : rejected ? "Pembayaran ditolak"
             : order.status === "PAID" ? `${orderStatusLabel[order.status]} · ${methodLabel[order.method]}` : orderStatusLabel[order.status]}
         </AppText>
         <AppText style={styles.total}>{rupiah(order.netTotal)}</AppText>
@@ -216,6 +221,8 @@ export default function OrderDetail() {
       {useMock && pending ? <AppText variant="caption" color={colors.muted} center>Mode demo · QR tidak menerima pembayaran sungguhan</AppText> : null}
 
       {pending && disconnected ? <Notice tone="err">{CONNECTION_LOST}</Notice> : null}
+
+      {pending && cpm ? <Notice tone="warn">Pembayaran sedang dikonfirmasi. Jangan menagih ulang sampai status berubah.</Notice> : null}
 
       {live && graphic ? (
         <View style={{ alignItems: "center", gap: 8 }}>

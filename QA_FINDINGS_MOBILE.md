@@ -19,9 +19,9 @@ Jumlah di atas adalah temuan yang masih terbuka. R5 dan R26 sudah selesai, sedan
 **Lima prioritas**
 
 1. **K1**: beri tahu pemilik saat ada pembayaran yang masuk setelah QR berakhir. Sisi aplikasi selesai, tinggal backend.
-2. **T1**: pakai endpoint checkout CPM yang sudah ada di backend, supaya pesanan dan stok ikut tercatat.
+2. **T1**: pesanan dan stok ikut tercatat saat Pindai QR. Selesai di kode, tinggal diuji di HP dengan API live.
 3. **K2**: betulkan "Total settlement terakhir". Selesai di kode, tinggal dicocokkan dengan API di HP.
-4. **T2**: cegah salin katalog dari outlet kosong. Sisi aplikasi selesai di kode, tinggal penolakan di backend.
+4. **T2**: cegah salin katalog dari outlet kosong. Aplikasi dan backend selesai di kode, tinggal deploy backend dan uji di HP.
 5. **T3**: buat pengirim push di backend, lalu APK dengan Firebase.
 
 ### Status perbaikan `abc3137` (27 Desember 2026)
@@ -44,6 +44,15 @@ Berisi 10 temuan yang selesai di kode dan 2 yang selesai sebagian. Typecheck, li
 | S30 | Selesai | Nominal di ringkasan tetap satu baris, dan di Jadwal settlement tidak keluar dari tepi layar | Emulator (360dp, font 2.0) |
 
 **Temuan baru:** R33, di Login dengan font 2.0.
+
+### Status perbaikan T1 dan T2 (28 Desember 2026)
+
+**Belum diuji di HP dengan API live**, jadi keduanya tetap dihitung terbuka.
+
+| ID | Status di kode | Yang berubah | Sudah dicek |
+|---|---|---|---|
+| T1 | Selesai (`fix/checkout-pindai-qr`) | Pindai QR di checkout memakai `/pos/orders/checkout/cpm`. Order, stok, dan Riwayat Kasir tercatat. Bila hasil belum pasti, semua cara bayar terkunci sampai statusnya dicek | Unit test |
+| T2 | Selesai (backend `fix/salin-katalog-sumber-kosong`) | Backend menolak sumber tanpa produk aktif dengan 422 sebelum katalog tujuan disentuh. Sisi aplikasi sudah selesai sebelumnya | Uji logika dengan repository tiruan; tes integrasi belum dijalankan |
 
 ### Status perbaikan `fix/qa-kasir-form-tampilan` (27 Desember 2026)
 

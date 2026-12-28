@@ -59,6 +59,7 @@ export function useOrderWrites() {
   return {
     checkoutCash: useWrite((...a: Parameters<typeof orders.checkoutCash>) => orders.checkoutCash(...a), "sales"),
     checkoutQris: useWrite((...a: Parameters<typeof orders.checkoutQris>) => orders.checkoutQris(...a), "sales"),
+    checkoutCpm: useWrite((...a: Parameters<typeof orders.checkoutCpm>) => orders.checkoutCpm(...a), "sales", true),
     cancel: useWrite((...a: Parameters<typeof orders.cancel>) => orders.cancel(...a), "sales"),
     reopen: useWrite((...a: Parameters<typeof orders.reopen>) => orders.reopen(...a), "sales"),
     refund: useWrite((...a: Parameters<typeof orders.refund>) => orders.refund(...a), "sales"),

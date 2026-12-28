@@ -58,7 +58,7 @@ function detail(id: string): PaymentDetail {
     return withMdr(detail);
   }
   const fixture = seed.find((item) => item.id === id);
-  if (!fixture) throw new Error("Transaksi tidak ditemukan.");
+  if (!fixture) throw new ApiError(404, "Transaksi tidak ditemukan.", "NOT_FOUND");
   return withMdr(fixture);
 }
 
@@ -126,6 +126,26 @@ export function registerMockPosPayment(orderId: string, amount: number, outlet: 
   return { paymentId, qrString: `WONDR-MERCHANT-DEMO:${paymentId}:${amount}`, validityPeriod: new Date(expires).toISOString() };
 }
 
+const MAX_CPM = 5_000_000;
+const cpmDemoStatus = (qrContent: string) => {
+  if (qrContent === "DEMO-CPM-SUCCESS") return "SUCCESS";
+  if (qrContent === "DEMO-CPM-FAILED") return "FAILED";
+  throw new ApiError(422, "Gunakan QR pelanggan simulasi.");
+};
+
+/** Keranjang dibayar dengan memindai QR pelanggan (POS-19); hasilnya langsung final. */
+export function chargeMockPosCpm(orderId: string, amount: number, outlet: OutletRef, qrContent: string, id: string) {
+  if (amount < 1 || amount > MAX_CPM) throw new ApiError(422, "Nominal QRIS CPM tidak valid.", "VALIDATION_ERROR");
+  const status = cpmDemoStatus(qrContent);
+  const now = new Date().toISOString();
+  generated.set(id, {
+    id, amount, outlet, orderId, status, source: "POS", qrMode: "CPM", method: "QRIS",
+    createdAt: now, completedAt: status === "SUCCESS" ? now : null,
+  });
+  if (status === "SUCCESS") notifyMockPayment(detail(id));
+  return { paymentId: id, status, qrMode: "CPM", qrString: null, validityPeriod: null } as const;
+}
+
 export const mockPaymentStatus = (id: string) => detail(id).status;
 
 export function cancelMockPayment(id: string) {
@@ -146,7 +166,7 @@ export function mockManualPaymentsToday(date: string, outletId?: string) {
 }
 
 export const mockPayments: PaymentService = {
-  limits: async () => ({ min: 1, max: 10_000_000, cpmMax: 5_000_000 }),
+  limits: async () => ({ min: 1, max: 10_000_000, cpmMax: MAX_CPM }),
   staticQr: async (id) => {
     const outlet = getMockOutlet(id);
     return { merchantName: "Kopi Senja", displayNameQris: outlet.displayNameQris, nmid: outlet.nmid, qrString: outlet.qrString, outlet: outletRef(outlet) };
@@ -174,9 +194,8 @@ export const mockPayments: PaymentService = {
     return detail(id);
   },
   async createCpm({ amount, outletId, qrContent }) {
-    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 5_000_000) throw new ApiError(422, "Nominal QRIS CPM tidak valid.");
-    const status = qrContent === "DEMO-CPM-SUCCESS" ? "SUCCESS" : qrContent === "DEMO-CPM-FAILED" ? "FAILED" : null;
-    if (!status) throw new ApiError(422, "Gunakan QR pelanggan simulasi.");
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_CPM) throw new ApiError(422, "Nominal QRIS CPM tidak valid.");
+    const status = cpmDemoStatus(qrContent);
     const actor = mockActor();
     const outlet = outletRef(requireActiveMockOutlet(actor.role === "CASHIER" ? actor.outletId : outletId));
     const now = new Date().toISOString();

@@ -12,7 +12,7 @@ import { OUTLETS } from "./fixtures";
 import { getMockOutlet, mockOutletList, outletRef, requireActiveMockOutlet } from "./outlet-state";
 import { checkMockLogin, clearMockLogin } from "./login-attempts";
 import { pushMockNotification } from "./notifications";
-import { cancelMockPayment, mockPaymentStatus, mockSuccessPayments, recordMockPaymentRefund, registerMockPosPayment } from "./payments";
+import { cancelMockPayment, chargeMockPosCpm, mockPaymentStatus, mockSuccessPayments, recordMockPaymentRefund, registerMockPosPayment } from "./payments";
 import { mockActor, setMockActor } from "./session";
 
 /**
@@ -431,6 +431,11 @@ export const mockPos: PosService = {
 
     syncAll();
     const sourceProducts = products.filter((item) => item.outletId === source.id && item.active);
+    // Seperti backend: tujuan dikosongkan lebih dulu, jadi sumber kosong ditolak sebelum ada yang berubah.
+    if (!sourceProducts.some((item) => !item.bundleParts)) {
+      const message = "Outlet sumber tidak punya produk aktif untuk disalin.";
+      throw new ApiError(422, message, "VALIDATION_ERROR", [{ field: "sourceOutletId", code: "INVALID_VALUE", message }]);
+    }
     const sourceCategories = categories.filter((item) => item.outletId === source.id);
     const referenced = new Set(orderList.flatMap((order) => [...order.items, ...snapshotStock(order.items)].map((line) => line.productId)));
     const retained = products.filter((item) => item.outletId === target.id && (item.sold || referenced.has(item.id)));
@@ -914,6 +919,21 @@ export const mockOrders: OrderService = {
     orderList.unshift(order);
     for (const line of [...base.items, ...snapshotStock(base.items)]) findProduct(line.productId).sold = true;
     reservations.set(order.id, { outletId: base.outlet.id, lines: tracked });
+    return copy(order);
+  },
+  async checkoutCpm({ items, discount, orderNote, outletId, qrContent, requestId }) {
+    const replay = orderList.find((order) => order.payment?.paymentId === requestId);
+    if (replay) return copy(replay);
+    const { base, tracked } = prepareCheckout(items, discount, outletId);
+    const payment = chargeMockPosCpm(base.id, base.netTotal, base.outlet, qrContent, requestId);
+    const paid = payment.status === "SUCCESS";
+    const order: Order = {
+      ...base, status: paid ? "PAID" : "CANCELLED", method: "QRIS", note: orderNote?.trim() || null,
+      completedAt: paid ? base.createdAt : null, payment,
+    };
+    orderList.unshift(order);
+    for (const line of [...base.items, ...snapshotStock(base.items)]) findProduct(line.productId).sold = true;
+    if (paid) for (const line of tracked) moveStock(findProduct(line.productId), base.outlet, "SALE", -line.quantity, line.note, order.id);
     return copy(order);
   },
   async list({ page, status, method, cashierId, dateFrom, dateTo, outletId }) {

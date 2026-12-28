@@ -2,7 +2,7 @@ import type { OutletRef } from "@/types";
 import { mockOrders } from "@/mocks/pos";
 import { withMerchantWrite, withSession } from "@/store/session-store";
 import { data, http, useMock } from "./http";
-import type { Status } from "./payments";
+import type { QrMode, Status } from "./payments";
 import type { Page, ProductType } from "./pos";
 
 export type OrderStatus = "PENDING" | "PAID" | "EXPIRED" | "CANCELLED" | "REFUNDED";
@@ -45,6 +45,8 @@ export type Order = {
     referenceNo?: string | null;
     paymentId?: string | null;
     status?: Status;
+    /** CPM = QR pelanggan dipindai kasir: tidak ada QR untuk ditampilkan dan tidak bisa dibatalkan. */
+    qrMode?: QrMode | null;
     qrString?: string | null;
     validityPeriod?: string | null;
   };
@@ -77,6 +79,8 @@ export type OrderQuery = {
   dateTo?: string;
 };
 type Checkout = { outletId?: string; items: CartLine[]; discount?: Discount; orderNote?: string };
+/** `requestId` menjadi ID pembayaran; nilai yang sama tidak menagih ulang. `qrContent` jangan disimpan atau di-log. */
+export type CpmCheckout = Checkout & { qrContent: string; requestId: string };
 
 export const ORDER_PAGE_SIZE = 20;
 export const REFUND_WINDOW_DAYS = 7;
@@ -93,6 +97,8 @@ export type OrderService = {
   validate: (items: CartLine[], outletId?: string) => Promise<CartValidation>;
   checkoutCash: (body: Checkout & { cashReceived: number }) => Promise<Order>;
   checkoutQris: (body: Checkout) => Promise<Order>;
+  /** Tetap mengembalikan order saat pembayaran ditolak (status CANCELLED); periksa `status`. */
+  checkoutCpm: (body: CpmCheckout) => Promise<Order>;
   list: (query: OrderQuery) => Promise<Page<OrderSummary>>;
   detail: (id: string) => Promise<Order>;
   cancel: (id: string) => Promise<Order>;
@@ -111,6 +117,7 @@ const real: OrderService = {
   validate: (items, outletId) => withMerchantWrite((token) => data("/pos/cart/validate", { method: "POST", body: { items, outletId }, token })),
   checkoutCash: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/cash", { method: "POST", body: checkoutBody(body), token })),
   checkoutQris: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/qris", { method: "POST", body: checkoutBody(body), token })),
+  checkoutCpm: (body) => withMerchantWrite((token) => data("/pos/orders/checkout/cpm", { method: "POST", body: checkoutBody(body), token })),
   list: ({ page, ...filters }) => {
     const query = new URLSearchParams({ page: String(page), size: String(ORDER_PAGE_SIZE) });
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);

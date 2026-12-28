@@ -113,7 +113,7 @@ export default function Kasir() {
           {useMock ? <AppText variant="caption" color={colors.muted} center>Mode demo · kode QR tidak menerima pembayaran sungguhan</AppText> : null}
           <StaticQrPanel key={outlet.id} outletId={outlet.id} cashier={cashier}>
             {/* Akun kasir tanpa tab Nominal tetap bisa memindai QR pelanggan dari sini. */}
-            {!canUseNominal ? <Button title="Pindai QR pelanggan" icon="scan" variant="outline"
+            {!canUseNominal ? <Button title="Pindai QR (nominal bebas)" icon="scan" variant="outline"
               onPress={() => router.push({ pathname: "/qris-cpm", params: { outletId: outlet.id } })} /> : null}
           </StaticQrPanel>
         </ScrollView>

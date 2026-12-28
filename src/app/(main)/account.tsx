@@ -13,6 +13,7 @@ import { authenticateBiometric, biometricLabel } from "@/lib/biometrics";
 import { secureStoreAvailable } from "@/lib/secure-storage";
 import { account } from "@/services/account";
 import { auth } from "@/services/auth";
+import { supportTicketsEnabled } from "@/services/support";
 import { useAppLock, verifyOwner } from "@/store/app-lock-store";
 import { usePos } from "@/store/pos-store";
 import { useAuthStore, withSession } from "@/store/session-store";
@@ -101,10 +102,10 @@ export default function Account() {
           <MenuSection>
             <FlatRow
               title="Bantuan"
-              subtitle="Pusat bantuan dan Merchant Care"
+              subtitle={supportTicketsEnabled ? "Pertanyaan umum dan pengaduan" : "Pertanyaan umum dan Merchant Care"}
               chevron
-              // TODO(PM): tautan pusat bantuan dan kontak Merchant Care belum ditetapkan.
-              onPress={() => Alert.alert("Bantuan", "Pusat bantuan belum tersedia di aplikasi. Hubungi Merchant Care melalui kanal resmi BNI.")}
+              onPress={() => router.push("/help")}
+              testID="menu-help"
             />
           </MenuSection>
         </View>

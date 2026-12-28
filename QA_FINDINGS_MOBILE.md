@@ -372,6 +372,7 @@ BUG diulang atau dicocokkan dengan API/kode, kecuali T6, S5, S18, S20, S25, R31 
 - **Penyebab:** Filter hanya memakai RANGE_OPTIONS (transactions/index.tsx:71). API sudah menerima dateFrom/dateTo, jadi tanggal bebas cukup dikerjakan di mobile. Pencarian nominal atau referensi belum ada di API.
 - **Saran:** Tambah rentang tanggal bebas dan pencarian nominal/referensi.
 - **Bukti:** v-028, apk-riwayat
+- **Status (28 Des 2026):** Sebagian di kode (`feat/bantuan-dan-cari-transaksi`). Tanggal bebas dan pencarian nominal jalan tanpa perubahan API; nomor referensi menunggu [backend](docs/bantuan-pengaduan-handoff.md). Belum diuji di HP dengan API live.
 
 #### T6 · Pembayaran yang melewati tengah malam masuk ke hari yang salah
 

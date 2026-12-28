@@ -49,9 +49,12 @@ export default function KasirProfile() {
           />
           <FlatRow
             title="Bantuan"
-            subtitle={cashier ? "Lupa password? Minta pemilik usaha" : "Pusat bantuan dan Merchant Care"}
+            subtitle={cashier ? "Lupa password? Minta pemilik usaha" : "Pertanyaan umum dan Merchant Care"}
             chevron
-            onPress={() => Alert.alert("Bantuan", cashier ? "Lupa password atau akun bermasalah? Minta pemilik usaha mengatur ulang akunmu." : "Pusat bantuan belum tersedia di aplikasi.")}
+            onPress={() => cashier
+              ? Alert.alert("Bantuan", "Lupa password atau akun bermasalah? Minta pemilik usaha mengatur ulang akunmu.")
+              : router.push("/help")}
+            testID="menu-help"
           />
         </MenuSection>
       ) : (

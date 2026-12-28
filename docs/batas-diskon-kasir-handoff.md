@@ -16,10 +16,20 @@ Aplikasi sudah membatasi diskon kasir di layar checkout, tetapi batas di aplikas
 | `GET /pos/cashiers`, `GET /pos/cashiers/{id}` | Tambah `maxDiscountPercent` (integer 0–100, nullable; null = batas bawaan) |
 | `PATCH /pos/cashiers/{id}` | Terima `maxDiscountPercent`, khusus OWNER. Di luar 0–100 → 422 pada field itu. Catat pengubah, nilai lama, dan nilai baru di audit log |
 | `POST /auth/cashier/login`, `GET /auth/me` | Sertakan `maxDiscountPercent` untuk CASHIER |
-| `POST /pos/orders/checkout/cash`, `/checkout/qris` | Untuk CASHIER, tolak diskon di atas batas: 422, field `discount`, code `DISCOUNT_LIMIT_EXCEEDED`. Rupiah: maksimal `floor(grossTotal × batas / 100)`. Persen: `value` maksimal sebesar batas. Baca batas dari database, bukan dari token |
+| `POST /pos/orders/checkout/cash`, `/checkout/qris`, `/checkout/cpm` | Untuk CASHIER, tolak diskon di atas batas: 422, field `discount`, code `DISCOUNT_LIMIT_EXCEEDED`. Rupiah: maksimal `floor(grossTotal × batas / 100)`. Persen: `value` maksimal sebesar batas. Baca batas dari database, bukan dari token |
 | `GET /pos/reports/cashiers` | Tambah `discountTotal` (rupiah) dan `discountCount` (jumlah transaksi berdiskon) per baris, dengan cakupan order yang sama seperti `transactionCount` |
 
-Pindai QR (CPM) dari checkout hanya mengirim nominal akhir tanpa pesanan, jadi diskonnya tidak bisa diperiksa server dan tidak masuk laporan sampai [CPM checkout](cpm-checkout-handoff.md) mengaitkannya ke order.
+Pindai QR dari checkout di aplikasi masih memakai alur nominal bebas (`POST /qris/cpm`), yang tidak membawa pesanan atau diskon. Diskonnya baru bisa diperiksa server dan masuk laporan setelah aplikasi pindah ke `/checkout/cpm` ([handoff CPM checkout](cpm-checkout-handoff.md)).
+
+## Letak perubahan di `be-api-express`
+
+Diperiksa pada `main` `ac5c37f` (27 Des 2026); batas diskon belum ada di branch mana pun.
+
+- `src/modules/pos/pos.service.js`, `buildOrder`: periksa batas setelah `discountAmt` dihitung. Ketiga checkout memakai fungsi ini. Teruskan peran pengguna, karena sekarang hanya `userId` yang dikirim.
+- `src/modules/pos/pos.schema.js`, `cashierUpdateBody`: tambah `maxDiscountPercent`. Skemanya `strictObject`, jadi sekarang field itu ditolak 422.
+- `src/modules/pos/pos.repository.js`, `getCashierReport`: tambah `SUM(o.discount)` dan hitungan order dengan `o.discount > 0`.
+- `src/modules/auth/auth.mapper.js`, `toUserProfile`: tambah `maxDiscountPercent` untuk CASHIER, serta mapper kasir di modul POS.
+- Migrasi baru untuk kolomnya, `docs/openapi`, dan kode `DISCOUNT_LIMIT_EXCEEDED` di `FieldErrorCode`.
 
 ## Aturan
 
@@ -82,12 +92,12 @@ Kirim `0`, bukan null, jika kasir tidak memberi diskon.
 | Batas diturunkan saat kasir masih login | Checkout berikutnya memakai batas baru |
 | CASHIER memanggil `PATCH /pos/cashiers/{id}` | 403 |
 | `maxDiscountPercent` bernilai -1, 101, atau 12.5 | 422 pada `maxDiscountPercent` |
-| Checkout tunai dan QRIS | Aturan yang sama |
+| Checkout tunai, QRIS, dan CPM | Aturan yang sama |
 
 ## Keputusan PM
 
 - Sahkan batas bawaan 20%.
-- Tentukan apakah diskon order yang direfund tetap dihitung di laporan. Demo saat ini tetap menghitungnya.
+- Tentukan apakah diskon order yang direfund tetap dihitung di laporan. Laporan kasir backend hanya menghitung order PAID, sedangkan demo tetap menghitungnya.
 
 ## Mengaktifkan di aplikasi
 

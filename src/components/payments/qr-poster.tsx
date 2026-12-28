@@ -1,7 +1,4 @@
-import type { Ref } from "react";
-import { StyleSheet, View } from "react-native";
-import Svg, { G, Path, Text as SvgText } from "react-native-svg";
-
+import { rect, type Shape, type TextLine } from "@/components/export/drawing";
 import { colors, fonts } from "@/theme";
 
 import type { QrGraphic } from "./qr-code";
@@ -30,16 +27,6 @@ export function distinctOutletName({ merchantName, outletName }: PosterInfo) {
 /** Teks SVG/canvas tidak membungkus baris, jadi nama panjang dikecilkan. */
 const fit = (text: string, max: number) => Math.min(max, Math.floor((WIDTH - MARGIN * 2) / (text.length * 0.68)));
 
-type Shape = {
-  d: string;
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-  dash?: number[];
-  transform?: { x: number; y: number; scale: number };
-};
-
-const rect = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
 const rounded = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}` +
   `h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
@@ -55,8 +42,8 @@ export function buildQrPoster(graphic: QrGraphic, info: PosterInfo) {
   const logo = { x: WIDTH - MARGIN - 200, y: 55, scale: 200 / LOGO_VIEWBOX_WIDTH };
   const line = (
     text: string, x: number, y: number, size: number, font: string,
-    color: string = colors.ink, anchor: "start" | "middle" | "end" = "middle",
-  ) => ({ text, x, y, size, font, color, anchor });
+    color: string = colors.ink, anchor: TextLine["anchor"] = "middle",
+  ): TextLine => ({ text, x, y, size, font, color, anchor });
 
   const shapes: Shape[] = [
     { d: rect(0, 0, WIDTH, HEIGHT), fill: colors.white },
@@ -77,14 +64,13 @@ export function buildQrPoster(graphic: QrGraphic, info: PosterInfo) {
       { d: circle(x, 942, 20), fill: colors.tealDeep },
     ]),
     { d: rect(0, 1057, WIDTH, HEIGHT - 1057), fill: colors.ink },
+    { d: graphic.path, fill: "black", transform: { x: (WIDTH - QR_SIZE) / 2 - 4 * qrScale, y: 329 - 4 * qrScale, scale: qrScale } },
   ];
 
   return {
-    graphic,
     width: WIDTH,
     height: HEIGHT,
     shapes,
-    qr: { x: (WIDTH - QR_SIZE) / 2 - 4 * qrScale, y: 329 - 4 * qrScale, scale: qrScale },
     lines: [
       line("QRIS", MARGIN, 94, 52, fonts.extrabold, colors.white, "start"),
       line("QR Code Standar Pembayaran Nasional", MARGIN, 122, 16, fonts.semibold, colors.white, "start"),
@@ -101,35 +87,3 @@ export function buildQrPoster(graphic: QrGraphic, info: PosterInfo) {
     ],
   };
 }
-
-export type QrPoster = ReturnType<typeof buildQrPoster>;
-
-/** Poster di luar layar yang difoto menjadi PNG. */
-export function QrPosterCapture({ poster, ref }: { poster: QrPoster; ref: Ref<Svg> }) {
-  const { width, height, shapes, qr, graphic, lines } = poster;
-  return (
-    <View style={styles.hidden} pointerEvents="none" collapsable={false}
-      accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg ref={ref} width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-        {shapes.map(({ d, fill, stroke, strokeWidth, dash, transform }, index) => (
-          <G key={index} transform={transform && `translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
-            <Path d={d} fill={fill ?? "none"} stroke={stroke} strokeWidth={strokeWidth} strokeDasharray={dash} />
-          </G>
-        ))}
-        <G transform={`translate(${qr.x} ${qr.y}) scale(${qr.scale})`}>
-          <Path d={graphic.path} fill="black" />
-        </G>
-        {lines.map((item) => (
-          <SvgText key={`${item.x}-${item.y}`} x={item.x} y={item.y} textAnchor={item.anchor} fontFamily={item.font}
-            fontSize={item.size} fill={item.color}>
-            {item.text}
-          </SvgText>
-        ))}
-      </Svg>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  hidden: { position: "absolute", width: 0, height: 0, overflow: "hidden", opacity: 0 },
-});

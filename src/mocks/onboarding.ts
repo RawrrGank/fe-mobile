@@ -118,5 +118,11 @@ export const mockOnboarding: OnboardingService = {
     application = { ...application, documents: application.documents.filter((doc) => doc.id !== id) };
   },
   categories: async () => CATEGORIES.map((category) => ({ ...category, code: category.mcc })),
+  // Sama dengan seed backend (QR-08, berlaku 1 Okt 2026).
+  mdrTariffs: async () => [
+    { scale: "MIKRO", thresholdAmount: 500_000, belowRate: 0, aboveRate: 0.3, effectiveFrom: "2026-10-01" },
+    { scale: "KECIL", thresholdAmount: 100_000, belowRate: 0, aboveRate: 0.7, effectiveFrom: "2026-10-01" },
+    { scale: "MENENGAH", thresholdAmount: 100_000, belowRate: 0, aboveRate: 0.7, effectiveFrom: "2026-10-01" },
+  ],
   cities: async () => REGIONS.city.map((name) => ({ code: name === "Jakarta Selatan" ? "3174" : name, name, qrisLabel: name })),
 };

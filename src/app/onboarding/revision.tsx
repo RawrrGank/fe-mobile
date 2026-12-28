@@ -2,18 +2,21 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
-import { ApplicationDocuments, ApplicationFields, applicationPatch, draftValues, isApplicationField, PhotoCard, type ApplicationField } from "@/components/onboarding";
+import { ApplicationDocuments, ApplicationFields, applicationPatch, draftValues, isApplicationField, PhotoCard, TermsConsent, type ApplicationField } from "@/components/onboarding";
 import { AppText, Button, Checkbox, Notice, Screen, ScreenTitle } from "@/components/ui";
 import { colors } from "@/theme";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { errorMessage } from "@/lib/errors";
 import { dateLong, timeWib } from "@/lib/format";
+import { legalConfig } from "@/lib/legal";
+import { mdrScaleOf } from "@/lib/mdr";
 import { PHOTO_SLOTS } from "@/constants/onboarding";
 import { ApiError, useMock } from "@/services/http";
 import { applicationFieldErrors, bankAccountError, onboarding, photoTypes, type Application } from "@/services/onboarding";
+import { track } from "@/services/product-analytics";
 import { withSession } from "@/store/session-store";
 import { useOnboarding } from "@/store/onboarding-store";
-import type { DocumentType, Photo } from "@/types";
+import type { DocumentType, MonthlyTurnover, Photo } from "@/types";
 
 /** Prototype `onb-revisi`: only the photos BNI flagged, then "Kirim ulang". */
 const loadApplication = () => withSession(onboarding.get);
@@ -79,8 +82,12 @@ function RevisionForm({ application }: { application: Application }) {
       const summary = await withSession(onboarding.summary);
       if (!summary.complete) throw new Error(summary.missing.map((item) => item.message ?? item.field).filter(Boolean).join("\n") || "Data revisi belum lengkap.");
       const result = await withSession((token) => onboarding.submit(token, {
-        ...agree, termsVersion: fresh.consents?.termsVersion ?? undefined, privacyVersion: fresh.consents?.privacyVersion ?? undefined,
+        ...agree,
+        // Persetujuan lama tetap memakai versi yang dulu disetujui; yang baru dicentang memakai versi sekarang.
+        termsVersion: application.consents?.agreeTerms ? fresh.consents?.termsVersion ?? undefined : legalConfig().termsVersion,
+        privacyVersion: fresh.consents?.privacyVersion ?? undefined,
       }));
+      track("onboarding_submitted", { kind: "revision" });
       useOnboarding.getState().set({ application: result });
       router.dismissTo("/onboarding/status");
     } catch (failure) {
@@ -112,6 +119,8 @@ function RevisionForm({ application }: { application: Application }) {
       onChange={(field, value) => {
         setValues((before) => ({ ...before, [field]: value }));
         setErrors((before) => ({ ...before, [field]: undefined }));
+        // Tarif ikut omzet, jadi persetujuan yang baru dicentang perlu diulang.
+        if (field === "business.monthlyTurnover" && !application.consents?.agreeTerms) setAgree((before) => ({ ...before, agreeTerms: false }));
       }} />
     {slots.map(({ type, title, hint, showExamples }) => {
       const document = application.documents?.find((entry) => entry.type === photoTypes[type]);
@@ -121,8 +130,9 @@ function RevisionForm({ application }: { application: Application }) {
         {document ? <ApplicationDocuments documents={[document]} /> : null}
       </PhotoCard>;
     })}
-    {!application.consents?.agreeTerms && supported ? <Checkbox checked={agree.agreeTerms}
-      onChange={(agreeTerms) => setAgree((before) => ({ ...before, agreeTerms }))} label="Saya menyetujui Syarat & Ketentuan merchant wondr." /> : null}
+    {!application.consents?.agreeTerms && supported ? <TermsConsent checked={agree.agreeTerms} disabled={busy}
+      scale={mdrScaleOf({ turnover: values["business.monthlyTurnover"] as MonthlyTurnover })}
+      onChange={(agreeTerms) => setAgree((before) => ({ ...before, agreeTerms }))} /> : null}
     {!application.consents?.agreeDataPrivacy && supported ? <Checkbox checked={agree.agreeDataPrivacy}
       onChange={(agreeDataPrivacy) => setAgree((before) => ({ ...before, agreeDataPrivacy }))} label="Saya menyetujui pengolahan data pribadi untuk verifikasi." /> : null}
     {error ? <Notice tone="err" title="Gagal mengirim revisi">{error}</Notice> : null}
@@ -172,6 +182,7 @@ function MockRevision() {
         termsVersion: consent.termsVersion ?? undefined,
         privacyVersion: consent.privacyVersion ?? undefined,
       }));
+      track("onboarding_submitted", { kind: "revision" });
       o.set({ application: result, status: "submitted", submittedAt: result.submittedAt ?? null, revisionNotes: [] });
       router.dismissTo("/onboarding/status");
     } catch (error) {

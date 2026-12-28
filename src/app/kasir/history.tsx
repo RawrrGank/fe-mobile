@@ -13,6 +13,7 @@ import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { wibRange } from "@/lib/date-range";
 import { kasirSummary } from "@/services/kasir-summary";
 import { orders, orderStatusLabel, type OrderStatus, type OrderSummary } from "@/services/orders";
+import { shiftsEnabled } from "@/services/shifts";
 import { colors, fonts } from "@/theme";
 
 type HistoryFilters = { date: OrderDateFilterValue; status: OrderStatus | "all" };
@@ -128,6 +129,8 @@ function History({ showCashier, outletId, filters, onFiltersChange }: {
               ) : undefined}
             />
             {summaryError ? <FlatRow dot={colors.danger} title="Ringkasan gagal dimuat" link="Coba lagi" onPress={refreshSummary} bottomBorder={false} /> : null}
+            {shiftsEnabled ? <FlatRow icon="cash" title="Shift kasir" subtitle="Cocokkan uang di laci" chevron
+              onPress={() => router.push("/kasir/shift")} testID="btn-history-shift" /> : null}
             <View style={styles.filters}>
               <OrderDateFilter chip value={dateFilter} onChange={(date) => onFiltersChange({ ...filters, date })} />
               <FilterDropdown label={STATUS_OPTIONS.find((option) => option.value === status)?.label ?? "Semua status"}

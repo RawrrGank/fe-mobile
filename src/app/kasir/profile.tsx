@@ -3,8 +3,11 @@ import { useState } from "react";
 import { Alert, View } from "react-native";
 
 import { MenuSection, ProfileHead } from "@/components/account";
+import { ProductAnalyticsSwitch } from "@/components/product-analytics";
 import { AppText, FlatRow, Screen, Segmented } from "@/components/ui";
 import { useLogout } from "@/hooks/use-logout";
+import { shiftsEnabled } from "@/services/shifts";
+import { usePos } from "@/store/pos-store";
 import { isCashier, useAuthStore } from "@/store/session-store";
 import { colors } from "@/theme";
 
@@ -15,6 +18,7 @@ export default function KasirProfile() {
   const user = useAuthStore((s) => s.user);
   const logout = useLogout();
   const cashier = isCashier(user);
+  const posActive = usePos((s) => s.active);
   const [tab, setTab] = useState<Tab>("profile");
   const name = user?.fullName ?? "";
 
@@ -40,6 +44,10 @@ export default function KasirProfile() {
       {tab === "profile" ? (
         <MenuSection band={false}>
           {!cashier ? <FlatRow title="Kembali ke beranda pemilik" chevron onPress={() => router.replace("/home")} /> : null}
+          {shiftsEnabled && (cashier || posActive) ? (
+            <FlatRow title="Shift kasir" subtitle="Buka dan tutup shift, cocokkan uang di laci" chevron
+              onPress={() => router.push("/kasir/shift")} testID="menu-shift" />
+          ) : null}
           <FlatRow
             title="Notifikasi pembayaran"
             subtitle="Banner dan suara saat uang masuk"
@@ -61,6 +69,7 @@ export default function KasirProfile() {
         <View>
           <MenuSection band={false}>
             <FlatRow title="Ubah password" chevron onPress={() => router.push("/change-password")} testID="menu-change-password" />
+            <ProductAnalyticsSwitch />
           </MenuSection>
           <MenuSection>
             {/* useLogout asks "Keluar dan buang N item?" when the cart has items; an empty cart logs out right away. */}

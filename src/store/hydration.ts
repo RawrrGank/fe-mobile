@@ -8,10 +8,11 @@ import { useFormDraft } from "./form-draft-store";
 import { useOnboarding } from "./onboarding-store";
 import { useOutletStore } from "./outlet-store";
 import { usePaymentVoice } from "./payment-voice-store";
+import { useProductAnalyticsStore } from "./product-analytics-store";
 import { useUiStore } from "./ui-store";
 
 /** Store yang harus selesai dibaca dari perangkat sebelum UI dibuka. */
-const stores = [useCart, useOutletStore, useOnboarding, useActiveQr, usePaymentVoice, useDevice, useFormDraft, useUiStore, useAppLock];
+const stores = [useCart, useOutletStore, useOnboarding, useActiveQr, usePaymentVoice, useDevice, useFormDraft, useUiStore, useAppLock, useProductAnalyticsStore];
 
 const allHydrated = () => stores.every((store) => store.persist.hasHydrated());
 

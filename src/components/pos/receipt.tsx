@@ -6,17 +6,17 @@ import { rupiah } from "@/lib/format";
 import { methodLabel, type Order, type OrderItem, type OrderStatus } from "@/services/orders";
 import { colors, fonts } from "@/theme";
 
-const wib = (iso: string) =>
+export const wib = (iso: string) =>
   new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) + " WIB";
 
 /** Tanda besar untuk pesanan yang bukan penjualan lunas, supaya tidak terbaca sebagai bukti bayar. */
-const STATUS_MARK: Partial<Record<OrderStatus, string>> = {
+export const STATUS_MARK: Partial<Record<OrderStatus, string>> = {
   PENDING: "BELUM DIBAYAR", CANCELLED: "DIBATALKAN", EXPIRED: "KEDALUWARSA", REFUNDED: "DIREFUND",
 };
 /** Hanya pesanan yang pernah dibayar punya struk; sisanya ringkasan pesanan. */
-const isReceipt = (order: Order) => order.status === "PAID" || order.status === "REFUNDED";
+export const isReceipt = (order: Order) => order.status === "PAID" || order.status === "REFUNDED";
 
-function componentLabels(item: OrderItem) {
+export function componentLabels(item: OrderItem) {
   return (item.components ?? []).map((component) => ({
     key: component.productId,
     label: `${component.quantity} × ${component.name}`,

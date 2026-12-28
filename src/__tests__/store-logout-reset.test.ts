@@ -22,7 +22,7 @@ jest.mock("@/services/auth", () => ({ auth: { refresh: jest.fn(), me: jest.fn() 
 /** Harus kembali ke awal saat logout. */
 const accountStores = [useCart, useOutletStore, useOnboarding, useActiveQr, usePaymentVoice, usePos, useMerchantStatus, useCategoryPick, useInAppBanner, useFormDraft];
 /** Sengaja bertahan: PIN aplikasi (terikat ke akun), penanda perangkat, idempotensi CPM; token dihapus lewat session-storage/clearSecureData. */
-const keptPersisted = ["app-lock-store.ts", "device-store.ts", "ui-store.ts", "cpm-attempt-store.ts", "session-store.ts"];
+const keptPersisted = ["app-lock-store.ts", "device-store.ts", "ui-store.ts", "cpm-attempt-store.ts", "session-store.ts", "product-analytics-store.ts"];
 const accountPersisted = ["active-qr-store.ts", "cart-store.ts", "form-draft-store.ts", "onboarding-store.ts", "outlet-store.ts", "payment-voice-store.ts"];
 
 const snapshot = () => accountStores.map((store) => JSON.parse(JSON.stringify(store.getState())));

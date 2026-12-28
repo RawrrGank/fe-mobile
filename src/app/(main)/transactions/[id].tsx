@@ -1,19 +1,17 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, Share, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { useMoney } from "@/hooks/use-money";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { QrMiniIllustration, StoreCoinIllustration } from "@/components/detail-illustrations";
 import { TransactionHelp } from "@/components/help";
-import { receiptText } from "@/components/pos/receipt";
+import { ReceiptShareSheet } from "@/components/pos/receipt-share-sheet";
 import { statusColor } from "@/components/payments/status-text";
 import { BalanceToggle, AppText, Button, Icon, Screen } from "@/components/ui";
 import { useCopy } from "@/hooks/use-copy";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { errorMessage } from "@/lib/errors";
 import { dateLong, timeWib } from "@/lib/format";
-import { account } from "@/services/account";
 import { orders } from "@/services/orders";
 import { outlets } from "@/services/outlets";
 import { needsReviewText, payments, sourceLabel, statusLabel, type PaymentDetail, type Status } from "@/services/payments";
@@ -68,7 +66,7 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
   const { value: outlet } = useApiQuery(["outlets", "detail", outletId], () => outlets.detail(outletId!), { enabled: !!outletId });
   const orderId = item.orderId;
   const { value: order } = useApiQuery(["orders", "detail", orderId], () => orders.detail(orderId!), { enabled: !!orderId });
-  const [sharing, setSharing] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const done = item.status === "SUCCESS";
   const when = item.completedAt ?? item.createdAt;
@@ -77,25 +75,6 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
   const net = item.mdr?.netAmount;
   const reason = explain(item);
   const note = item.note?.trim();
-
-  const shareReceipt = async () => {
-    if (!orderId || sharing) return;
-    setSharing(true);
-    try {
-      const [receipt, merchant] = await Promise.all([
-        orders.receipt(orderId),
-        account.merchant().catch(() => undefined),
-      ]);
-      await Share.share({
-        message: receiptText({ ...receipt, outletAddress: receipt.outletAddress ?? outlet?.address }, merchant?.businessName),
-        title: receipt.orderNumber,
-      });
-    } catch (failure) {
-      Alert.alert("Gagal membagikan struk", errorMessage(failure));
-    } finally {
-      setSharing(false);
-    }
-  };
 
   // Satu kode ditonjolkan supaya jelas kode mana yang disebutkan ke bantuan.
   const main = item.referenceNo
@@ -114,7 +93,7 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
       back={back}
       footer={pos ? (
         <View style={styles.footer}>
-          {done ? <View style={{ flex: 1 }}><Button title="Bagikan" icon="share" variant="outline" loading={sharing} onPress={() => void shareReceipt()} testID="btn-trx-share" /></View> : null}
+          {done ? <View style={{ flex: 1 }}><Button title="Bagikan" icon="share" variant="outline" onPress={() => setShareOpen(true)} testID="btn-trx-share" /></View> : null}
           <View style={{ flex: 1 }}><Button title={done ? "Lihat struk" : "Lihat pesanan"} icon="receipt" onPress={() => router.push({ pathname: "/kasir/order/[id]", params: { id: orderId! } })} testID="btn-trx-receipt" /></View>
         </View>
       ) : undefined}
@@ -215,6 +194,7 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
       </View>
 
       <TransactionHelp item={item} />
+      {pos && done ? <ReceiptShareSheet orderId={orderId!} outletAddress={outlet?.address} visible={shareOpen} onClose={() => setShareOpen(false)} /> : null}
     </Screen>
   );
 }

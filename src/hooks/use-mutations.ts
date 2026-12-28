@@ -8,6 +8,8 @@ import { orders } from "@/services/orders";
 import { outlets } from "@/services/outlets";
 import { payments } from "@/services/payments";
 import { pos } from "@/services/pos";
+import { track, trackCheckout } from "@/services/product-analytics";
+import { shifts } from "@/services/shifts";
 import { support } from "@/services/support";
 
 /**
@@ -59,9 +61,9 @@ export function useCashierWrites() {
 /** Aksi tulis order (checkout, batal, buka kembali, refund). Memengaruhi stok, laporan, dan transaksi. */
 export function useOrderWrites() {
   return {
-    checkoutCash: useWrite((...a: Parameters<typeof orders.checkoutCash>) => orders.checkoutCash(...a), "sales"),
-    checkoutQris: useWrite((...a: Parameters<typeof orders.checkoutQris>) => orders.checkoutQris(...a), "sales"),
-    checkoutCpm: useWrite((...a: Parameters<typeof orders.checkoutCpm>) => orders.checkoutCpm(...a), "sales", true),
+    checkoutCash: useWrite((...a: Parameters<typeof orders.checkoutCash>) => trackCheckout("CASH", orders.checkoutCash(...a)), "sales"),
+    checkoutQris: useWrite((...a: Parameters<typeof orders.checkoutQris>) => trackCheckout("QRIS", orders.checkoutQris(...a)), "sales"),
+    checkoutCpm: useWrite((...a: Parameters<typeof orders.checkoutCpm>) => trackCheckout("CPM", orders.checkoutCpm(...a)), "sales", true),
     cancel: useWrite((...a: Parameters<typeof orders.cancel>) => orders.cancel(...a), "sales"),
     reopen: useWrite((...a: Parameters<typeof orders.reopen>) => orders.reopen(...a), "sales"),
     refund: useWrite((...a: Parameters<typeof orders.refund>) => orders.refund(...a), "sales"),
@@ -86,7 +88,11 @@ export function useOutletWrites() {
 /** Aktif/nonaktif modul POS memengaruhi katalog dan akun kasir. */
 export function usePosModuleWrites() {
   return {
-    activate: useWrite(() => pos.activate(), "posModule", true),
+    activate: useWrite(async () => {
+      const result = await pos.activate();
+      track("pos_activated");
+      return result;
+    }, "posModule", true),
     deactivate: useWrite(() => pos.deactivate(), "posModule", true),
   };
 }
@@ -104,5 +110,13 @@ export function useSupportWrites() {
   return {
     create: useWrite((...a: Parameters<typeof support.create>) => support.create(...a), "support", true),
     reply: useWrite((...a: Parameters<typeof support.reply>) => support.reply(...a), "support"),
+  };
+}
+
+/** Buka dan tutup shift kasir. */
+export function useShiftWrites() {
+  return {
+    open: useWrite((...a: Parameters<typeof shifts.open>) => shifts.open(...a), "shifts"),
+    close: useWrite((...a: Parameters<typeof shifts.close>) => shifts.close(...a), "shifts"),
   };
 }

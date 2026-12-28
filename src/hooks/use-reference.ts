@@ -18,4 +18,7 @@ export const useCategories = (enabled = true) =>
 export const useCities = (enabled = true) =>
   useApiQuery(["reference", "cities"], () => authorized(onboarding.cities), options(enabled));
 
+export const useMdrTariffs = () =>
+  useApiQuery(["reference", "mdr-tariffs"], () => authorized(onboarding.mdrTariffs), options(true));
+
 export const useMerchant = (enabled = true) => useApiQuery(["account", "merchant"], () => account.merchant(), { enabled });

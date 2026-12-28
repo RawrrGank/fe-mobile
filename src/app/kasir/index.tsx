@@ -10,7 +10,7 @@ import { StaticQrPanel } from "@/components/payments/static-qr";
 import { CartLines } from "@/components/pos/cart-lines";
 import { KasirOutletChip, useKasirOutlet } from "@/components/pos/kasir-outlet";
 import { ProductCover } from "@/components/pos/product-cover";
-import { AppText, Button, EmptyState, Icon, PagedFooter, Segmented } from "@/components/ui";
+import { AppText, Button, EmptyState, Icon, Logo, PagedFooter, Segmented } from "@/components/ui";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { useLogout } from "@/hooks/use-logout";
 import { usePagedList } from "@/hooks/use-paged-list";
@@ -67,7 +67,7 @@ export default function Kasir() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={styles.top}>
-        <AppText accessibilityRole="header" style={styles.brand} numberOfLines={1}>wondr merchant</AppText>
+        <Logo />
         <View style={styles.headerActions}>
           <Pressable style={styles.iconBtn} onPress={() => router.push("/kasir/profile")} accessibilityRole="button" accessibilityLabel="Profil" testID="btn-kasir-profile">
             <Icon name="user" size={22} />
@@ -349,7 +349,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   hidden: { display: "none" },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 16, paddingRight: 6, paddingTop: 6 },
-  brand: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, flexShrink: 1 },
   headerActions: { flexDirection: "row", alignItems: "center" },
   iconBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   outletRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 44, paddingHorizontal: 16, marginBottom: 6 },

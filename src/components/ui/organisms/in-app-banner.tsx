@@ -9,11 +9,11 @@ import { colors, fonts, radius, shadow } from "@/theme";
 import { AppText } from "../molecules/app-text";
 import { Icon } from "../molecules/icon";
 
-// Snackbar from the design: tinted card with a 1px border and a round mark (✓ ! i).
-const TONE: Record<BannerTone, { mark: string; bg: string; border: string; fg: string }> = {
-  success: { mark: "✓", bg: colors.successBg, border: colors.successBorder, fg: colors.success },
-  warning: { mark: "!", bg: colors.dangerBg, border: colors.dangerBorderSoft, fg: colors.danger },
-  info: { mark: "i", bg: colors.infoBg, border: colors.teal, fg: colors.ink },
+// Semua notifikasi memakai kartu yang sama; warnanya membedakan jenis. Lime khusus pembayaran masuk.
+const BACKGROUND: Record<BannerTone, string> = {
+  success: colors.teal,
+  warning: colors.orange,
+  info: colors.tealSoft,
 };
 const HIDDEN = -160;
 const DEFAULT_DURATION = 5_000;
@@ -93,15 +93,12 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
     onFinalize: () => { if (!closing.current) schedule(); },
   });
 
-  const t = TONE[tone];
   const label = [eyebrow, title, message, extra].filter(Boolean).join(". ");
-  // Notifikasi pembayaran: kartu lime wondr tanpa ikon, teks ink.
-  const color = { color: payment ? colors.ink : t.fg };
 
   return (
     <GestureDetector gesture={swipe}>
     <Animated.View
-      style={[styles.card, { backgroundColor: t.bg, borderColor: t.border }, payment && styles.paymentCard, { opacity, transform: [{ translateY }] }]}
+      style={[styles.card, { backgroundColor: payment ? colors.lime : BACKGROUND[tone] }, { opacity, transform: [{ translateY }] }]}
       accessibilityLiveRegion="polite"
       testID="in-app-banner"
     >
@@ -118,22 +115,17 @@ function BannerCard({ banner }: { banner: InAppBanner }) {
         accessibilityLabel={label}
         accessibilityHint={onPress ? "Buka detail" : undefined}
       >
-        {payment ? null : (
-          <View style={[styles.icon, { backgroundColor: t.fg }]}>
-            <AppText style={styles.mark}>{t.mark}</AppText>
-          </View>
-        )}
         <View style={styles.text}>
-          {eyebrow ? <AppText style={[styles.message, color]} numberOfLines={1}>{eyebrow}</AppText> : null}
-          <AppText style={[styles.title, color, payment && styles.paymentTitle]} numberOfLines={2}>{title}</AppText>
-          {message ? <AppText style={[styles.message, color]} numberOfLines={1}>{message}</AppText> : null}
-          {extra ? <AppText style={[styles.message, styles.extra, color]} numberOfLines={1}>{extra}</AppText> : null}
+          {eyebrow ? <AppText style={styles.message} numberOfLines={1}>{eyebrow}</AppText> : null}
+          <AppText style={[styles.title, payment && styles.paymentTitle]} numberOfLines={2}>{title}</AppText>
+          {message ? <AppText style={styles.message} numberOfLines={payment ? 1 : 2}>{message}</AppText> : null}
+          {extra ? <AppText style={[styles.message, styles.extra]} numberOfLines={1}>{extra}</AppText> : null}
         </View>
       </Pressable>
       <Pressable style={styles.close} onPress={dismiss} hitSlop={4} accessibilityRole="button" accessibilityLabel="Tutup notifikasi" testID="btn-banner-close">
-        <Icon name="x" size={payment ? 18 : 16} color={color.color} strokeWidth={2.2} />
+        <Icon name="x" size={18} color={colors.ink} strokeWidth={2.2} />
       </Pressable>
-      {payment ? <View style={styles.handle} pointerEvents="none" /> : null}
+      <View style={styles.handle} pointerEvents="none" />
     </Animated.View>
     </GestureDetector>
   );
@@ -147,31 +139,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    paddingLeft: 12,
-    paddingRight: 2,
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    ...shadow.snackbar,
-  },
-  body: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  icon: { width: 24, height: 24, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  mark: { color: colors.white, fontFamily: fonts.extrabold, fontSize: 13, lineHeight: 18 },
-  text: { flex: 1, gap: 1 },
-  title: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
-  message: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
-  extra: { fontFamily: fonts.bold },
-  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  paymentCard: {
     paddingLeft: 16,
     paddingRight: 4,
     paddingTop: 12,
     paddingBottom: 14,
     borderRadius: radius.lg,
-    borderWidth: 0,
-    backgroundColor: colors.lime,
     ...shadow.floating,
   },
-  paymentTitle: { fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 28 },
+  body: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
+  text: { flex: 1, gap: 1 },
+  title: { color: colors.ink, fontFamily: fonts.extrabold, fontSize: 17, lineHeight: 23 },
+  message: { color: colors.ink, fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
+  extra: { fontFamily: fonts.bold },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  paymentTitle: { fontSize: 22, lineHeight: 28 },
   handle: { position: "absolute", bottom: 5, left: "50%", marginLeft: -16, width: 32, height: 4, borderRadius: 2, backgroundColor: "rgba(18,48,45,0.25)" },
 });

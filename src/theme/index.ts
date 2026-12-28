@@ -47,7 +47,6 @@ export const colors = {
   menuSelected: "rgba(63,216,213,0.5)",
 
   // states
-  successBorder: "#A9DCC3",
   dangerBorderSoft: "#E3BDB7",
   disabledBg: "#E7EAEA",
   disabledText: "#94A2A0",
@@ -99,13 +98,6 @@ export const shadow = {
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 18 },
     elevation: 12,
-  },
-  snackbar: {
-    shadowColor: "#12302D",
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
   },
   floating: {
     shadowColor: "#12302D",

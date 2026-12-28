@@ -2,10 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, router, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 
-import { StatusText } from "@/components/payments/status-text";
-import { AppText, Button, ErrorView, LoadingView, Notice, Screen } from "@/components/ui";
+import { CpmResult } from "@/components/payments/cpm-result";
+import { Button, ErrorView, LoadingView, Notice, Screen } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
-import { rupiah } from "@/lib/format";
 import { useApiQuery } from "@/hooks/use-api-query";
 import { cpmAttempt } from "@/services/cpm-attempt";
 import { ApiError, useMock } from "@/services/http";
@@ -50,16 +49,17 @@ export default function CpmStatus() {
     else router.replace(cashier ? "/kasir" : "/transactions");
   };
   return (
-    <Screen title="Pembayaran QRIS" back={back}>
+    <Screen
+      title="Pembayaran QRIS"
+      back={back}
+      footer={finished ? <Button title="Selesai" onPress={back} testID="btn-cpm-done" /> : undefined}
+    >
       {item?.qrMode === "CPM" ? (
         <>
-          <AppText variant="h2">{rupiah(item.amount)}</AppText>
-          <StatusText status={item.status} />
-          <AppText>{item.outlet?.name}</AppText>
-          <AppText variant="small" selectable>{item.referenceNo ?? item.partnerReferenceNo ?? item.id}</AppText>
+          <CpmResult item={item} />
           {item.status === "PENDING" ? (
             <Notice tone="warn">Pembayaran sedang dikonfirmasi. Tunggu sampai status berubah sebelum menagih ulang.</Notice>
-          ) : <Button title="Selesai" onPress={back} />}
+          ) : null}
           {result.isError ? <Button title="Cek lagi" variant="outline" onPress={() => void result.refetch()} /> : null}
         </>
       ) : result.isPending && id ? <LoadingView /> : attempt?.id === id ? (

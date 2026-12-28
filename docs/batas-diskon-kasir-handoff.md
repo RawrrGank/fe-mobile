@@ -1,10 +1,10 @@
 # Handoff: batas diskon per kasir
 
-Aplikasi sudah membatasi diskon kasir di layar checkout, tetapi batas di aplikasi bisa dilewati lewat API. **Batas baru benar-benar berlaku setelah backend memeriksanya.** Laporan diskon per kasir juga menunggu data dari backend.
+Batas bawaan diskon kasir adalah 100% dari subtotal, sama dengan yang sudah diperiksa backend. Handoff ini hanya diperlukan bila pemilik ingin menetapkan batas lebih rendah per kasir; **batas seperti itu baru benar-benar berlaku setelah backend memeriksanya.** Laporan diskon per kasir juga menunggu data dari backend.
 
 ## Perilaku aplikasi sekarang
 
-- Kasir dibatasi 20% dari subtotal (`DEFAULT_CASHIER_DISCOUNT_PERCENT` di [discount.ts](../src/lib/discount.ts)), untuk diskon rupiah maupun persen. Angka 20% adalah nilai sementara dan perlu disahkan PM.
+- Kasir dibatasi 100% dari subtotal (`DEFAULT_CASHIER_DISCOUNT_PERCENT` di [discount.ts](../src/lib/discount.ts)), untuk diskon rupiah maupun persen.
 - Pemilik tidak dibatasi. Tidak ada alur persetujuan jarak jauh; diskon yang lebih besar dibuat oleh pemilik.
 - Tombol **Ubah batas diskon** di Detail Kasir tampil di demo, atau di mode real bila `EXPO_PUBLIC_POS_DISCOUNT_LIMITS_ENABLED=true`.
 - Bagian **Diskon per kasir** di tab Penjualan tampil hanya bila `discountTotal` ada di respons.
@@ -33,8 +33,8 @@ Diperiksa pada `main` `ac5c37f` (27 Des 2026); batas diskon belum ada di branch 
 
 ## Aturan
 
-1. Batas efektif = `maxDiscountPercent` milik kasir, atau **20** jika null. Backend dan aplikasi harus memakai angka bawaan yang sama.
-2. Batas `0` berarti kasir tidak boleh memberi diskon. `100` berarti tanpa batas.
+1. Batas efektif = `maxDiscountPercent` milik kasir, atau **100** jika null. Backend dan aplikasi harus memakai angka bawaan yang sama.
+2. Batas `0` berarti kasir tidak boleh memberi diskon. `100` berarti boleh sampai gratis.
 3. Hitung dari `grossTotal` versi server (harga terbaru), bukan angka dari aplikasi.
 4. Batas hanya berlaku untuk CASHIER. Checkout oleh OWNER tidak berubah.
 5. Perubahan batas berlaku pada checkout berikutnya, tanpa kasir harus login ulang. Order yang sudah dibuat tidak diperiksa ulang.
@@ -84,7 +84,8 @@ Kirim `0`, bukan null, jika kasir tidak memberi diskon.
 
 | Kasus | Hasil |
 | --- | --- |
-| Kasir tanpa batas khusus, subtotal Rp20.000, diskon 20% atau Rp4.000 | Berhasil |
+| Kasir tanpa batas khusus, subtotal Rp20.000, diskon 100% atau Rp20.000 | Berhasil |
+| Kasir dengan batas 20%, subtotal Rp20.000, diskon 20% atau Rp4.000 | Berhasil |
 | Kasir yang sama, diskon 21% atau Rp4.001 | 422 `DISCOUNT_LIMIT_EXCEEDED`, order tidak dibuat, stok tetap |
 | Subtotal Rp9.999, batas 20%, diskon Rp1.999 / Rp2.000 | Berhasil / 422 (dibulatkan ke bawah) |
 | Batas 0, diskon 1% | 422 |
@@ -96,7 +97,6 @@ Kirim `0`, bukan null, jika kasir tidak memberi diskon.
 
 ## Keputusan PM
 
-- Sahkan batas bawaan 20%.
 - Tentukan apakah diskon order yang direfund tetap dihitung di laporan. Laporan kasir backend hanya menghitung order PAID, sedangkan demo tetap menghitungnya.
 
 ## Mengaktifkan di aplikasi

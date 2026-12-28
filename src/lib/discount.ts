@@ -1,7 +1,7 @@
 import type { Discount } from "@/services/orders";
 
-/** Batas diskon kasir (persen dari subtotal) selama OWNER atau backend belum menetapkannya. */
-export const DEFAULT_CASHIER_DISCOUNT_PERCENT = 20;
+/** Batas diskon kasir (persen dari subtotal) selama OWNER belum menetapkan yang lebih rendah. */
+export const DEFAULT_CASHIER_DISCOUNT_PERCENT = 100;
 
 /** Batas diskon pengguna dalam persen. OWNER tidak dibatasi. */
 export const discountLimitOf = (user: { role?: string; maxDiscountPercent?: number | null } | null) =>

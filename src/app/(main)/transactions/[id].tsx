@@ -15,7 +15,7 @@ import { dateLong, timeWib } from "@/lib/format";
 import { account } from "@/services/account";
 import { orders } from "@/services/orders";
 import { outlets } from "@/services/outlets";
-import { NEEDS_REVIEW_TEXT, payments, sourceLabel, statusLabel, type PaymentDetail, type Status } from "@/services/payments";
+import { needsReviewText, payments, sourceLabel, statusLabel, type PaymentDetail, type Status } from "@/services/payments";
 import { colors, fonts, radius } from "@/theme";
 
 const MONO = Platform.select({ ios: "Menlo", default: "monospace" });
@@ -25,9 +25,12 @@ const shorten = (value: string) => (value.length > 24 ? `${value.slice(0, 8)}…
 const explanation: Partial<Record<Status, string>> = {
   EXPIRED: "QR kedaluwarsa. Pelanggan tidak bisa membayar QR ini lagi.",
   CANCELLED: "QR dibatalkan. Pelanggan tidak bisa membayar QR ini lagi.",
-  NEEDS_REVIEW: `${NEEDS_REVIEW_TEXT} Sebelum menyerahkan barang, hubungi bantuan dengan kode referensi di bawah.`,
   FAILED: "Pembayaran gagal. Periksa hasil transaksi sebelum meminta pelanggan membayar ulang.",
 };
+
+const explain = (item: PaymentDetail) => (item.status === "NEEDS_REVIEW"
+  ? `${needsReviewText(item.reviewReason)} Sebelum menyerahkan barang, hubungi bantuan dengan kode referensi di bawah.`
+  : explanation[item.status]);
 
 /** Detail transaksi: header bergambar → linimasa → dana → kode referensi; transaksi POS punya aksi struk di bawah. */
 export default function TransactionDetail() {
@@ -71,6 +74,7 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
   const pos = item.source === "POS" && !!orderId;
   const mdr = item.mdr?.mdrAmount;
   const net = item.mdr?.netAmount;
+  const reason = explain(item);
 
   const shareReceipt = async () => {
     if (!orderId || sharing) return;
@@ -125,7 +129,11 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
         </View>
         <View style={styles.heroArt}><StoreCoinIllustration width={116} /></View>
       </View>
-      {explanation[item.status] ? <AppText color={colors.muted}>{explanation[item.status]}</AppText> : null}
+      {reason ? <AppText color={colors.muted}>{reason}</AppText> : null}
+      {item.relatedPaymentId ? (
+        <Button title="Lihat pembayaran asal" variant="link" testID="btn-trx-related"
+          onPress={() => router.push({ pathname: "/transactions/[id]", params: { id: item.relatedPaymentId! } })} />
+      ) : null}
 
       {/* Linimasa */}
       <View style={styles.card}>

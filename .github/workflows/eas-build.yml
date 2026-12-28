@@ -11,6 +11,10 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Tercatat di panel Deployments repo.
+    environment:
+      name: production
+      url: https://expo.dev/accounts/akoonn/projects/wondr-merchant-mobile/builds
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

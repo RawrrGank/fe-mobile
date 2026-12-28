@@ -7,8 +7,8 @@ cd "$(dirname "$0")/.."
 
 profile=${1:-preview}
 case "$profile" in
-  preview|staging) ;;
-  *) printf 'Gunakan profile preview atau staging.\n' >&2; exit 2 ;;
+  preview|staging|production) ;;
+  *) printf 'Gunakan profile preview, staging, atau production.\n' >&2; exit 2 ;;
 esac
 
 # Gate sebelum build: kuota EAS tidak dipakai bila ada yang gagal (`set -e` menghentikan skrip).

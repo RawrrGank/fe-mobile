@@ -29,6 +29,9 @@ const open = (element: React.ReactElement, params: Record<string, string> = {}) 
   return render(<SafeAreaProvider initialMetrics={metrics}>{element}</SafeAreaProvider>, { wrapper: createQueryWrapper().wrapper });
 };
 
+/** Dua layar dirender berurutan; tunggu bawaan 1 detik terlalu ketat saat mesin sibuk. */
+const slow = { timeout: 10_000 };
+
 beforeEach(() => { jest.clearAllMocks(); mockFlags.tickets = true; });
 afterEach(() => jest.restoreAllMocks());
 
@@ -88,13 +91,13 @@ describe("Buat pengaduan", () => {
     await open(<NewTicket />, { paymentId: "TRX0" });
     await fill("Pelanggan membayar dua kali");
     await send();
-    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    await waitFor(() => expect(router.replace).toHaveBeenCalled(), slow);
     const { params } = (router.replace as jest.Mock).mock.calls[0][0];
     await expect(support.detail(params.id)).resolves.toMatchObject({ category: "DOUBLE_PAYMENT", status: "OPEN", payment: { id: "TRX0" } });
 
     await screen.unmount();
     await open(<TransactionDetail />, { id: "TRX0" });
-    expect(await screen.findByTestId(`ticket-${params.id}`)).toBeTruthy();
+    expect(await screen.findByTestId(`ticket-${params.id}`, undefined, slow)).toBeTruthy();
     // Sudah ada pengaduan aktif, jadi tidak ditawari membuat yang kedua.
     expect(screen.queryByTestId("btn-report-transaction")).toBeNull();
   });

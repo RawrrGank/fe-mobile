@@ -11,6 +11,7 @@ import { useApiQuery } from "@/hooks/use-api-query";
 import { dateLong, rupiah, timeWib } from "@/lib/format";
 import { useMock } from "@/services/http";
 import { settlements } from "@/services/settlements";
+import { supportTicketsEnabled } from "@/services/support";
 import { colors, fonts, radius } from "@/theme";
 
 const SOURCE_LABEL = { STATIC_QRIS: "QRIS Statis", TERIMA_PEMBAYARAN: "Terima Pembayaran", POS: "Kasir (POS)" } as const;
@@ -112,8 +113,10 @@ export default function SettlementDetail() {
             <Button title="Ganti rekening outlet" onPress={() => router.push({ pathname: "/outlets/form", params: { id: item.outlet!.id, action: "CHANGE_ACCOUNT" } })} />
           ) : null}
           <Pressable accessibilityRole="button" style={styles.link}
-            // TODO(PM): kontak Merchant Care belum ditetapkan (sama dengan Akun → Bantuan).
-            onPress={() => Alert.alert("Hubungi Merchant Care", "Hubungi Merchant Care melalui kanal resmi BNI dan sebutkan outlet serta jam settlement ini.")}>
+            // TODO(PM): kontak Merchant Care belum ditetapkan, jadi tanpa fitur pengaduan hanya tampil petunjuk.
+            onPress={() => supportTicketsEnabled ? router.push({ pathname: "/help/new", params: {
+              category: "SETTLEMENT", description: `Settlement gagal, ID ${item.id}${item.outlet ? `, outlet ${item.outlet.name}` : ""}. `,
+            } }) : Alert.alert("Hubungi Merchant Care", "Hubungi Merchant Care melalui kanal resmi BNI dan sebutkan outlet serta jam settlement ini.")}>
             <AppText style={{ fontFamily: fonts.bold, fontSize: 14 }} color={colors.link}>Hubungi Merchant Care</AppText>
           </Pressable>
         </View>

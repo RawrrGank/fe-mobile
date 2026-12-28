@@ -8,6 +8,7 @@ import { orders } from "@/services/orders";
 import { outlets } from "@/services/outlets";
 import { payments } from "@/services/payments";
 import { pos } from "@/services/pos";
+import { support } from "@/services/support";
 
 /**
  * Membungkus satu fungsi service dengan `useMutation` tanpa mengubah cara memanggilnya:
@@ -95,5 +96,13 @@ export function useNotificationWrites() {
   return {
     read: useWrite((...a: Parameters<typeof notifications.read>) => notifications.read(...a), "inbox", true),
     readAll: useWrite(() => notifications.readAll(), "inbox", true),
+  };
+}
+
+/** Pengaduan ke Merchant Care. */
+export function useSupportWrites() {
+  return {
+    create: useWrite((...a: Parameters<typeof support.create>) => support.create(...a), "support", true),
+    reply: useWrite((...a: Parameters<typeof support.reply>) => support.reply(...a), "support"),
   };
 }

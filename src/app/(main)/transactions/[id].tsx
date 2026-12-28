@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Platform, Pressable, Share, StyleSheet, View 
 import { useMoney } from "@/hooks/use-money";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { QrMiniIllustration, StoreCoinIllustration } from "@/components/detail-illustrations";
+import { TransactionHelp } from "@/components/help";
 import { receiptText } from "@/components/pos/receipt";
 import { statusColor } from "@/components/payments/status-text";
 import { BalanceToggle, AppText, Button, Icon, Screen } from "@/components/ui";
@@ -196,6 +197,8 @@ function Detail({ item, back, refreshItem }: { item: PaymentDetail; back: () => 
           </View>
         ))}
       </View>
+
+      <TransactionHelp item={item} />
     </Screen>
   );
 }

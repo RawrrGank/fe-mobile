@@ -3,17 +3,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { useMoney } from "@/hooks/use-money";
+import { DateRangeSheet } from "@/components/payments/date-range-sheet";
+import { PaymentSearchBar } from "@/components/payments/payment-search-bar";
 import { StatusText } from "@/components/payments/status-text";
 import { AppText, BalanceToggle, Button, EmptyState, FilterDropdown, FlatRow, Icon, Screen } from "@/components/ui";
 import { inOutletOrUnknown, useNeedsReview } from "@/hooks/use-needs-review";
 import { useOutletFilter } from "@/hooks/use-outlet-filter";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useApiQuery } from "@/hooks/use-api-query";
-import { RANGE_OPTIONS, wibRange, type RangeKey } from "@/lib/date-range";
+import { RANGE_OPTIONS, rangeLabel, wibRange, type RangeKey } from "@/lib/date-range";
 import { dateLong, timeWib, wibDay } from "@/lib/format";
-import { payments, sourceLabel, statusLabel, type PaymentDetail, type Source, type Status } from "@/services/payments";
+import { searchLabel, type PaymentSearch } from "@/lib/payment-search";
+import { payments, paymentSearchEnabled, searchPayments, sourceLabel, statusLabel, type PaymentDetail, type Source, type Status } from "@/services/payments";
 import { colors, fonts } from "@/theme";
 
+type Period = RangeKey | "all" | { dateFrom: string; dateTo: string };
 type Row = { kind: "head"; key: string; label: string } | { kind: "item"; key: string; item: PaymentDetail };
 
 const SOURCES: Source[] = ["STATIC_QRIS", "TERIMA_PEMBAYARAN", "POS"];
@@ -26,14 +30,16 @@ export default function Transactions() {
   const { status: initialStatus } = useLocalSearchParams<{ status?: string }>();
   const [source, setSource] = useState<Source>();
   const [status, setStatus] = useState<Status>(initialStatus === "PENDING" || initialStatus === "NEEDS_REVIEW" ? initialStatus : "SUCCESS");
-  const [period, setPeriod] = useState<RangeKey | "all">("all");
+  const [period, setPeriod] = useState<Period>("all");
+  const [pickingDate, setPickingDate] = useState(false);
+  const [search, setSearch] = useState<PaymentSearch | null>(null);
   const [reload, setReload] = useState(0);
   const { outletId, selectOutlet, outlets, outletName, error: outletError, retry: retryOutlets } = useOutletFilter();
   const [today, setToday] = useState(() => wibDay(new Date()));
   const firstFocus = useRef(true);
 
   useEffect(() => {
-    if (period === "all") return;
+    if (period === "all" || typeof period === "object") return;
     const timer = setInterval(() => setToday(wibDay(new Date())), 1000);
     return () => clearInterval(timer);
   }, [period]);
@@ -46,10 +52,11 @@ export default function Transactions() {
 
   const range: { dateFrom?: string; dateTo?: string } = period === "all"
     ? {}
+    : typeof period === "object" ? period
     : wibRange(period, new Date(`${today}T00:00:00+07:00`));
   const { dateFrom, dateTo } = range;
   const filters = Number(status !== "SUCCESS") + Number(period !== "all") + Number(!!source);
-  const periodLabel = period === "all" ? "Semua tanggal" : RANGE_OPTIONS.find((option) => option.value === period)?.label ?? "";
+  const periodLabel = period === "all" ? "Semua tanggal" : typeof period === "object" ? rangeLabel(period) : RANGE_OPTIONS.find((option) => option.value === period)?.label ?? "";
   const reset = () => { setStatus("SUCCESS"); setPeriod("all"); setSource(undefined); };
 
   return (
@@ -57,6 +64,7 @@ export default function Transactions() {
       if (router.canGoBack()) router.back();
       else router.replace("/home");
     }}>
+      <PaymentSearchBar active={!!search} onSearch={setSearch} />
       <View style={styles.chips}>
         <FilterDropdown label={outletName} testID="chip-outlet" menuLabel="Outlet" value={outletId ?? "all"}
           options={[{ value: "all", label: "Semua outlet" }, ...(outlets ?? []).map((outlet) => (
@@ -68,13 +76,17 @@ export default function Transactions() {
         <FilterDropdown label={statusLabel[status]} testID="chip-status" menuLabel="Status" value={status}
           options={(Object.keys(statusLabel) as Status[]).map((value) => ({ value, label: statusLabel[value] }))}
           onChange={(value) => setStatus(value as Status)} />
-        <FilterDropdown label={periodLabel} testID="chip-period" menuLabel="Periode (WIB)" value={period}
-          options={[{ value: "all", label: "Semua tanggal" }, ...RANGE_OPTIONS]}
-          onChange={(value) => { setToday(wibDay(new Date())); setPeriod(value as RangeKey | "all"); }} />
+        <FilterDropdown label={periodLabel} testID="chip-period" menuLabel="Periode (WIB)" value={typeof period === "object" ? "custom" : period}
+          options={[{ value: "all", label: "Semua tanggal" }, ...RANGE_OPTIONS, { value: "custom", label: "Pilih tanggal…" }]}
+          onChange={(value) => {
+            if (value === "custom") return setPickingDate(true);
+            setToday(wibDay(new Date())); setPeriod(value as RangeKey | "all");
+          }} />
         <FilterDropdown label={source ? sourceLabel[source] : "Semua sumber"} testID="chip-source" menuLabel="Sumber" value={source ?? "all"}
           options={[{ value: "all", label: "Semua sumber" }, ...SOURCES.map((value) => ({ value, label: sourceLabel[value] }))]}
           onChange={(value) => setSource(value === "all" ? undefined : value as Source)} />
       </View>
+      {pickingDate ? <DateRangeSheet value={typeof period === "object" ? period : null} onClose={() => setPickingDate(false)} onChange={setPeriod} /> : null}
       {filters > 0 ? (
         <View style={styles.summary}>
           <AppText variant="caption" color={colors.muted}>{filters} filter aktif</AppText>
@@ -83,12 +95,16 @@ export default function Transactions() {
           </Pressable>
         </View>
       ) : null}
-      <TransactionList key={`${outletId}:${source}:${status}:${dateFrom}:${dateTo}:${reload}`}
+      {search ? (
+        <SearchResults key={JSON.stringify([search, outletId, source, status, dateFrom, dateTo])} search={search}
+          outletId={outletId} source={source} status={status} dateFrom={dateFrom} dateTo={dateTo} today={today}
+          onNeedsReview={status === "NEEDS_REVIEW" ? undefined : () => setStatus("NEEDS_REVIEW")} />
+      ) : <TransactionList key={`${outletId}:${source}:${status}:${dateFrom}:${dateTo}:${reload}`}
         outletId={outletId} source={source} status={status} dateFrom={dateFrom} dateTo={dateTo} today={today}
         header={<>
           {status !== "NEEDS_REVIEW" ? <NeedsReviewSection outletId={outletId} onAll={() => setStatus("NEEDS_REVIEW")} /> : null}
           {status !== "PENDING" ? <PendingSection outletId={outletId} source={source} onAll={() => setStatus("PENDING")} /> : null}
-        </>} />
+        </>} />}
     </Screen>
   );
 }
@@ -142,9 +158,33 @@ function dayLabel(day: string, today: string) {
   return dateLong(`${day}T12:00:00+07:00`, "Asia/Jakarta");
 }
 
-function TransactionList({ outletId, source, status, dateFrom, dateTo, today, header }: {
-  outletId: string | null; source?: Source; status: Status; dateFrom?: string; dateTo?: string; today: string; header?: ReactNode;
-}) {
+type ListQuery = { outletId: string | null; source?: Source; status: Status; dateFrom?: string; dateTo?: string };
+
+/** Terbaru di atas, apa pun urutan dari server. */
+const visible = (items: PaymentDetail[], status: Status, outletId: string | null) =>
+  items.filter(status === "NEEDS_REVIEW" ? inOutletOrUnknown(outletId) : () => true)
+    .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
+
+/** Dikelompokkan per tanggal WIB (Hari ini, Kemarin, …). */
+function groupByDay(items: PaymentDetail[], today: string) {
+  const result: Row[] = [];
+  let last = "";
+  for (const item of items) {
+    const day = wibDay(new Date(item.createdAt));
+    if (day !== last) {
+      result.push({ kind: "head", key: `head-${day}`, label: dayLabel(day, today) });
+      last = day;
+    }
+    result.push({ kind: "item", key: item.id, item });
+  }
+  return result;
+}
+
+const renderRow = ({ item: row }: { item: Row }) => row.kind === "head" ? (
+  <AppText variant="caption" color={colors.muted} style={styles.day}>{row.label}</AppText>
+) : <TransactionRow item={row.item} />;
+
+function TransactionList({ outletId, source, status, dateFrom, dateTo, today, header }: ListQuery & { today: string; header?: ReactNode }) {
   const load = useCallback(
     // Filter outlet di server menyembunyikan pembayaran yang outletnya belum diketahui (lihat useNeedsReview).
     (page: number) => payments.list({ outletId: status === "NEEDS_REVIEW" ? null : outletId, page, dateFrom, dateTo, status, source }),
@@ -152,23 +192,7 @@ function TransactionList({ outletId, source, status, dateFrom, dateTo, today, he
   );
   const list = usePagedList(["payments", "list", outletId, dateFrom, dateTo, status, source], load, (item: PaymentDetail) => item.id);
   const { loading, error, hasNext } = list;
-  // Terbaru di atas, apa pun urutan dari server.
-  const items = useMemo(() => list.items.filter(status === "NEEDS_REVIEW" ? inOutletOrUnknown(outletId) : () => true).sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)), [list.items, outletId, status]);
-
-  // Dikelompokkan per tanggal WIB (Hari ini, Kemarin, …).
-  const rows = useMemo<Row[]>(() => {
-    const result: Row[] = [];
-    let last = "";
-    for (const item of items) {
-      const day = wibDay(new Date(item.createdAt));
-      if (day !== last) {
-        result.push({ kind: "head", key: `head-${day}`, label: dayLabel(day, today) });
-        last = day;
-      }
-      result.push({ kind: "item", key: item.id, item });
-    }
-    return result;
-  }, [items, today]);
+  const rows = useMemo(() => groupByDay(visible(list.items, status, outletId), today), [list.items, outletId, status, today]);
 
   return (
     <FlatList
@@ -177,9 +201,7 @@ function TransactionList({ outletId, source, status, dateFrom, dateTo, today, he
       refreshing={loading}
       onRefresh={list.refresh}
       ListHeaderComponent={<>{header}</>}
-      renderItem={({ item: row }) => row.kind === "head" ? (
-        <AppText variant="caption" color={colors.muted} style={styles.day}>{row.label}</AppText>
-      ) : <TransactionRow item={row.item} />}
+      renderItem={renderRow}
       ListEmptyComponent={!loading && !error ? <EmptyState title="Belum ada transaksi untuk filter ini" /> : undefined}
       ListFooterComponent={
         <View style={{ gap: 8, paddingVertical: 12 }}>
@@ -189,6 +211,78 @@ function TransactionList({ outletId, source, status, dateFrom, dateTo, today, he
             <Button title="Coba Lagi" variant="outline" onPress={list.retry} />
           </> : null}
           {!loading && hasNext && <Button title="Muat Lebih Banyak" variant="outline" onPress={list.loadMore} />}
+        </View>
+      }
+    />
+  );
+}
+
+/** Halaman yang diperiksa otomatis sebelum meminta persetujuan (20 × 100 transaksi). */
+const SCAN_PAGES = 20;
+
+/**
+ * Hasil pencarian. Selama backend belum bisa mencari nominal, transaksi diperiksa 100 per halaman di aplikasi:
+ * yang cocok langsung tampil, dan "tidak ditemukan" baru ditulis setelah semua halaman diperiksa.
+ */
+function SearchResults({ search, outletId, source, status, dateFrom, dateTo, today, onNeedsReview }: ListQuery & {
+  search: PaymentSearch; today: string; onNeedsReview?: () => void;
+}) {
+  const byId = search.kind === "id";
+  const scanning = search.kind === "amount" && !paymentSearchEnabled;
+  const unavailable = search.kind === "reference" && !paymentSearchEnabled;
+  const [limit, setLimit] = useState(SCAN_PAGES);
+  const load = useCallback(
+    async (page: number) => unavailable ? { data: [], meta: { totalPages: 1 } }
+      : searchPayments(search, { outletId: status === "NEEDS_REVIEW" ? null : outletId, page, dateFrom, dateTo, status, source }),
+    [search, unavailable, dateFrom, dateTo, status, source, outletId],
+  );
+  // Memuat ulang mengulang semua halaman, jadi hasil dipakai lagi sebentar saat kembali dari detail.
+  const list = usePagedList(["payments", "search", search, outletId, dateFrom, dateTo, status, source], load, (item: PaymentDetail) => item.id, { staleTime: 60_000 });
+  const { loading, error, hasNext, pageCount, loadMore } = list;
+  const next = scanning && hasNext && !loading && !error && pageCount < limit;
+  useEffect(() => { if (next) loadMore(); }, [next, pageCount, loadMore]);
+
+  const items = useMemo(() => byId ? list.items : visible(list.items, status, outletId), [byId, list.items, outletId, status]);
+  const rows = useMemo(() => groupByDay(items, today), [items, today]);
+  const busy = loading || next;
+  const done = !busy && !error && !hasNext;
+
+  if (unavailable) {
+    return <EmptyState icon="search" title="Nomor referensi belum bisa dicari"
+      subtitle="Cari dengan nominal dan tanggal, lalu cocokkan nomor referensinya di detail transaksi. ID transaksi lengkap juga bisa dicari." />;
+  }
+  return (
+    <FlatList
+      data={rows}
+      keyExtractor={(row) => row.key}
+      refreshing={false}
+      onRefresh={list.refresh}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={items.length ? (
+        <AppText variant="caption" color={colors.muted} accessibilityLiveRegion="polite" testID="search-summary">
+          {`${done || !list.total ? items.length : list.total} transaksi cocok dengan ${searchLabel(search)}`}
+        </AppText>
+      ) : undefined}
+      renderItem={renderRow}
+      ListEmptyComponent={done ? (
+        <EmptyState icon="search" title={`Tidak ada transaksi ${byId ? "dengan" : `${statusLabel[status]} untuk`} ${searchLabel(search)}`}
+          subtitle={byId ? "Periksa lagi ID transaksinya." : "Coba ubah tanggal, status, atau outlet. Riwayat memuat 6 bulan terakhir."}
+          action={!byId && onNeedsReview ? <Button title="Cari di Dalam pemeriksaan" variant="link" style={{ alignSelf: "center" }} onPress={onNeedsReview} testID="btn-search-review" /> : undefined} />
+      ) : undefined}
+      ListFooterComponent={
+        <View style={{ gap: 8, paddingVertical: 12 }}>
+          {busy ? <>
+            <ActivityIndicator color={colors.tealDark} accessibilityLabel="Mencari transaksi" />
+            {scanning ? <AppText variant="caption" color={colors.muted} center>Memeriksa transaksi yang lebih lama…</AppText> : null}
+          </> : null}
+          {error ? <>
+            <AppText color={colors.danger}>{error}</AppText>
+            <Button title="Coba Lagi" variant="outline" onPress={list.retry} />
+          </> : null}
+          {!busy && !error && hasNext ? (
+            <Button title={scanning ? "Cari di transaksi lebih lama" : "Muat Lebih Banyak"} variant="outline"
+              onPress={scanning ? () => setLimit((value) => value + SCAN_PAGES) : loadMore} />
+          ) : null}
         </View>
       }
     />

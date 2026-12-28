@@ -10,9 +10,10 @@ type Pages<T> = InfiniteData<Page<T>, number>;
 /**
  * Endpoint berhalaman lewat `useInfiniteQuery`. `queryKey` harus memuat semua yang dipakai `load`
  * (outlet, filter, pencarian): kunci baru = daftar baru, daftar lama tidak tampil.
- * Daftar selalu dimuat ulang saat layar dibuka (`staleTime: 0`), data cache tampil dulu.
+ * Daftar selalu dimuat ulang saat layar dibuka (`staleTime: 0`), data cache tampil dulu. Naikkan `staleTime`
+ * bila memuat ulang berarti banyak permintaan, karena semua halaman yang sudah termuat diminta lagi.
  */
-export function usePagedList<T>(queryKey: QueryKey, load: (page: number) => Promise<Page<T>>, keyOf: (item: T) => string) {
+export function usePagedList<T>(queryKey: QueryKey, load: (page: number) => Promise<Page<T>>, keyOf: (item: T) => string, { staleTime = 0 }: { staleTime?: number } = {}) {
   const client = useQueryClient();
   // Kunci disalin ke string agar `refresh`/`updateItems` stabil walau pemanggil membuat array baru tiap render.
   const keyHash = JSON.stringify(queryKey);
@@ -21,7 +22,7 @@ export function usePagedList<T>(queryKey: QueryKey, load: (page: number) => Prom
     queryFn: ({ pageParam }) => load(pageParam),
     initialPageParam: 1,
     getNextPageParam: (last, _pages, lastParam) => (lastParam < last.meta.totalPages ? lastParam + 1 : undefined),
-    staleTime: 0,
+    staleTime,
   });
   const { data, fetchNextPage, refetch, isFetchNextPageError, isFetching, hasNextPage } = query;
 
@@ -61,6 +62,7 @@ export function usePagedList<T>(queryKey: QueryKey, load: (page: number) => Prom
     error: query.isError && !isFetching ? errorMessage(query.error, "Gagal memuat data.") : "",
     hasNext: !!hasNextPage,
     total: data?.pages[0]?.meta.total,
+    pageCount: data?.pages.length ?? 0,
     refresh,
     loadMore,
     retry,

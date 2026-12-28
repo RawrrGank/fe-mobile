@@ -2,7 +2,8 @@ import { mockPayments } from "@/mocks/payments";
 import { withMerchantWrite, withSession } from "@/store/session-store";
 import type { OutletRef } from "@/types";
 import { outletQuery } from "./outlets";
-import { binary, data, http, useMock } from "./http";
+import type { PaymentSearch } from "@/lib/payment-search";
+import { ApiError, binary, data, http, useMock } from "./http";
 
 export const DEFAULT_QRIS_LIMITS = { min: 1, max: 10_000_000 };
 
@@ -61,8 +62,21 @@ export type DynamicQr = {
   status: Status;
 };
 
-type Query = { outletId?: string | null; page: number; date?: string; dateFrom?: string; dateTo?: string; source?: Source; status?: Status };
+type Query = {
+  outletId?: string | null; page: number; date?: string; dateFrom?: string; dateTo?: string; source?: Source; status?: Status;
+  /** nominal persis dalam rupiah */
+  amount?: number;
+  /** sebagian nomor referensi atau ID transaksi */
+  reference?: string;
+};
 export const PAGE_SIZE = 20;
+/** Ukuran halaman terbesar yang diterima backend, dipakai saat nominal disaring di aplikasi. */
+export const SCAN_PAGE_SIZE = 100;
+/**
+ * Backend yang belum mengenal `amount` dan `reference` mengabaikannya tanpa galat dan mengirim semua transaksi,
+ * jadi keduanya hanya dikirim bila flag ini aktif (docs/bantuan-pengaduan-handoff.md).
+ */
+export const paymentSearchEnabled = useMock || process.env.EXPO_PUBLIC_PAYMENT_SEARCH_ENABLED === "true";
 type Page = { data: PaymentDetail[]; meta: { totalPages: number; total?: number } };
 
 export type PaymentService = {
@@ -86,14 +100,21 @@ const real: PaymentService = {
   cancel: (id) => withMerchantWrite((token) => data(`${paymentPath(id)}/cancel`, { method: "POST", token })),
   detail: (id) => withSession((token) => data(paymentPath(id), { token })),
   inquiry: (id) => withSession((token) => data(`${paymentPath(id)}/inquiry`, { method: "POST", token })),
-  list: ({ outletId, page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS" }) => {
-    const query = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE), status });
+  list: ({ outletId, page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS", amount, reference }) => {
+    if (reference && !paymentSearchEnabled) return Promise.reject(new Error("Pencarian nomor referensi belum tersedia."));
+    const scan = amount != null && !paymentSearchEnabled;
+    const query = new URLSearchParams({ page: String(page), size: String(scan ? SCAN_PAGE_SIZE : PAGE_SIZE), status });
+    if (paymentSearchEnabled && amount != null) query.set("amount", String(amount));
+    if (reference) query.set("reference", reference);
     if (dateFrom) query.set("dateFrom", dateFrom);
     if (dateTo) query.set("dateTo", dateTo);
     if (outletId) query.set("outletId", outletId);
     if (source) query.set("source", source);
     // TODO(BE): Verify newest-first ordering across pages in staging.
-    return withSession((token) => http(`/payments?${query}`, { token }));
+    const result = withSession((token) => http<Page>(`/payments?${query}`, { token }));
+    if (!scan) return result;
+    // `total` milik server menghitung semua transaksi, bukan yang cocok, jadi tidak diteruskan.
+    return result.then(({ data: items, meta }) => ({ data: items.filter((item) => item.amount === amount), meta: { totalPages: meta.totalPages } }));
   },
 };
 
@@ -102,3 +123,17 @@ export function downloadStaticQrPdf(outletId: string) {
 }
 
 export const payments: PaymentService = useMock ? mockPayments : real;
+
+/** Satu halaman hasil pencarian. ID transaksi dibuka langsung, tanpa memperhitungkan filter. */
+export async function searchPayments(search: PaymentSearch, query: Omit<Query, "amount" | "reference">): Promise<Page> {
+  if (search.kind === "amount") return payments.list({ ...query, amount: search.amount });
+  if (search.kind === "reference") return payments.list({ ...query, reference: search.reference });
+  try {
+    const item = await payments.detail(search.id);
+    // Riwayat hanya memuat QRIS (QR-10).
+    if (item.method === "QRIS") return { data: [item], meta: { totalPages: 1, total: 1 } };
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+  }
+  return { data: [], meta: { totalPages: 1, total: 0 } };
+}

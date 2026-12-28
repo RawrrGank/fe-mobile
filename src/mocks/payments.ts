@@ -29,6 +29,7 @@ const seed = fixtures.map<PaymentDetail>((item) => ({
   completedAt: item.status === "SUCCESS" ? item.createdAt : null,
   source: sourceMap[item.source],
   method: "QRIS",
+  referenceNo: item.status === "SUCCESS" ? `DEMO-REF-${item.id}` : null,
 }));
 
 /**
@@ -44,6 +45,11 @@ const seed = fixtures.map<PaymentDetail>((item) => ({
   // Seperti backend saat ini: pembayaran yang perlu ditinjau bisa datang tanpa outlet.
   generated.set("other-review-no-outlet", { ...base, outlet: null, id: "other-review-no-outlet", amount: 47_000, status: "NEEDS_REVIEW", createdAt: new Date(now - 70 * 60_000).toISOString(), referenceNo: "DEMO-REF-0047" });
   generated.set("other-cancelled", { ...base, id: "other-cancelled", amount: 28_000, status: "CANCELLED", createdAt: new Date(now - 90 * 60_000).toISOString() });
+  // Lebih lama dari pilihan 30 hari: hanya terjangkau lewat pencarian atau tanggal bebas.
+  for (const [id, days, amount] of [["old-45", 45, 137_500], ["old-100", 100, 45_000]] as const) {
+    const at = new Date(now - days * 86_400_000).toISOString();
+    generated.set(id, { ...base, id, amount, status: "SUCCESS", createdAt: at, completedAt: at, referenceNo: `DEMO-REF-${id}` });
+  }
 })();
 
 function detail(id: string): PaymentDetail {
@@ -210,12 +216,14 @@ export const mockPayments: PaymentService = {
   },
   detail: async (id) => detail(id),
   inquiry: async (id) => ({ status: detail(id).status }),
-  async list({ outletId, page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS" }) {
+  async list({ outletId, page, date, dateFrom = date, dateTo = date, source, status = "SUCCESS", amount, reference }) {
+    const needle = reference?.toLowerCase();
     const items = [...seed, ...Array.from(generated.keys()).map(detail)]
       .filter((item) => {
         const day = wibDay(new Date(item.createdAt));
         return (!outletId || item.outlet?.id === outletId) && item.method === "QRIS" && item.status === status && (!source || item.source === source) &&
-          (!dateFrom || day >= dateFrom) && (!dateTo || day <= dateTo);
+          (!dateFrom || day >= dateFrom) && (!dateTo || day <= dateTo) && (amount == null || item.amount === amount) &&
+          (!needle || [item.id, item.referenceNo, item.partnerReferenceNo].some((code) => code?.toLowerCase().includes(needle)));
       })
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
     return {

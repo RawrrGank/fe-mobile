@@ -68,7 +68,7 @@ function Spark({ size, left, top, delay }: { size: number; left: number; top: nu
   );
 }
 
-function Dot({ size, color, delay }: { size: number; color: string; delay: number }) {
+export function Dot({ size, color, delay }: { size: number; color: string; delay: number }) {
   const [t] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const a = loopValue(t, 600, delay);

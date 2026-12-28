@@ -15,9 +15,10 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AppLock } from "@/components/app-lock";
-import { HydrationGate, SessionSplash } from "@/components/hydration-gate";
+import { HydrationGate } from "@/components/hydration-gate";
 import { PrivacyGuard } from "@/components/privacy-guard";
 import { PushNotifications } from "@/components/push";
+import { SessionSplash } from "@/components/splash/session-loading";
 import { Button, DialogHost, InAppBannerHost, Screen, ScreenTitle } from "@/components/ui";
 import { usePaymentVoiceFeed } from "@/hooks/use-payment-voice-feed";
 import { startCrashReporting } from "@/lib/crash-reporting";

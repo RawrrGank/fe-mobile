@@ -123,7 +123,7 @@ export function ReportsScreen({ initialTab = "income", initialFilter }: { initia
       {sheet === "period" ? <PeriodSheet value={period} onClose={() => setSheet(null)} onChange={setPeriod} /> : null}
       <FilterSheet visible={sheet === "filter"} value={filter} range={ranges.range} outletId={outletId}
         onApply={(next) => { setFilter(next); setSheet(null); }} onClose={() => setSheet(null)} />
-      <RecapSheet visible={sheet === "recap"} onClose={() => setSheet(null)} outletId={outletId} outletName={outletName} />
+      <RecapSheet visible={sheet === "recap"} onClose={() => setSheet(null)} outletId={outletId} outletName={outletName} posActive={showPos} />
     </Screen>
   );
 }

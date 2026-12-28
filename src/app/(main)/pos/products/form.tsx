@@ -311,7 +311,8 @@ function ProductForm({ id, preferred, product }: { id?: string; preferred?: stri
           }} />
       ) : null}
       <TextField label="SKU (opsional)" value={form.sku} disabled={photoOnly || busy} onChangeText={(v) => set("sku", v)} error={errors.sku || undefined}
-        maxLength={30} autoCapitalize="characters" autoCorrect={false} />
+        maxLength={30} autoCapitalize="characters" autoCorrect={false}
+        hint={needsOutlet ? "Dibuat otomatis jika kosong" : undefined} />
       <TextField label="Deskripsi (opsional)" value={form.description} disabled={photoOnly || busy} onChangeText={(v) => set("description", v)} maxLength={200} multiline />
       {additionalOutletIds.length > 0 ? (
         <AppText variant="caption" color={colors.muted}>

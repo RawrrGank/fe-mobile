@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { useLocalSearchParams } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import ProductForm from "@/app/(main)/pos/products/form";
@@ -12,7 +13,7 @@ jest.mock("expo-router", () => ({
   useFocusEffect: jest.fn(),
   useIsFocused: () => true,
   usePreventRemove: jest.fn(),
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -66,11 +67,33 @@ it("angka di kolom Satuan ditolak agar jumlah stok tidak tersimpan sebagai satua
   expect(create).not.toHaveBeenCalled();
 });
 
+it("petunjuk SKU otomatis tampil saat menambah produk (S7)", async () => {
+  await open();
+  expect(screen.getByText("Dibuat otomatis jika kosong")).toBeTruthy();
+});
+
+it("produk lama tanpa SKU tidak menjanjikan SKU otomatis saat diubah (S7)", async () => {
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "p1", outletId: "o1" });
+  const product = { id: "p1", outletId: "o1", name: "Kopi Lama", categoryId: "c1", sku: null, sellPrice: 10_000, unit: "pcs", active: true, unlimitedStock: false };
+  jest.spyOn(pos, "product").mockResolvedValue(product as never);
+  const update = jest.spyOn(pos, "updateProduct").mockResolvedValue(product as never);
+  try {
+    await open();
+    expect(await screen.findByDisplayValue("Kopi Lama")).toBeTruthy();
+    expect(screen.queryByText("Dibuat otomatis jika kosong")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("btn-product-save").props.accessibilityState?.disabled).toBeFalsy());
+    await fireEvent.press(screen.getByTestId("btn-product-save"));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.calls[0][1].sku).toBeUndefined();
+  } finally {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({});
+  }
+});
+
 it("kategori kosong saat dibuka dan wajib dipilih (S26); nama tidak dikoreksi otomatis (S25)", async () => {
   const create = jest.spyOn(pos, "createProduct").mockClear();
   await open();
   expect(screen.getByLabelText("Nama produk").props.autoCorrect).toBe(false);
-  expect(screen.queryByText("Dibuat otomatis jika kosong")).toBeNull();
   await fireEvent.changeText(screen.getByLabelText("Nama produk"), "Teh Mobile");
   await fireEvent.changeText(screen.getByLabelText("Harga jual"), "5000");
   await waitFor(() => expect(screen.getByLabelText("Kategori").props.accessibilityState?.disabled).toBeFalsy());
